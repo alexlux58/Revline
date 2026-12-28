@@ -1,5 +1,21 @@
 # Garage and engineering lab
 
+## See every model
+
+Choose **Dealership → a car → View in photo studio** to inspect a stock build with no purchase. The information button shows its year, trim, wheelbase, front and rear tire sizes, and the parts of its body adapted from other years. Choose **Dealership** or press Escape to return to that listing. You can also open the guide beside the camera in your garage. See the [model and trim list](bodywork.md).
+
+Choose **New arrivals**, **Supercars** or **In budget**. Combine the filter with a make, search term or price, power or year sort. **In budget** checks the complete car price. Click **Free test drive** for a solo run on the course last selected under **Race**. You can try cars even with an incomplete project or no money. Returning to the listing leaves your garage, prizes and times alone.
+
+## Try a custom finish
+
+1. In **Dealership**, open the Aventador, then **Paint & wraps**. Try Acid lime, Gloss, Rally sweep and an Obsidian accent. Drag to turn, scroll to zoom or choose a camera angle. Hold the eye button to compare. The camera saves a PNG locally.
+2. Under **Wheels** select **Rims** or **Calipers**. These affect the wheel faces and stationary brake castings independently. **Wheel view** brings the front wheel closer. Select **Front** to see the whole car.
+3. Start **Free test drive with this look**. The body, accent, rim and caliper colors appear on track. This preview ends when you return to the listing.
+4. To keep a design, use **Garage → Paint & wraps** on a completed vehicle. **Apply** shows the virtual cost before purchase. Escape or the close button discards the preview. **My looks** remembers applied combinations on this vehicle. Select a saved look or **Factory look**, then **Apply** for free. Other cars of the same model have separate collections.
+5. Each preview is cosmetic. Compare power and mass before and after making changes. The wrap follows the car’s panels rather than altering its grip or aerodynamic drag. Patterns are projected in vehicle coordinates, so their coverage varies with the body. Carbon hood is a vinyl effect.
+
+See the [tool lab](tool-lab.md) for the dyno, pressure gauge, torque wrench, infrared thermometer, scan tablet and scales.
+
 ## Take the lift for a spin
 
 Select **Turntable** for a continuous orbit or drag across the vehicle and scroll to zoom. The camera button opens a separate 3D photo studio. Use its Front, Side and Rear controls or drag, scroll and press the left and right arrow keys to frame the car. **Save PNG** exports the current rendering without the buttons. Press Escape to restore your garage view. Raise the lift and choose **Body off** to find the subframes, axle shafts, springs and exhaust. The lift is a viewing aid. The game omits real lifting points and shop safety procedures.

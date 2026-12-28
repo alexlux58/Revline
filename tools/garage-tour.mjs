@@ -8,9 +8,16 @@ import assert from 'node:assert/strict'
 
 const fps = 24,
   url = new URL('../Revline.html', import.meta.url)
-const showcase = process.env.SHOWCASE === '1'
+const expansion = process.env.EXPANSION === '1'
+const trims = expansion || process.env.TRIMS === '1'
+const showcase = trims || process.env.SHOWCASE === '1'
 const out = fileURLToPath(
-  new URL('../docs/previews/' + (showcase ? 'showcase' : 'garage-tour') + '.mp4', import.meta.url)
+  new URL(
+    '../docs/previews/' +
+      (expansion ? 'new-arrivals' : trims ? 'model-year' : showcase ? 'showcase' : 'garage-tour') +
+      '.mp4',
+    import.meta.url
+  )
 )
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -110,7 +117,66 @@ try {
   }
   await step(2)
   assert.ok(await page.locator('.bay-stage canvas').count())
-  if (showcase) {
+  if (trims) {
+    const dir = new URL('../docs/previews/', import.meta.url)
+    const bay = k => click('[data-bay="' + k + '"]')
+    // Use the same read-only studio as the dealership. Keep the year
+    // and trim visible in the movie, and export clean stills via Save PNG.
+    await cmd('go:dealer')
+    await page.addStyleTag({ content: '.studio-tools{visibility:hidden;pointer-events:none}' })
+    const order = expansion
+      ? ['svj', 'r8', '570s', 'db11', 'z370', 'miata', 'gt86', 'nsx', 'turboS', 'one1']
+      : [
+          'durango',
+          'trx',
+          'raptor',
+          'm3',
+          'm4',
+          'm2',
+          'm5',
+          'amg',
+          'camaro',
+          'mustang',
+          'gtr',
+          'skyline',
+          'viper',
+          'sxt',
+          'rt',
+          'scat',
+          'hellcat',
+          'charger',
+          'chargerSrt',
+          'supra',
+          'corvette'
+        ]
+    for (const [i, key] of order.entries()) {
+      await cmd('inspect:' + key)
+      await cmd('studio:' + key)
+      await page.locator('.home.photograph canvas').waitFor()
+      await step(3)
+      if (!expansion && i < 3) {
+        const pending = page.waitForEvent('download')
+        await bay('export')
+        await (await pending).saveAs(fileURLToPath(new URL(key + '.png', dir)))
+      }
+      const truck = !expansion && i < 3
+      const around =
+        truck ||
+        expansion ||
+        ['m4', 'camaro', 'gtr', 'viper', 'hellcat', 'chargerSrt', 'corvette'].includes(key)
+      if (i === 1 || i === 4 || i === 10 || i === 18) {
+        await bay('rear')
+        await step(43)
+      }
+      const fromRear = [1, 4, 10, 18].includes(i)
+      await frames(1, 8)
+      await orbit(790, 334, fromRear ? 218 : around ? -220 : 91, truck ? 24 : 15, truck ? 104 : 56)
+      await frames(1, 8)
+      console.log(key, count)
+      await bay('leave')
+      await cmd('close')
+    }
+  } else if (showcase) {
     const exportDir = new URL('../docs/previews/', import.meta.url)
     const bay = key => click('[data-bay="' + key + '"]')
     await page.addStyleTag({ content: '.studio-tools{opacity:0;pointer-events:none}' })
@@ -123,6 +189,13 @@ try {
       await cmd('select:' + index)
       await page.locator('.bay-stage canvas').waitFor()
       await step(3)
+      if (index === 3) {
+        await page.setViewportSize({ width: 1616, height: 1320 })
+        await step(4)
+        await page.screenshot({ path: fileURLToPath(new URL('challenger-garage.png', exportDir)) })
+        await page.setViewportSize({ width: 1280, height: 720 })
+        await step(3)
+      }
       await bay('photo')
       await step(3)
       if (index === 3 || index === 0) {

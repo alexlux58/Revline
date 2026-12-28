@@ -1,3 +1,4 @@
+import { additions, extraField } from './additions.js'
 // Local X points out of the car. Wheel and tire rotate about X. The caliper
 // stays attached to the steering knuckle, even with the body lifted off.
 import * as T from 'three'
@@ -14,6 +15,29 @@ function linear(hex) {
   return colors.get(hex)
 }
 
+// Cloned wheels on an axle share geometry. Tag only finishable vertices at
+// assembly time, so a respray never touches the rotor, hub or hardware.
+const coatings = new WeakMap()
+export function colorWheels(wheels, look) {
+  for (const { pivot, wheel } of wheels) {
+    for (const part of pivot.children) {
+      const coating = coatings.get(part.geometry)
+      if (!coating) continue
+      const value = part === wheel ? look?.rim : look?.caliper
+      const next = typeof value === 'string' && /^#[\da-f]{6}$/i.test(value) ? value : null
+      if (coating.current === next) continue
+      const color = next && new T.Color(next)
+      const attribute = part.geometry.attributes.color
+      for (const { factory, shade, vertices } of coating.zones) {
+        const c = color ? color.clone().multiplyScalar(shade) : factory
+        for (const index of vertices) attribute.setXYZ(index, c.r, c.g, c.b)
+      }
+      attribute.needsUpdate = true
+      coating.current = next
+    }
+  }
+}
+
 // Indexed surfaces are packed by finish, so each wheel station uses three
 // draws. Rings use a duplicate UV edge with continuous surface normals.
 function batch() {
@@ -21,14 +45,22 @@ function batch() {
     colors = [],
     uv = [],
     indices = [],
-    seams = []
+    seams = [],
+    zones = []
+  function finish(hex, shade = 1) {
+    const zone = { factory: linear(hex), shade, vertices: [] }
+    zones.push(zone)
+    return zone
+  }
   function grid(rows, cols, point, loop = false) {
     for (let i = 0; i <= rows; i++) {
       const start = positions.length / 3
       for (let j = 0; j <= cols; j++) {
         const [x, y, z, color, v = 0] = point(i, j / cols)
         positions.push(x, y, z)
-        const c = linear(color)
+        const tagged = typeof color === 'object'
+        if (tagged) color.vertices.push(colors.length / 3)
+        const c = tagged ? color.factory : linear(color)
         colors.push(c.r, c.g, c.b)
         uv.push(j / cols, 1 - v)
         const a = start + j,
@@ -66,6 +98,7 @@ function batch() {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    if (zones.length) coatings.set(g, { current: null, zones })
     g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     g.setIndex(indices)
     g.computeVertexNormals()
@@ -83,7 +116,7 @@ function batch() {
     model.name = name
     return model
   }
-  return { mesh, lathe, stud, grid }
+  return { mesh, lathe, stud, grid, finish }
 }
 
 // A wraparound rubber height and tint map. Draw the transverse sipes on
@@ -186,6 +219,7 @@ function tire(spec, rim, half, truck, diameter) {
 // Diameter, spoke groups, fork offset at the rim, sweep, width near
 // the hub, width at the lip, machined face and recessed edge.
 function design(id) {
+  if (additions[id]?.rim) return [...additions[id].rim]
   switch (id) {
     case 'sxt':
       return [18, 5, 0.154, 0.036, 0.017, 0.012, 0x80858d, 0x25292c]
@@ -206,11 +240,13 @@ function design(id) {
     case 'm2':
     case 'm3':
     case 'm4':
-    case 'm5':
       return [19, 7, 0.17, 0.015, 0.01, 0.008, 0x868c94, 0x27292d]
+    case 'm5':
+      return [20, 5, 0.235, 0.042, 0.013, 0.008, 0x707583, 0x16181b]
     case 'amg':
       return [19, 10, 0.067, 0.08, 0.009, 0.0065, 0xa9afb2, 0x272a30]
     case 'raptor':
+      return [17, 6, 0.175, -0.028, 0.016, 0.014, 0x484b52, 0x1d2026]
     case 'trx':
       return [18, 6, 0.139, 0.02, 0.019, 0.016, 0x50525a, 0x222527]
     case 'durango':
@@ -225,8 +261,11 @@ function design(id) {
   }
 }
 function rimMesh(spec, r, face, rotor, truck, style) {
-  const [, count, fork, sweep, root, tip, polish, dark] = style
+  const [, count, fork, sweep, root, tip, stockFace, stockEdge] = style
   const m = batch()
+  const polish = m.finish(stockFace)
+  const dark = m.finish(stockEdge, 0.12)
+  const shoulder = m.finish(slate, 0.32)
   const back = -face
   const rim = [
     [back + 0.008, r - 0.015, graphite],
@@ -316,10 +355,10 @@ function rimMesh(spec, r, face, rotor, truck, style) {
   m.lathe(
     [
       [disc + 0.014, 0.072, graphite],
-      [cap - 0.005, 0.079, dark],
-      [cap, 0.074, polish],
-      [cap, 0.059, dark],
-      [cap, 0.043, dark],
+      [cap - 0.005, 0.079, stockEdge],
+      [cap, 0.074, stockFace],
+      [cap, 0.059, stockEdge],
+      [cap, 0.043, stockEdge],
       [cap + 0.002, 0.032, alloy],
       [cap + 0.004, 0.03, slate],
       [cap + 0.004, 0.028, ink],
@@ -348,11 +387,11 @@ function rimMesh(spec, r, face, rotor, truck, style) {
         [r * 0.86, -0.001, tip * 0.93, 0.8],
         [r - 0.012, -0.005, tip * 1.5, 1]
       ]
-      const edgeColor = spec.id === 'supra' && d === -1 ? slate : polish
+      const edgeColor = spec.id === 'supra' && d === -1 ? shoulder : polish
       const cross = [
         [-0.9, -0.026, graphite],
         [-1, -0.009, dark],
-        [-0.82, -0.002, slate],
+        [-0.82, -0.002, shoulder],
         [-0.72, 0, edgeColor],
         [0.25, 0.001, edgeColor],
         [0.72, 0, edgeColor],
@@ -374,7 +413,7 @@ function rimMesh(spec, r, face, rotor, truck, style) {
 function caliper(spec, face, r) {
   const m = batch()
   const red = spec.brake > 1 || !['sxt', 'rt', 'charger', 'raptor', 'trx', 'skyline'].includes(spec.id)
-  const paint = red ? 0xc31d10 : 0x35383c
+  const paint = m.finish(red ? 0xc31d10 : 0x35383c)
   // Curved casting straddles the two sides of the rotor.
   const profile = [
     [-0.1, 0.63, graphite],
@@ -436,21 +475,62 @@ function caliper(spec, face, r) {
   return m.mesh('Fixed brake caliper', { metalness: 0.35, roughness: 0.34 })
 }
 
+// Visual front/rear fitments in inches and mm. The simulation's loaded
+// rolling radius remains independent of the rim and sidewall geometry.
+export const fitments = {
+  ...extraField('fit'),
+  m2: [19, 20, 275, 285],
+  m3: [18, 19, 275, 285],
+  m4: [19, 20, 275, 285],
+  m5: [20, 20, 275, 285],
+  amg: [19, 19, 255, 285],
+  gtr: [20, 20, 255, 285],
+  skyline: [18, 18, 245, 245],
+  supra: [19, 19, 255, 275],
+  sxt: [18, 18, 235, 235],
+  rt: [20, 20, 245, 245],
+  scat: [20, 20, 305, 305],
+  hellcat: [20, 20, 305, 305],
+  charger: [20, 20, 245, 245],
+  chargerSrt: [20, 20, 305, 305],
+  durango: [20, 20, 295, 295],
+  trx: [18, 18, 325, 325],
+  raptor: [17, 17, 315, 315],
+  mustang: [18, 18, 255, 255],
+  camaro: [20, 20, 245, 275],
+  corvette: [19, 20, 245, 305],
+  viper: [18, 19, 295, 355]
+}
 export function suspension(spec, group, width, wide, truck) {
-  const style = design(spec.id)
   const r = spec.radius,
-    half = truck ? 0.165 : wide ? 0.154 : 0.135
-  const rim = style[0] * 0.0127 + 0.008,
-    face = half * 0.936
-  const rotor = Math.min(rim - 0.033, (spec.brake > 1 ? 0.85 : spec.id === 'sxt' ? 0.71 : 0.758) * rim)
-  const wheel = rimMesh(spec, rim, face, rotor, truck, style)
-  wheel.add(tire(spec, rim, half, truck, style[0]))
-  const brake = spec.omitBrakes ? null : caliper(spec, face, rotor)
-  const wheels = []
-  for (const side of [-1, 1])
-    for (const axle of [-1, 1]) {
+    wheels = []
+  const size = fitments[spec.id]
+  const track = { durango: [1.637, 1.645], trx: [1.8923, 1.88214], raptor: [1.88, 1.869] }[spec.id]
+  const pairs = new Map()
+  for (const axle of [-1, 1]) {
+    const i = axle > 0 ? 1 : 0
+    const style = design(spec.id)
+    if (size) style[0] = size[i]
+    const half = size ? size[i + 2] / 2000 : truck ? 0.165 : wide ? 0.154 : 0.135
+    const key = style[0] + '-' + half
+    if (!pairs.has(key)) {
+      const rim = style[0] * 0.0127 + 0.008
+      const face = half * 0.936
+      const rotor = Math.min(rim - 0.033, (spec.brake > 1 ? 0.85 : spec.id === 'sxt' ? 0.71 : 0.758) * rim)
+      const wheel = rimMesh(spec, rim, face, rotor, truck, style)
+      wheel.add(tire(spec, rim, half, truck, style[0]))
+      pairs.set(key, { wheel, brake: spec.omitBrakes ? null : caliper(spec, face, rotor) })
+    }
+    const { wheel, brake } = pairs.get(key)
+    for (const side of [-1, 1]) {
       const pivot = new T.Group()
-      pivot.position.set(side * (width - half - 0.013), r, axle * spec.wheelbase * 0.5)
+      pivot.position.set(
+        side * (track ? track[i] * 0.5 : width - half - 0.013),
+        r,
+        axle * spec.wheelbase * 0.5
+      )
+      pivot.userData.rimInches = style[0]
+      pivot.userData.widthMM = Math.round(2000 * half)
       const rotating = wheel.clone()
       // Rotate the complete wheel by half a turn on the opposite side
       // to preserve sidewall lettering and the orientation of the hub.
@@ -465,5 +545,6 @@ export function suspension(spec, group, width, wide, truck) {
       group.add(pivot)
       wheels.push({ pivot, wheel: rotating, front: axle < 0 })
     }
+  }
   return wheels
 }

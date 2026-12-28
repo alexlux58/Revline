@@ -43,6 +43,16 @@ try {
       await page.screenshot({ path: join(process.env.REVLINE_SHOTS || tmpdir(), 'rl-' + id + '-studio.png') })
       await page.keyboard.press('Escape')
     }
+    if (process.env.HOOD) {
+      await page.locator('[data-bay=reset]').click()
+      await page.mouse.move(953, 464)
+      await page.mouse.down()
+      await page.mouse.move(1035, 578, { steps: 4 })
+      await page.mouse.up()
+      await page.mouse.wheel(0, -263)
+      await page.waitForTimeout(260)
+      await shot('-hood')
+    }
     if (process.env.TURN) {
       for (const [angle, suffix] of [
         [0.83, '-rear'],

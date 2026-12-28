@@ -198,7 +198,8 @@ export const btn = (action, text, cls = 'btn', disabled = false) =>
 export const ibtn = (action, i, label) =>
   `<button class="iconbtn" data-do="${action}" title="${label}" aria-label="${label}">${icon(i, 21)}</button>`
 export const asset = name => globalThis.revlineAssets?.[name] || './art/' + name
-export const art = id => `<img class="bay-listing" alt="" src="${asset('bay-' + id + '.webp')}">`
+export const art = (id, custom) =>
+  `<img class="bay-listing" alt="" src="${typeof custom === 'string' && /^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(custom) ? custom : asset('bay-' + id + '.webp')}">`
 export const carName = c => c.make + ' ' + c.model
 export const speed = (v, metric) => (Math.abs(v) * (metric ? 3.6 : 2.23694)).toFixed(0)
 export const clock = t => {
@@ -208,7 +209,15 @@ export const clock = t => {
 export const gearName = s =>
   s.ratios.length +
   '-speed ' +
-  (s.manual ? 'manual' : s.gearbox.name.includes('DCT') ? 'dual-clutch' : 'automatic')
+  (s.manual
+    ? 'manual'
+    : s.gearbox.id === 'isr7'
+      ? 'automated manual'
+      : s.gearbox.id === 'k7'
+        ? 'paddle shift'
+        : s.gearbox.name.includes('DCT')
+          ? 'dual-clutch'
+          : 'automatic')
 export const torque = (s, metric) => (metric ? s.torque + ' N·m' : Math.round(s.torque * 0.737562) + ' lb-ft')
 export const mass = (s, metric) =>
   Math.round(s.mass * (metric ? 1 : 2.204623)).toLocaleString('en-US') + (metric ? ' kg' : ' lb')

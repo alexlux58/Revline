@@ -1,6 +1,6 @@
 # Revline vehicle audio
 
-The engine tracks the installed engine, RPM and throttle. Short field recordings supply texture. The combustion rhythm, resonances, intake, boost, shifts, tire noise, passing traffic and impacts are modeled. The portfolio edition omits 18 recordings that had pending license reviews. The GT-R, Skyline and four-cylinder models use the procedural engine alone. Other engines mix that synthesis with the credited sounds below. Exact trim, year, microphone location and exhaust system vary.
+The engine tracks the installed engine, RPM and throttle. Short field recordings supply texture. The combustion rhythm, resonances, intake, boost, shifts, tire noise, passing traffic and impacts are modeled. The portfolio edition omits 18 recordings that had pending license reviews. The GT-R, Skyline, inline-four and flat-four models use the procedural engine alone. The V12 blends an Audi R8 and a Supra dynamometer excerpt. The flat-six uses V6 and Supra clips. These sounds approximate each vehicle. Other engines mix that synthesis with the credited sounds below. Exact trim, year, microphone location and exhaust system vary.
 
 ## Recordings and attribution
 

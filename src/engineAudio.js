@@ -2,7 +2,16 @@
 // sound-design parameters, not measured firing orders or exhaust dimensions.
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x))
 const tau = 2 * Math.PI
-const layouts = { I4: '0000', I6: '000000', V6: '010101', V8: '01011010', V10: '0101010101' }
+const layouts = {
+  I4: '0000',
+  I6: '000000',
+  V6: '010101',
+  V8: '01011010',
+  V10: '0101010101',
+  V12: '010101010101',
+  F4: '0110',
+  F6: '010101'
+}
 export function voiceFor(spec) {
   const { id, name } = spec.engine
   const layout =
@@ -15,9 +24,11 @@ export function voiceFor(spec) {
   // Approximate anchors from the dominant frequencies in the processed clips.
   const bands = []
   // These engines use the procedural model alone in the portfolio edition.
-  if (['vr38', 'vr38n', 'rb26'].includes(id) || layout === 'I4')
+  if (['vr38', 'vr38n', 'rb26'].includes(id) || ['I4', 'F4'].includes(layout))
     return { layout, banks, bark, character, bands }
-  if (id.startsWith('s58')) bands.push(['v6', 686], ['boost', 5000], ['pull', 7500])
+  if (layout === 'V12') bands.push(['r8-mid', 2410], ['pull', 6860])
+  else if (layout === 'F6') bands.push(['v6', 760], ['dyno', 3070], ['pull', 6780])
+  else if (id.startsWith('s58')) bands.push(['v6', 686], ['boost', 5000], ['pull', 7500])
   else if (layout === 'V10') bands.push(['r8-mid', 2769])
   else if (layout === 'V8') {
     if (/^(hemi|trx|hellephant)/.test(id)) bands.push(['ram', 811])

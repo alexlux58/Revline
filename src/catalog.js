@@ -1,3 +1,7 @@
+import { euroCars } from './euroCars.js'
+import { japanCars } from './japanCars.js'
+import { exoticCars } from './exoticCars.js'
+import { additions } from './additions.js'
 // Published stock ratings, estimated dynamics and gameplay rules. Sources and units in docs/catalog.md.
 function engine(
   id,
@@ -15,7 +19,7 @@ function engine(
   return {
     id,
     // The display name is allowed to omit the cylinder arrangement.
-    layout: { vr38n: 'V6', whipple: 'V8' }[id] || name.match(/\b(?:V10|V[68]|I[46])\b/)?.[0],
+    layout: { vr38n: 'V6', whipple: 'V8' }[id] || name.match(/\b(?:V1[02]|V[68]|I[46]|F[46])\b/)?.[0],
     pushrod: /^(hemi|hellephant|trx62|v10|lt[12])/.test(id),
     name,
     price,
@@ -38,6 +42,7 @@ function car(id, make, model, trim, year, price, body, drive, color, dynamics, e
     id,
     make,
     model,
+    mount: additions[id]?.mount || (id === 'corvette' ? 'mid' : 'front'),
     trim,
     year,
     price,
@@ -904,7 +909,10 @@ export const cars = [
         'The dual-clutch transaxle combines transmission and differential near the rear wheels.'
       )
     ]
-  )
+  ),
+  ...euroCars(car, engine, box),
+  ...japanCars(car, engine, box),
+  ...exoticCars(car, engine, box)
 ]
 
 export const parts = [
@@ -1067,6 +1075,7 @@ export function specFor(car, build = {}) {
     )
   return {
     ...car,
+    livery: build.livery,
     engine,
     gearbox,
     upgrades: Object.fromEntries(fitted),

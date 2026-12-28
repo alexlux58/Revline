@@ -1,3 +1,4 @@
+import { instrumentGear } from './instruments.js'
 import { cars, parts, specFor } from './catalog.js'
 export const carById = id => cars.find(c => c.id === id)
 export const gear = [
@@ -28,7 +29,8 @@ export const gear = [
     price: 500,
     icon: 'Cpu',
     info: 'Unlocks custom calibration and chassis setup with the workshop laptop.'
-  }
+  },
+  ...instrumentGear
 ]
 export const zeroTune = () => ({ power: 0, finalDrive: 0, bias: 0, mode: 'stock' })
 export const standard = c => ({

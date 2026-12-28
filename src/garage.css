@@ -321,8 +321,11 @@
   }
 }
 @media (max-width: 760px) {
+  .home:not(.walking, .photograph) .hero {
+    padding-top: 66px;
+  }
   .home:not(.walking) .bay-stage {
-    inset: 103px 0 auto;
+    inset: 145px 0 auto;
     height: 56vw;
   }
   .hero .cartext h1 {
@@ -334,7 +337,7 @@
   .bay-options {
     left: var(--pad);
     right: var(--pad);
-    top: calc(111px + 57vw);
+    top: calc(153px + 57vw);
     justify-content: center;
     bottom: auto;
   }
@@ -350,6 +353,8 @@
   }
   .bay-menu {
     top: 14px;
+    left: var(--pad);
+    justify-content: flex-end;
     right: var(--pad);
     gap: 5px;
   }
@@ -364,9 +369,19 @@
     padding: 5px 8px;
     font-size: 14px;
   }
+  .bay-menu .customize.paint-action {
+    margin-right: auto;
+    width: auto;
+    font:
+      600 12px 'Inter Variable',
+      sans-serif;
+    gap: 6px;
+    padding: 6px 9px;
+    white-space: nowrap;
+  }
   .bay-fab {
     right: 14px;
-    top: 120px;
+    top: 162px;
   }
   .home .readout,
   .home .shellnote {
@@ -450,4 +465,54 @@
     padding: 7px;
     gap: 3px;
   }
+}
+
+.preview-id {
+  position: absolute;
+  inset: 4svh auto auto 4vw;
+  color: #fff;
+  display: grid;
+  gap: 4px;
+  text-shadow: 0 1px 8px #000;
+  isolation: isolate;
+  pointer-events: none;
+}
+.preview-id:before {
+  content: '';
+  position: absolute;
+  inset: -36px -54px;
+  z-index: -1;
+  background: radial-gradient(ellipse at 42% 50%, #08090bf5 21%, #08090bce 45%, transparent 73%);
+}
+.preview-id b {
+  font:
+    italic 800 clamp(21px, 3vw, 38px) / 1 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+}
+.preview-id span {
+  color: #cdd0d7;
+  font-size: 13px;
+  font-weight: 600;
+}
+.model-notes h3 {
+  margin-top: 15px;
+}
+.model-notes .axles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 16px 0;
+  border-block: 1px solid #ffffff24;
+}
+.model-notes .axles span {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: #babfc9;
+  flex: 1 0 130px;
+}
+.model-notes .axles strong {
+  color: white;
+  font-size: 15px;
 }

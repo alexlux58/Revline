@@ -6,6 +6,19 @@ import { kit, tau, pi, steel, alloy, iron, black, brass, orange, cyan, sat } fro
 // The V6 and V10 use split crank pins for even spacing in this teaching model.
 const timing = {
   I4: [[0, 180, 540, 360]],
+  // Opposite pistons reach TDC together, on alternating strokes.
+  F4: [
+    [0, 540],
+    [360, 180]
+  ],
+  F6: [
+    [0, 240, 480],
+    [360, 600, 120]
+  ],
+  V12: [
+    [0, 240, 480, 120, 600, 360],
+    [60, 300, 540, 180, 660, 420]
+  ],
   I6: [[0, 240, 480, 120, 600, 360]],
   V6: [
     [0, 240, 480],
@@ -116,7 +129,7 @@ export function engineModel(spec) {
   const declared = engine.layout?.toUpperCase()
   const layout = Object.hasOwn(timing, declared)
     ? declared
-    : engine.name?.match(/\b(?:V10|V[68]|I[46])\b/i)?.[0].toUpperCase() || 'I4'
+    : engine.name?.match(/\b(?:V1[02]|V[68]|I[46]|F[46])\b/i)?.[0].toUpperCase() || 'I4'
   const pushrod = engine.pushrod ?? /\b(?:HEMI|Hellephant|Viper|L[ST]\w*)\b/i.test(engine.name)
   const diesel = !!engine.diesel
   const banks = timing[layout],
@@ -124,7 +137,13 @@ export function engineModel(spec) {
     v = banks.length === 2
   const k = kit(),
     { group, part, cyl, ring, box, ball, mat, mesh, bolts, move } = k
-  const halfAngle = !v ? 0 : layout === 'V6' ? pi / 6 : pi / 4
+  const halfAngle = !v
+    ? 0
+    : layout.startsWith('F')
+      ? pi / 2
+      : ['V6', 'V12'].includes(layout)
+        ? pi / 6
+        : pi / 4
   const L = 1.74,
     R = 0.46,
     pitch = 1.18,

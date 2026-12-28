@@ -14,7 +14,9 @@ try {
   )
   await page.goto('http://127.0.0.1:5173/showroom.html')
   page.on('pageerror', err => console.log(err.message))
-  for (const id of [...cars.map(c => c.id), 'shell']) {
+  for (const id of [...cars.map(c => c.id), 'shell'].filter(
+    id => process.argv.length === 2 || process.argv.slice(2).includes(id)
+  )) {
     const data = await page.evaluate(async id => {
       const { stage, lightStudio, releaseScene } = await import('/src/studio.js')
       const { garageCar } = await import('/src/garageModel.js')

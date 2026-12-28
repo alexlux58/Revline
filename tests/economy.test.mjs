@@ -20,7 +20,7 @@ const ids = items => items.map(item => item.id).sort()
 const sum = items => items.reduce((total, item) => total + item.price, 0)
 const installed = (state, id) => state.fleet.find(u => u.id === id)
 const edit = (u, draft, cmd, id, tab) => changeDraft(carById(u.id), draft, cmd, id, tab)
-const funded = () => ({ ...initial(), balance: 500_000 })
+const funded = () => ({ ...initial(), balance: 1_000_000 })
 
 test('Complete purchases require funds, select the new car and keep duplicate builds separate', () => {
   const state = initial(),
@@ -48,7 +48,7 @@ test('Every shell accepts a complete stock build and bills its chassis, powertra
       draft = structuredClone(u.build)
     assert.deepEqual(draft.base, [])
     assert.match(workshop(s, u, draft, 'Chassis'), /0 of 6 systems fitted/)
-    assert.equal(s.balance, 500_000 - chassisPrice(c))
+    assert.equal(s.balance, 1_000_000 - chassisPrice(c))
     assert.equal(commit(s, u, draft), false)
     edit(u, draft, 'pick', c.engines[0].id, 'Engine')
     edit(u, draft, 'pick', c.gearboxes[0].id, 'Transmission')

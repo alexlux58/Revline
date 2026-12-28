@@ -1,6 +1,6 @@
 {
   "name": "revline",
-  "version": "0.5.0",
+  "version": "0.7.0",
   "description": "A local garage, car building and 3D racing simulator for Chrome",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
@@ -13,6 +13,11 @@
     "check:lap": "node tests/city-drive.mjs",
     "format": "prettier --write src tools tests package-game.mjs",
     "course-previews": "node tools/course-previews.mjs",
+    "check:trucks": "node tests/truck-drive.mjs",
+    "check:studio": "node tests/studio-browser.mjs",
+    "check:paint": "node tests/paint-browser.mjs",
+    "check:tools": "node tests/instruments-browser.mjs",
+    "check:drive": "node tests/testdrive-browser.mjs",
     "check:garage": "node tests/garage-browser.mjs"
   },
   "license": "UNLICENSED",

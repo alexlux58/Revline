@@ -1,11 +1,9 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Local coordinates follow the source lamp housings, relative to axle height.
 // Bake the transforms so glass, bezels and bulbs follow panel deformation.
 export function lamps(body, name, spec, tail) {
-  if (name === 'amg') return rearCluster(body, spec, tail)
   if (!['challenger', 'gtr'].includes(name)) return
   const sets = new Map()
   const trim = new T.MeshStandardMaterial({ color: 0xa5b0b8, roughness: 0.18, metalness: 0.86 })
@@ -98,90 +96,5 @@ export function lamps(body, name, spec, tail) {
     mesh.name = name + ' · optics'
     body.add(mesh)
     if (material === brake) tail.push(material)
-  }
-}
-
-// Finish the open rear lamp recesses on the C 63. Interpolate the surveyed
-// body cutouts and wrap both light guides around the quarter panels.
-function rearCluster(body, spec, tail) {
-  const red = new T.MeshPhysicalMaterial({
-    color: 0x76000a,
-    roughness: 0.19,
-    metalness: 0.14,
-    clearcoat: 1,
-    side: T.DoubleSide
-  })
-  const led = new T.MeshStandardMaterial({ color: 0x900507, emissive: 0xff1003, emissiveIntensity: 0.23 })
-  const grille = new T.MeshStandardMaterial({ color: 0x070809, roughness: 0.67 })
-  tail.push(led)
-  function add(g, m) {
-    const item = new T.Mesh(g, m)
-    item.name = 'amg · cluster'
-    body.add(item)
-  }
-  const edge = new T.MeshStandardMaterial({ color: 0x42444a, metalness: 0.78, roughness: 0.28 })
-  const housings = [],
-    ribs = []
-  const block = (w, h, d, r, x, y, z) => new RoundedBoxGeometry(w, h, d, 2, r).translate(x, y, z)
-  housings.push(
-    block(1.58, 0.312, 0.18, 0.076, 0, 0.302, -1.9),
-    block(0.952, 0.204, 0.18, 0.04, 0, 0.311, -2.08),
-    block(1.45, 0.215, 0.226, 0.05, 0, 0.315, 2.244),
-    block(1.068, 0.16, 0.21, 0.042, 0, 0.302, 2.31),
-    block(0.972, 0.34, 0.09, 0.018, 0, 0.593, -1.995)
-  )
-  for (let i = 0; i < 5; i++) ribs.push(block(0.906, 0.008, 0.011, 0.002, 0, 0.244 + i * 0.031, -2.175))
-  for (const side of [-1, 1]) {
-    for (const y of [0.262, 0.322]) ribs.push(block(0.249, 0.012, 0.016, 0.004, 0.654 * side, y, -2.007))
-    for (const z of [0.477, 0.63]) {
-      ribs.push(block(0.143, 0.09, 0.127, 0.03, side * z, 0.292, 2.315))
-      housings.push(block(0.124, 0.069, 0.021, 0.02, side * z, 0.292, 2.377))
-    }
-    for (const x of [0.118, 0.312]) ribs.push(block(0.01, 0.115, 0.203, 0.004, x * side, 0.246, 2.34))
-  }
-  add(mergeGeometries(housings), grille)
-  add(mergeGeometries(ribs), edge)
-  for (const side of [-1, 1]) {
-    const points = table =>
-      new T.CatmullRomCurve3(
-        table.map(
-          ([x, y, z]) => new T.Vector3(side * x * 0.0103, (y - 33) * 0.0101 + spec.radius, (z + 9.26) * 0.01)
-        )
-      )
-    const top = points([
-      [46, 80, 216],
-      [55, 85, 222],
-      [65, 88, 218],
-      [73, 89, 209],
-      [80, 90, 190],
-      [84, 87, 168]
-    ])
-    const low = points([
-      [46, 65, 221],
-      [55, 65, 228],
-      [66, 66, 225],
-      [75, 67, 221],
-      [82, 72, 207],
-      [85, 79, 177]
-    ])
-    const position = (u, v, d = 0) => {
-      const p = low.getPoint(u).lerp(top.getPoint(u), v)
-      p.z += d + 0.023 * Math.sin(Math.PI * v)
-      p.x += side * u * u * (d + 0.018 * Math.sin(Math.PI * v))
-      return p
-    }
-    const g = new T.PlaneGeometry(1, 1, 36, 9)
-    for (let i = 0; i < g.attributes.uv.count; i++) {
-      const p = position(g.attributes.uv.getX(i), g.attributes.uv.getY(i))
-      g.attributes.position.setXYZ(i, p.x, p.y, p.z)
-    }
-    g.computeVertexNormals()
-    add(g, red)
-    for (const v of [0.38, 0.67]) {
-      const path = new T.CatmullRomCurve3(
-        Array.from({ length: 21 }, (_, i) => position(0.145 + (0.708 * i) / 20, v, 0.007))
-      )
-      add(new T.TubeGeometry(path, 36, 0.009, 7), led)
-    }
   }
 }

@@ -134,4 +134,9 @@ for (const [name, def] of Object.entries(bodies)) {
     'KiB'
   )
 }
+// Keep unrelated shells from other concurrent single-model imports.
+if (process.argv.length > 2 && existsSync(dest)) {
+  const current = JSON.parse(readFileSync(dest))
+  for (const [id, entry] of Object.entries(current)) if (!process.argv.slice(2).includes(id)) data[id] = entry
+}
 writeFileSync(dest, JSON.stringify(data) + '\n')

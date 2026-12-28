@@ -19,7 +19,7 @@ const styles = file(css[1])
 const bundle = file(entry[1])
   .toString()
   .replace(/<\/script/gi, '<\\/script')
-const init = `globalThis.revlineAssets={logo:${JSON.stringify(logo)}};
+const init = `globalThis.revlineBodies=${readFileSync(new URL('./src/bodyData.json', import.meta.url), 'utf8')};\nglobalThis.revlineAssets={logo:${JSON.stringify(logo)}};
 for (const [name,encoded] of Object.entries(${JSON.stringify(images)})) {
  const ext=name.split('.').pop()
  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(encoded):Uint8Array.from(atob(encoded), c=>c.charCodeAt(0));
@@ -34,9 +34,22 @@ const notices = ['three', 'lucide', '@fontsource/barlow-condensed', '@fontsource
   .concat(
     'fflate 0.8.4 via Three.js\n' +
       readFileSync(new URL('./docs/fflate.LICENSE', import.meta.url), 'utf8'),
-    ['bodywork', 'media', 'audio', 'surfaces', 'academy', 'garage'].map(name =>
-      readFileSync(new URL('./docs/' + name + '.md', import.meta.url), 'utf8')
-    )
+    [
+      'bodywork',
+      'durango-notes',
+      'trx-notes',
+      'raptor-notes',
+      'heritage-notes',
+      'euro07',
+      'japan07',
+      'exotic07',
+      'tool-lab',
+      'media',
+      'audio',
+      'surfaces',
+      'academy',
+      'garage'
+    ].map(name => readFileSync(new URL('./docs/' + name + '.md', import.meta.url), 'utf8'))
   )
   .join('\n\n')
 writeFileSync(new URL('notices.txt', dir), notices)

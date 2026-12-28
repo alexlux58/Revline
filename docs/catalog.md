@@ -1,6 +1,6 @@
 # Garage field guide
 
-The garage uses US dollars as play money. Car prices are historical US model-year prices, with one collector-market exception. The 2023 Dodge launch prices include destination and applicable gas-guzzler tax. Other list prices generally exclude destination. Equipment, dealer markup, inflation, tax, shipping and labor vary. This offline catalog contains a snapshot, with no live quotes or checkout.
+The garage uses US dollars as play money. Car prices use historical US model-year prices, a collector-market example for the Skyline and a published estimate for the One:1. The 2023 Dodge launch prices include destination and applicable gas-guzzler tax. Other list prices generally exclude destination. Equipment, dealer markup, inflation, tax, shipping and labor vary. This offline catalog contains a snapshot, with no live quotes or checkout.
 
 ## Three experiments
 
@@ -41,8 +41,22 @@ Power is US mechanical horsepower at the crankshaft. Torque is in newton-meters,
 | 2024 Ford Mustang GT | $42,860 | 480 | [Price and output](https://www.cars.com/research/ford-mustang-2024/specs/439075/) and [Ford transmission data](https://media.ford.com/content/dam/fordmedia/North%20America/US/2022/09/14/2024-mustang-technical-specifications.pdf) |
 | 2024 Chevrolet Camaro 1SS | $42,300 | 455 | [Cars.com coupe specifications](https://www.cars.com/research/chevrolet-camaro-2024/specs/441907/) |
 | 2024 Chevrolet Corvette Stingray 1LT | $68,300 | 490 | [Price and output](https://www.cars.com/research/chevrolet-corvette-2024/specs/), [gearbox ratios](https://media.chevrolet.com/content/dam/Media/documents/INTL/chevrolet/tech-data/corvette-stingray/Chevrolet-Corvette-Stingray-TechSpecs_EN.pdf) and [US axle ratio](https://www.caranddriver.com/chevrolet/corvette/specs/2024/chevrolet_corvette_chevrolet-corvette-coupe_2024). [Chevrolet](https://media.chevrolet.com/content/dam/Media/documents/INTL/chevrolet/2020/vehicles/next-gen-corvette/Tech%20Data_Corvette%20Stingray.pdf) calls 3,366 lb dry weight. The game estimates 1,620 kg ready to drive. |
+| 1990 Mazda MX-5 Miata | $13,800 | 116 | [Miata references](japan07.md) |
+| 2017 Toyota 86 Base | $26,255 | 205 | [Toyota references](japan07.md) |
+| 2009 Nissan 370Z Base | $29,930 | 332 | [Nissan references](japan07.md) |
+| 1991 Acura NSX | $60,000 | 270 | [Acura references](japan07.md) |
+| 2014 Audi R8 V10 plus | $182,595 | 550 | [Audi references](exotic07.md) |
+| 2016 McLaren 570S | $187,300 | 562 | [McLaren references](euro07.md) |
+| 2021 Porsche 911 Turbo S | $203,500 | 640 | [Porsche references](exotic07.md) |
+| 2017 Aston Martin DB11 V12 | $214,820 | 600 | [Aston Martin references](euro07.md) |
+| 2020 Lamborghini Aventador SVJ | $525,465 | 759 | [Lamborghini references](euro07.md) |
+| 2015 Koenigsegg One:1 | $2,850,000 | 1,341 | [Koenigsegg references](exotic07.md) |
 
 Curb mass, weight distribution, wheelbase and ratios use available specification sheets, with estimates for missing or conflicting values. Effective tire radius, center-of-gravity height, drag area and peak grip are estimates. No individual car has a measured dyno curve in the simulation. See [the dynamics notes](physics.md).
+
+## Custom finishes and tools
+
+[The six instruments](tool-lab.md) have free demonstrations and optional purchases for garage use. Cosmetic prices are game estimates. Paint costs $2,350–4,500 per color and finish, wraps $425–3,150 per design and accent, rims $600 per set and calipers $350 per set. Each can be reused on the same car for free.
 
 ## What parts cost
 

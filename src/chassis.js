@@ -1,9 +1,9 @@
 // Schematic for learning. X runs from front to back, independent of wheelbase.
 export function chassis(car, b) {
-  const mid = car.id === 'corvette',
+  const mid = car.mount === 'mid' || car.mount === 'rear',
     rearBox = mid || car.id === 'gtr'
-  const ex = mid ? 416 : 178,
-    tx = rearBox ? 500 : 260
+  const ex = car.mount === 'rear' ? 535 : mid ? 416 : 178,
+    tx = car.mount === 'rear' ? 458 : rearBox ? 500 : 260
   const points = [
     ['running', 'Tires', 95, 188, 66],
     ['rolling', 'Suspension', 229, 190, 110],

@@ -1,9 +1,13 @@
+import { paintPanels } from './livery.js'
+import { extraField } from './additions.js'
 // Revline vehicle assembly and procedural silhouettes. Metres, +Y up, -Z forward.
 // The four wheels share one geometry. Each finish batches all its details in a
 // single mesh so a row of vents or a cluster of fasteners costs no extra calls.
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { suspension } from './wheels.js'
+import { suspension, colorWheels } from './wheels.js'
+import { fitDurango } from './durango.js'
+import { fitTrim } from './trim.js'
 import { fitBody } from './bodywork.js'
 import { cars } from './catalog.js'
 
@@ -29,6 +33,7 @@ const sedan = [4.8, 1.91, 1.44, 1.02, 0.27, 0.43, 0.69, 0.86]
 const charger = [5.1, 1.92, 1.46, 1.08, 0.27, 0.43, 0.68, 0.86]
 const truck = [5.9, 2.2, 2.02, 1.37, 0.24, 0.365, 0.645, 0.67]
 const shapes = {
+  ...extraField('shape'),
   gtr: [4.71, 1.9, 1.374, 1.01, 0.295, 0.485, 0.641, 0.865],
   supra: [4.38, 1.86, 1.29, 0.955, 0.34, 0.535, 0.66, 0.905],
   skyline: [4.6, 1.795, 1.36, 1, 0.316, 0.46, 0.65, 0.819],
@@ -43,9 +48,9 @@ const shapes = {
   m4: [4.79, 1.89, 1.395, 1, 0.29, 0.461, 0.624, 0.86],
   m5: [4.98, 1.91, 1.47, 1.03, 0.275, 0.425, 0.688, 0.84],
   amg: [4.75, 1.88, 1.4, 0.96, 0.3, 0.47, 0.65, 0.856],
-  trx: truck,
+  trx: [5.916, 2.235, 2.055, 1.37, 0.24, 0.365, 0.645, 0.67],
   raptor: truck,
-  durango: [5.1, 1.98, 1.8, 1.2, 0.24, 0.38, 0.88, 0.961],
+  durango: [5.104, 1.94, 1.8, 1.2, 0.24, 0.38, 0.88, 0.961],
   mustang: [4.81, 1.916, 1.4, 1.01, 0.3, 0.48, 0.62, 0.877],
   camaro: [4.78, 1.9, 1.34, 1.03, 0.31, 0.484, 0.654, 0.85],
   corvette: [4.63, 1.94, 1.23, 0.935, 0.2, 0.41, 0.545, 0.85],
@@ -269,8 +274,40 @@ export function makeCar(spec, color = spec.color) {
   group.add(body, shadow(W, L, wb / 2))
   const wheels = suspension(spec, group, W, wide || gtr || vette, truck)
   const R = r + (truck ? 0.081 : 0.046)
-  const bindLights = fitBody(body, spec, color)
+  if (spec.livery) color = '#ffffff'
+  const bindLights =
+    id === 'durango' ? fitDurango(body, spec, color, Batch, plate) : fitBody(body, spec, color)
   if (bindLights) {
+    fitTrim(body, spec, color, Batch, plate)
+    if (gtr || muscleCar) {
+      // Dark trim seen through the tinted side windows and windshield.
+      // This insert lifts off with the body, independently of the rolling frame.
+      const cabin = new Batch()
+      const rise = muscleCar ? 0.049 : 0
+      cabin.box(0x141519, [0, 0.625, 0.22], [1.465, 0.092, 2.42], 0.036)
+      cabin.box(0x252631, [0, 0.846, -0.647], [1.382, 0.14, 0.49], 0.06)
+      cabin.box(0x0c0c10, [0, 0.878, 1.157], [1.29, 0.132, 0.771], 0.048)
+      cabin.box(0x22242c, [0, 1.19 + rise, -0.272], [0.217, 0.059, 0.044], 0.018)
+      cabin.box(0x16171a, [0, 1.228 + rise, -0.263], [0.02, 0.083, 0.019], 0.007)
+      for (const s of sides) {
+        const x = s * 0.368
+        cabin.box(0x191b1e, [x, 0.86, 0.21], [0.436, 0.491, 0.143], 0.071, [0.154, 0, 0])
+        cabin.box(0x35383d, [x, 0.898, 0.159], [0.292, 0.32, 0.087], 0.037, [0.154, 0, 0])
+        for (const q of sides) {
+          cabin.box(0x252833, [x + q * 0.197, 0.89, 0.154], [0.092, 0.437, 0.189], 0.046, [
+            0.19,
+            -0.21 * q,
+            0
+          ])
+          cabin.box(0x86888b, [x + q * 0.065, 1.121, 0.251], [0.011, 0.067, 0.009])
+        }
+        cabin.box(0x282931, [x, 1.168 + rise * 0.47, 0.245], [0.243, 0.164, 0.137], 0.056, [0.136, 0, 0])
+        cabin.box(0x1a1b1e, [s * 0.69, 0.794, 0.092], [0.079, 0.307, 1.759], 0.034)
+      }
+      cabin.ring(0x17181a, [-0.366, 0.884, -0.32], 0.158, 0.016)
+      cabin.box(0x22242a, [-0.366, 0.884, -0.336], [0.274, 0.063, 0.067], 0.018)
+      body.add(cabin.mesh(new T.MeshStandardMaterial({ roughness: 0.63 })))
+    }
     const codes = {
       sxt: [0.48, 2.525, 0.348],
       scat: [0.48, 2.525, 0.348],
@@ -278,21 +315,50 @@ export function makeCar(spec, color = spec.color) {
       rt: [0.48, 2.525, 0.348],
       gtr: [0.572, 2.306, 0.343],
       m3: [0.76, 2.376, 0.335],
-      m5: [0.76, 2.479, 0.335],
-      amg: [0.753, 2.385, 0.332]
+      m2: [0.787, 2.243, 0.335],
+      m4: [0.769, 2.439, 0.335],
+      m5: [0.746, 2.501, 0.336],
+      amg: [0.496, 2.453, 0.332]
     }
     if (codes[id]) {
       const [height, z, radius] = codes[id]
       plate(body, 'Plate', [0, height + r - radius, z], 0.32, 0.151, 'REVLINE', '#f2f4f7', '#12161d')
     }
     if (gtr) {
-      const face = plate(body, 'Model', [0.16, r + 0.277, -2.318], 0.098, 0.095, 'GT-R', '#f0f4ff')
+      const face = plate(body, 'Model', [0.16, r + 0.269, -2.368], 0.098, 0.095, 'GT-R', '#f0f4ff')
       if (face) face.rotation.y = Math.PI
       plate(body, 'Model', [-0.308, r + 0.444, 2.279], 0.103, 0.095, 'GT-R', '#f0f4ff')
       plate(body, 'Emblem', [0, r + 0.488, 2.28], 0.12, 0.028, 'N I S S A N', '#cbd1de')
       const extra = new Batch(),
         metal = new Batch()
+      // Splitters sit flush against the imported front undertray. Diffuser
+      // vanes terminate in the rear valance, inside the quad exhausts.
+      extra.box(0x17191e, [0, 0.199, 2.135], [0.964, 0.082, 0.339], 0.032)
+      extra.box(0x202328, [0, 0.213, -2.247], [1.051, 0.045, 0.246], 0.021)
+      extra.box(0x670a0a, [0, 0.263, 2.309], [0.151, 0.035, 0.012], 0.005)
       for (const s of sides) {
+        for (const x of [0.61, 0.764]) {
+          extra.disc(0x050507, [s * x, 0.315, x < 0.7 ? 2.274 : 2.232], 0.059, 0.056)
+          metal.ring(0x9c9da2, [s * x, 0.315, x < 0.7 ? 2.302 : 2.26], 0.058, 0.007)
+        }
+        // Panel shutline follows the changing shoulder of the door.
+        extra.tube(
+          0x271e1d,
+          [
+            [0.808, 0.96, 0.645],
+            [0.852, 0.906, 0.672],
+            [0.88, 0.816, 0.648],
+            [0.903, 0.702, 0.591],
+            [0.903, 0.601, 0.541],
+            [0.897, 0.51, 0.502],
+            [0.893, 0.401, 0.457],
+            [0.895, 0.336, 0.432],
+            [0.896, 0.291, 0.418]
+          ].map(([x, y, z]) => [s * x, y, z]),
+          0.0037
+        )
+        extra.box(0x121315, [s * 0.863, 0.889, 0.48], [0.024, 0.037, 0.169], 0.011, [0.075, 0.034 * s, 0])
+        metal.box(0xabadb0, [s * 0.876, 0.892, 0.475], [0.014, 0.024, 0.154], 0.007, [0.075, 0.034 * s, 0])
         for (const x of [0.115, 0.32, 0.457])
           extra.box(0x131619, [s * x, 0.189, 2.146], [0.014, 0.153, 0.325], 0.005)
         metal.tube(
@@ -304,31 +370,34 @@ export function makeCar(spec, color = spec.color) {
           ],
           0.009
         )
-        extra.tube(
-          0x0f1015,
+        extra.panel(0x171a1f, 23, 4, (u, v) => [
+          s * (0.38 + 0.49 * u),
+          0.207 + 0.025 * v,
+          -2.358 + 0.168 * u * u + 0.127 * v
+        ])
+        metal.tube(
+          0x51565b,
           [
-            [s * 0.322, 0.16, -2.375],
-            [s * 0.54, 0.151, -2.345],
-            [s * 0.783, 0.157, -2.242],
-            [s * 0.856, 0.155, -2.165]
-          ],
-          0.015
+            [0.383, 0.207, -2.358],
+            [0.54, 0.207, -2.34],
+            [0.69, 0.207, -2.291],
+            [0.865, 0.207, -2.191]
+          ].map(([x, y, z]) => [x * s, y, z]),
+          0.006
         )
-        for (let i = 0; i < 5; i++)
-          metal.tube(
-            0x31353a,
-            [
-              [0, 0.576 + 0.018 * i, -2.314],
-              [s * 0.19, 0.576 + 0.018 * i, -2.304],
-              [s * 0.33, 0.576 + 0.018 * i, -2.288]
-            ],
-            0.003
-          )
       }
       body.add(
         extra.mesh(new T.MeshStandardMaterial({ roughness: 0.55 })),
         metal.mesh(new T.MeshStandardMaterial({ metalness: 0.68, roughness: 0.25 }))
       )
+    }
+  }
+  if (bindLights && spec.livery) {
+    const update = paintPanels(body, spec, L, roof)
+    colorWheels(wheels, spec.livery)
+    body.userData.updateFinish = look => {
+      update(look)
+      colorWheels(wheels, look)
     }
   }
   if (bindLights)
@@ -1542,6 +1611,7 @@ function animateBody(group, body, wheels, light, { R, r, W, drop, truck, suv, mu
       }
     }
     light(braking)
+    if (body.userData.rearGuide) body.userData.rearGuide.emissiveIntensity = braking ? 2.6 : 0.36
   }
   return group
 }

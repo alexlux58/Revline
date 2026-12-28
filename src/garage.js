@@ -26,13 +26,13 @@ const flags = {
 }
 const isOpen = () => !!document.querySelector('dialog[open]') || document.hidden
 const camColor = { gold: 0xffac55, blue: 0x64adff, violet: 0xaa75ff, studio: 0xf7fbff }
-export function mountGarage(root, state, action) {
+export function mountGarage(root, state, action, preview = false) {
   let disposed = false,
     end
   preloadMedia('garage')
     .then(() => {
       if (disposed) return
-      end = launch(root, state, action)
+      end = launch(root, state, action, preview)
     })
     .catch(e => {
       console.error(e)
@@ -46,7 +46,7 @@ export function mountGarage(root, state, action) {
   }
 }
 
-function launch(root, state, action) {
+function launch(root, state, action, preview) {
   const canvasBox = root.querySelector('.bay-stage')
   const walkHUD = root.querySelector('.walkHUD')
   const { renderer, environment } = stage('garage')
@@ -125,7 +125,7 @@ function launch(root, state, action) {
   }
   const active = cars[0]
   const size = active.spec.body === 'truck' ? 1.2 : active.spec.body === 'suv' ? 1.08 : 1
-  const v = visitor
+  const v = preview ? { ...visitor, walking: false } : visitor
   if (!navigable(v, blocks)) Object.assign(v, { x: 2.3, z: -4.35 })
   const actor = new T.Group()
   scene.add(actor)
@@ -262,6 +262,7 @@ function launch(root, state, action) {
     window.scrollTo(0, 0)
   }
   setWalk(v.walking)
+  if (preview) studio(true)
   const toggleLift = () => {
     lifting = !lifting
     dirty = true
@@ -330,7 +331,7 @@ function launch(root, state, action) {
         studio(true)
         break
       case 'leave':
-        studio(false)
+        if (!preview) studio(false)
         break
       case 'front':
         preset(-2.39)
@@ -393,7 +394,9 @@ function launch(root, state, action) {
   on(window, 'keydown', e => {
     if (isOpen() || e.metaKey || e.ctrlKey || e.altKey) return
     if (photo) {
-      if (e.key === 'Escape') studio(false)
+      if (e.key === 'Escape') {
+        if (!preview) studio(false)
+      }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         preset(yaw + ((e.key === 'ArrowLeft' ? -1 : 1) * Math.PI) / 4)

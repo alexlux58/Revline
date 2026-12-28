@@ -1,6 +1,12 @@
+import { euroBodies } from './euro-recipes.mjs'
+import { japanBodies } from './japan-recipes.mjs'
+import { exoticBodies } from './exotic-recipes.mjs'
 // Rotate each authored model to face -Z. Origins are the midpoints of
 // the four original wheel hubs. Mesh slots are mapped to new paint finishes.
 export const bodies = {
+  ...euroBodies,
+  ...japanBodies,
+  ...exoticBodies,
   challenger: {
     source: 1138,
     angle: 180,
@@ -26,7 +32,14 @@ export const bodies = {
     scale: [0.51, 0.53, 0.532],
     limit: 112000,
     slots: 'p r b g c r m - c b d c g m h - - -',
-    map: ({ n, bbox: b }, f) => (n === 3 && b.min.y < 2.1 ? 'l' : n === 3 && b.max.x > 1.8 ? 'm' : f)
+    map: ({ n, bbox: b }, f) =>
+      n === 4 && b.min.z > 8 && b.min.y > 2.7
+        ? '-'
+        : n === 3 && b.min.y < 2.1
+          ? 'l'
+          : n === 3 && b.max.x > 1.8
+            ? 'm'
+            : f
   },
   supra: {
     source: 638,
@@ -63,6 +76,17 @@ export const bodies = {
     slots: 'a b c p m - w c r r r r c a m b d b - t h a',
     map: ({ n, bbox: b }, f) => (n === 18 && b.min.y > 87 ? 'b' : f),
     trimWheels: true
+  },
+  m5: {
+    source: 1063,
+    angle: 180,
+    center: [18.455, 5.675, -3.117],
+    scale: [0.259, 0.257, 0.2518],
+    limit: 142000,
+    slots: 'h a p c b c b a c - c - m r b h r l l m t - a c',
+    map: ({ n, bbox: b }, f) => (n === 18 && b.min.y > 7.3 ? 'w' : f),
+    trimWheels: true,
+    span: 1.491
   },
   mustang: {
     source: 1388,
@@ -102,12 +126,13 @@ export const bodies = {
     map: ({ n, bbox: b }, f) => (n === 5 && b.max.y < 0.07 ? 'l' : f)
   },
   camaro: {
-    source: 211,
+    source: 1313,
     angle: 180,
-    center: [0, -0.338, -0.081],
-    scale: [0.88, 0.93, 0.905],
+    center: [0.0515, -0.084, -0.1745],
+    scale: [0.983, 1.005, 0.971],
     limit: 108000,
-    slots: '- - - - p r c d b a h l m p r g t a a c'
+    slots: 'h t g c b p b -',
+    map: ({ name }, f) => (/Spoiler|FrontSplitter|Canard|DivePlane/.test(name) ? '-' : f)
   },
   corvette: {
     source: 1273,
@@ -127,13 +152,16 @@ export const bodies = {
     }
   },
   amg: {
-    source: 884,
-    symmetry: true,
+    source: 701,
     angle: 180,
-    center: [0, 33, -9.26],
-    scale: [0.0103, 0.0101, 0.01],
-    limit: 116000,
-    slots: 'p b c m c a l g l h m c',
-    trimWheels: true
+    center: [0, 32.25, -8.6],
+    scale: [0.986, 0.994, 1.008].map(n => n * 0.01),
+    limit: 156000,
+    slots: 'b a c p m b r b r b c c b a c b b r b b r b b b w m h w t - t a c',
+    map: ({ n, bbox: b, name }, f) => {
+      if ((n >= 33 && n <= 40) || (/^Object_\d+$/.test(name) && +name.split('_')[1] < 276)) return '-'
+      if ((n === 24 || n === 27) && b.max.y < 93) return 'l'
+      return f || 'r'
+    }
   }
 }

@@ -15,6 +15,8 @@ import {
   wave,
   point
 } from './mechanicalParts.js'
+import { instrumentModel } from './instrumentModels.js'
+import { instrumentsById } from './instruments.js'
 import { engineModel } from './engineModel.js'
 
 function gear(p, k, material, n, r, d) {
@@ -636,6 +638,7 @@ const factories = {
   crane: () => shop(true)
 }
 export function mechanism(key, spec = {}) {
+  if (Object.hasOwn(instrumentsById, key)) return instrumentModel(key, spec)
   if (!Object.hasOwn(factories, key)) throw new RangeError('Unknown mechanism ' + key)
   return factories[key](spec)
 }

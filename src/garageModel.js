@@ -53,9 +53,9 @@ function structure(spec, b) {
   const l = spec.wheelbase * 0.5,
     h = spec.radius,
     w = spec.body === 'truck' ? 0.98 : 0.81
-  const aft = spec.id === 'corvette',
+  const aft = spec.mount === 'mid' || spec.mount === 'rear',
     axle = aft ? l : -l
-  const motor = axle + (aft ? -0.34 : 0.14)
+  const motor = axle + (spec.mount === 'rear' ? 0.291 : aft ? -0.34 : 0.14)
   for (const s of [-1, 1]) {
     const x = s * 0.51
     box(steel, x, h - 0.048, 0, 0.104, 0.13, 2 * l + 0.69)
@@ -143,25 +143,45 @@ function structure(spec, b) {
       rod(alloy, V(-w + 0.08, h, z), V(w - 0.08, h, z), 0.035)
       for (const s of [-1, 1]) rod(black, V(s * 0.43, h, z), V(s * 0.54, h, z), 0.07, 0.048)
     }
-    if (!aft && spec.drive !== 'FWD') rod(alloy, V(0, h - 0.084, -l + 0.45), V(0, h - 0.084, l - 0.08), 0.05)
+    if (spec.drive === 'AWD' || (!aft && spec.drive !== 'FWD'))
+      rod(alloy, V(0, h - 0.084, -l + 0.45), V(0, h - 0.084, l - 0.08), 0.05)
   }
   if (b?.engine || !b?.base) {
     box(0x484e57, 0, h + 0.06, motor, 0.47, 0.37, 0.66)
-    const v = spec.engine.layout.startsWith('V')
+    const flat = spec.engine.layout.startsWith('F')
+    const v = spec.engine.layout.startsWith('V') || flat
     for (const s of v ? [-1, 1] : [0]) {
-      box(alloy, s * 0.18, h + 0.25, motor, 0.22, 0.21, 0.69, -s * 0.68)
+      box(
+        alloy,
+        s * (flat ? 0.292 : 0.18),
+        h + (flat ? 0.085 : 0.25),
+        motor,
+        0.22,
+        0.21,
+        0.69,
+        -s * (flat ? Math.PI / 2 : 0.68)
+      )
       box(
         b?.parts?.includes('boost') ? red : 0x282e35,
-        s * 0.231,
-        h + 0.317,
+        s * (flat ? 0.426 : 0.231),
+        h + (flat ? 0.085 : 0.317),
         motor,
         0.186,
         0.081,
         0.695,
-        -s * 0.68
+        -s * (flat ? Math.PI / 2 : 0.68)
       )
       for (let i = 0; i < 6; i++)
-        box(alloy, s * 0.231, h + 0.356, motor + i * 0.115 - 0.28, 0.15, 0.014, 0.024, -s * 0.68)
+        box(
+          alloy,
+          s * (flat ? 0.426 : 0.231),
+          h + (flat ? 0.183 : 0.356),
+          motor + i * 0.115 - 0.28,
+          0.15,
+          0.014,
+          0.024,
+          -s * (flat ? Math.PI / 2 : 0.68)
+        )
     }
     box(black, 0, h + 0.362, motor, 0.233, 0.094, 0.566)
     for (let i = 0; i < 7; i++) box(alloy, 0, h + 0.41, motor - 0.21 + i * 0.07, 0.18, 0.017, 0.021)
@@ -169,7 +189,7 @@ function structure(spec, b) {
       rod(copper, V(-0.37, h + 0.15, motor - 0.23), V(-0.37, h + 0.15, motor - 0.04), 0.102)
   }
   if (b?.gearbox || !b?.base) {
-    const z = spec.id === 'gtr' ? l - 0.58 : motor + 0.29
+    const z = spec.id === 'gtr' ? l - 0.58 : spec.mount === 'rear' ? motor - 0.825 : motor + 0.29
     rod(alloy, V(0, h, z), V(0, h, z + 0.54), 0.21, 0.092)
     for (let i = 0; i < 8; i++)
       rod(steel, V(0, h, z + i * 0.06), V(0, h, z + i * 0.06 + 0.018), 0.219 - i * 0.013)

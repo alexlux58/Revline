@@ -1,5 +1,6 @@
 // Worked examples have their own input units. They do not write a tune or
 // certify an installation. Catalog values are used where explicitly shown.
+import { instrumentGuides, instrumentExercise } from './instruments.js'
 import { torqueAt } from './physics.js'
 
 export const strokeNames = ['Intake', 'Compression', 'Power', 'Exhaust']
@@ -10,6 +11,7 @@ export const strokes = [
   'The exhaust valve opens. The piston rises and displaces burned gas into the exhaust port. The cycle then repeats.'
 ]
 export const guides = {
+  ...instrumentGuides,
   car: [
     'Service view',
     'Select Underneath to reveal the chassis. Follow the driveshaft from the transmission to the driven wheels. Select a numbered marker to study that component.'
@@ -77,6 +79,7 @@ export const guides = {
 }
 const decimal = (x, n = 1) => Number(x.toFixed(n)).toLocaleString('en-US', { maximumFractionDigits: n })
 export function exercise(key, s, model) {
+  if (Object.hasOwn(instrumentGuides, key)) return instrumentExercise(key, s)
   const rpm = ['Engine speed', 'rpm', 800, s.redline, Math.min(s.peakTorqueRpm, s.redline), 50]
   const axle = gear => s.ratios[gear - 1] * s.finalDrive
   const items = {

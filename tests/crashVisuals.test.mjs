@@ -68,3 +68,30 @@ test('The civilian lamp dims locally and airborne metal stays above the road sur
   }
   assert.ok(scene.children.every(n => !n.visible))
 })
+
+test('Impacts deform the new hoods and grilles without changing another instance', () => {
+  for (const id of ['durango', 'trx', 'raptor', 'm3', 'gtr', 'camaro', 'hellcat', 'viper']) {
+    const scene = new T.Scene()
+    const spec = specFor(carById(id))
+    const car = makeCar(spec),
+      copy = makeCar(spec)
+    scene.add(car, copy)
+    const fx = createCrashVisuals(scene)
+    const panels = car.children[0].children.filter(m => m.isMesh)
+    const original = panels.map(m => m.geometry.attributes.position.array.slice())
+    fx.apply(
+      car,
+      { speed: 18, damage: 0.7, impact: { serial: 1, end: 1, side: 1, severity: 0.86, deltaV: 14 } },
+      1 / 60
+    )
+    const modified = panels.filter((m, i) =>
+      m.geometry.attributes.position.array.some((v, j) => v !== original[i][j])
+    )
+    assert.ok(modified.length >= 2, id)
+    assert.ok(modified.includes(panels[0]), id)
+    for (const [i, m] of panels.entries()) {
+      assert.deepEqual(copy.children[0].children[i].geometry.attributes.position.array, original[i])
+      assert.ok(m.geometry.attributes.position.array.every(Number.isFinite))
+    }
+  }
+})

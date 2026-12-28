@@ -1485,3 +1485,43 @@ dialog::backdrop {
     flex-wrap: wrap;
   }
 }
+
+.dealer-options,
+.dealer-select {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.dealer-select {
+  padding: 2px;
+}
+.dealer-select select {
+  color-scheme: dark;
+  min-width: 155px;
+  cursor: pointer;
+}
+@media (max-width: 960px) {
+  .dealer-options {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .dealer-select select {
+    flex: 1;
+    min-width: 0;
+    width: 0;
+  }
+  .dealer-options .tabs {
+    gap: 6px;
+  }
+  .dealer-options .tab {
+    padding: 10px 11px;
+    flex-grow: 1;
+  }
+}
+@media (max-width: 480px) {
+  .dealer-options .tab {
+    font-size: 12px;
+    padding: 10px 6px;
+  }
+}

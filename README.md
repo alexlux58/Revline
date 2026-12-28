@@ -1,5 +1,7 @@
 # Revline
 
+[Play Revline on AlexFlux](https://www.alexflux.com/demos/garage/index.html) · [Browse all 31 vehicles](docs/catalog.md)
+
 Build a car, inspect its moving parts and race across 13 city circuits, an alpine loop or a drag strip. Revline runs on desktop Chrome with WebGL 2. All purchases use play money.
 
 ## Quick start
@@ -11,11 +13,34 @@ npm ci
 npm run build
 ```
 
-Open the generated `Revline.html` in Chrome. Copy that file to another computer to play offline. To host the game, serve all of `dist/` together, including `notices.txt`, and link to `index.html`. The build uses relative asset paths.
+Open the generated `Revline.html` in Chrome. Copy that file to another computer to play offline. To host the game, serve all of `dist/` together, including `notices.txt`, and link to `index.html`. The build uses relative asset paths. It loads 3D vehicle data from a separate hashed JSON file so the browser can cache it across code updates. The standalone HTML file contains that data inline.
 
 This independent educational project has no affiliation with vehicle manufacturers. Vehicle names identify the simulated builds. The [media](docs/media.md), [bodywork](docs/bodywork.md), [surface](docs/surfaces.md) and [engine sound](docs/audio.md) credits explain how each asset was adapted. The portfolio edition uses synthesized combustion in place of recordings with pending license reviews. The original project code has no open-source license. Third-party assets keep their own licenses.
 
-[View the Challenger](docs/previews/challenger.png) · [Car body credits and model accuracy](docs/bodywork.md)
+![McLaren 570S, Lamborghini Aventador SVJ and Porsche 911 Turbo S with custom paint](docs/previews/super-lineup.jpg)
+
+## New in Revline 0.7
+
+[All 31 cars and prices](docs/catalog.md) · [Model credits and differences](docs/bodywork.md)
+
+- **Dealership → New arrivals** includes the Aventador SVJ, 570S, DB11 V12, R8 V10 plus, 911 Turbo S, One:1, Miata, 86, NSX and 370Z. Sort by power, price or year. Try **Free test drive** on the last course selected under **Race**. Test drives have no entry fee, traffic, rewards or records.
+- **Garage → Paint & wraps** offers 36 swatches, custom colors, five finishes, eleven vinyl designs and separate rim and brake-caliper colors. Hold the eye button to compare. Save a picture or apply the design to the active car. Reusing purchased finishes on that car is free. **My looks** stores applied combinations.
+- **Dealership → a car → Paint & wraps** previews any design without a purchase. Choose **Free test drive with this look** to take the preview onto the track.
+- **Workshop → Garage tools** offers six new interactive instruments with free demos. See the [tool lab](docs/tool-lab.md) for an experiment comparing a stock Supra with a modified intake.
+
+[New arrivals](docs/previews/paint-dealer.png) · [Paint](docs/previews/paint-color.png) · [Wraps](docs/previews/paint-svj.png) · [Wheels](docs/previews/paint-wheel.png) · [On track](docs/previews/paint-drive.png) · [Dyno](docs/previews/tool-tuned.png) · [Garage guide](docs/garage.md)
+
+[Mobile controls](docs/previews/garage-mobile.png) · [Saved GT-R](docs/previews/paint-garage.png) · [Durango stripes](docs/previews/durango-wrap.png) · [TRX camouflage](docs/previews/trx-wrap.png) · [Raptor rally wrap](docs/previews/raptor-wrap.png)
+
+## Vehicle inspection
+
+![Ram TRX, Dodge Durango SRT Hellcat and Ford F-150 Raptor in the 3D studio](docs/previews/truck-lineup.jpg)
+
+[Durango SRT Hellcat](docs/previews/durango.png) · [Ram 1500 TRX](docs/previews/trx.png) · [F-150 Raptor](docs/previews/raptor.png) · [Body credits and model accuracy](docs/bodywork.md)
+
+**See a car before you buy it.** Open **Dealership**, select the car and choose **View in photo studio**. The preview works at any balance. Select the information icon for the model year, trim, front and rear wheels, and details carried over from other years. Choose **Dealership** or press Escape to return to the listing. Your garage selection and balance stay the same.
+
+[Dealership lineup](docs/previews/dealership.png) · [Photo studio](docs/previews/dealer-studio.png) · [Durango on Grand Avenue](docs/previews/durango-race.png) · [Durango dimensions](docs/durango-notes.md) · [TRX dimensions](docs/trx-notes.md) · [Raptor dimensions](docs/raptor-notes.md)
 
 Use **Turntable** to orbit the active car. Drag to take over or click the reset arrow. The camera icon opens the **Photo studio**. Pick an angle, turn the car, scroll to frame it and choose **Save PNG**. Escape restores your garage view.
 
@@ -113,6 +138,12 @@ npm test
 npm run build
 npm run check
 npm run check:garage
+npm run check:studio
+npm run check:paint
+npm run check:tools
+npm run check:drive
+npm run check:trucks
+WRAPPED=1 npm run check:trucks
 npm run check:lap
 npm run check:realism
 npm run check:audio
@@ -133,4 +164,4 @@ Run `npm run dev` for editing on [localhost](http://127.0.0.1:5173/), or `npm ru
 
 ## Regenerate previews
 
-Use `node tools/garage-tour.mjs` for a garage tour or `SHOWCASE=1 node tools/garage-tour.mjs` for a vehicle showcase. Both commands use the offline build and require Chrome and FFmpeg. To record a driving clip or refresh the showroom thumbnails, start `npm run dev` and then run `node tools/gameplay.mjs` or `node tools/car-previews.mjs` in a second terminal. Keep the asset credits with any shared recordings.
+Use `EXPANSION=1 node tools/garage-tour.mjs` for the ten new models, `node tools/garage-tour.mjs` for a garage tour or `SHOWCASE=1 node tools/garage-tour.mjs` for a vehicle showcase. These commands use the offline build and require Chrome and FFmpeg. To record a driving clip or refresh the showroom thumbnails, start `npm run dev` and then run `node tools/gameplay.mjs` or `node tools/car-previews.mjs` in a second terminal. Keep the asset credits with any shared recordings.

@@ -388,6 +388,85 @@ export function buildGarageWorld(scene, { name = 'My garage', light = 'studio', 
   bench(-6.93, 3)
   handTools(-8.4, 26)
   cans(-8.28, 1.012, 0.462, 6)
+  // Small tools and the controller of each large rig live above the existing
+  // worktop. Reuse its instanced materials and keep the walk route clear.
+  if (tools.includes('torqueKey')) {
+    const z = 0.897
+    rod(silver, [-8.211, 1.037, z], [-7.557, 1.037, z], 0.017)
+    rod(black, [-7.782, 1.037, z], [-7.563, 1.037, z], 0.028, matte)
+    rod(red, [-7.819, 1.037, z], [-7.769, 1.037, z], 0.031)
+    rod(steel, [-8.219, 1.008, z], [-8.219, 1.069, z], 0.047)
+    rod(black, [-8.219, 1.07, z], [-8.219, 1.078, z], 0.022)
+  }
+  if (tools.includes('manometer')) {
+    const x = -7.37
+    box(rubber, x, 1.027, 0.57, 0.244, 0.041, 0.259, matte)
+    rod(0xdd9e45, [x, 1.041, 0.578], [x, 1.152, 0.578], 0.024)
+    rod(rubber, [x, 1.207, 0.536], [x, 1.207, 0.622], 0.115, matte)
+    rod(steel, [x, 1.207, 0.622], [x, 1.207, 0.631], 0.097)
+    rod(black, [x, 1.207, 0.631], [x, 1.207, 0.644], 0.085, matte)
+    rod(orange, [x, 1.207, 0.647], [x + 0.027, 1.27, 0.647], 0.006)
+    rod(white, [x, 1.207, 0.645], [x, 1.207, 0.654], 0.01)
+  }
+  if (tools.includes('pyrometer')) {
+    const x = -7.107
+    box(black, x, 1.023, 0.713, 0.169, 0.032, 0.121)
+    box(0xffba0c, x, 1.133, 0.713, 0.071, 0.196, 0.084, matte, -0.113)
+    box(0xffba0c, x, 1.276, 0.713, 0.108, 0.118, 0.171, matte)
+    box(black, x, 1.276, 0.807, 0.104, 0.112, 0.025, matte)
+    box(0x79c9ff, x, 1.29, 0.821, 0.073, 0.042, 0.007, glow)
+    for (const j of [-1, 0, 1]) box(j ? steel : red, x + j * 0.02, 1.249, 0.821, 0.011, 0.011, 0.007)
+  }
+  if (tools.includes('scanner')) {
+    const x = -6.77
+    box(rubber, x, 1.023, 0.663, 0.274, 0.031, 0.147, matte)
+    box(red, x, 1.146, 0.642, 0.39, 0.253, 0.067, matte, -0.19)
+    box(black, x, 1.151, 0.68, 0.357, 0.218, 0.023, matte, -0.19)
+    box(0x183354, x, 1.149, 0.695, 0.312, 0.189, 0.008, matte, -0.19)
+    for (let j = 0; j < 12; j++)
+      box(
+        j < 9 ? 0x58ccff : orange,
+        x - 0.132 + j * 0.024,
+        1.116 + j * 0.004,
+        0.712 - j * 0.0007,
+        0.016,
+        0.021 + j * 0.008,
+        0.006,
+        glow,
+        -0.19
+      )
+  }
+  if (tools.includes('scales')) {
+    const x = -6.208
+    for (let j = 0; j < 4; j++) {
+      const y = 1.014 + j * 0.043
+      box(rubber, x, y, 0.55, 0.409, 0.011, 0.399, matte)
+      box(silver, x, y + 0.02, 0.55, 0.412, 0.031, 0.402)
+      for (const s of sides) box(black, x + 0.164 * s, y + 0.02, 0.755, 0.065, 0.014, 0.021)
+    }
+    box(graphite, x, 1.242, 0.559, 0.322, 0.122, 0.18)
+    box(0x58ccff, x, 1.242, 0.658, 0.255, 0.061, 0.013, glow)
+  }
+  if (tools.includes('hubDyno')) {
+    const x = -5.679
+    box(black, x, 1.034, 0.578, 0.381, 0.051, 0.255, matte)
+    box(steel, x, 1.169, 0.495, 0.061, 0.298, 0.041)
+    box(graphite, x, 1.318, 0.528, 0.489, 0.306, 0.049)
+    box(black, x, 1.318, 0.557, 0.45, 0.26, 0.014, matte)
+    for (let i = 0; i < 21; i++)
+      box(
+        i < 17 ? 0x6dc9ec : orange,
+        x - 0.196 + i * 0.0195,
+        1.231 + 0.153 * Math.sin(i * 0.108),
+        0.571,
+        0.015,
+        0.015,
+        0.011,
+        glow
+      )
+    box(steel, x, 1.067, 0.727, 0.423, 0.031, 0.136)
+    for (const i of [-1, 0, 1]) box(black, x, 1.084, 0.728 + i * 0.036, 0.389, 0.012, 0.027)
+  }
   rack(6.88)
   // Each side wall carries a hose reel, extinguisher, service duct
   // and two extractors. Fans spin together in a single instance batch.

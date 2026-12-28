@@ -1,7 +1,9 @@
+import { extraField } from './additions.js'
 // Planar contact in the physics world (+z forward, positive yaw turns right).
 // A car's contact-point speed includes rotation, not just the speedometer value.
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 const dimensions = {
+  ...extraField('shape'),
   gtr: [4.71, 1.9],
   supra: [4.38, 1.86],
   skyline: [4.6, 1.8],

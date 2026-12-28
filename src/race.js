@@ -26,7 +26,7 @@ function mapMarkup(plan, cars) {
 function hud(plan, metric, cars) {
   return `<section id="drive">
  <div class="hudui">
- <div class="hudtop"><div class="hudblock"><small>${esc(plan.location.name)}</small>
+ <div class="hudtop"><div class="hudblock"><small>${plan.loan ? 'Test drive' : esc(plan.location.name)}</small>
  <div id="time">0:00.000</div>
  <div class="standing">${plan.rivals ? 'Position' : 'Target'} <b id="rank"></b></div></div>
  <div id="progress"><div><i></i></div><strong></strong></div>
@@ -79,7 +79,13 @@ function hints(heat, plan, metric, input) {
 function results(plan, heat, metric, payout) {
   const { seconds, rank, won } = heat.result
   const { launch, penalty, top, dragCar, rivals } = heat
-  const name = won ? (plan.rivals ? 'Race won' : 'Target beaten') : 'Finish'
+  const name = plan.loan
+    ? 'Test drive complete'
+    : won
+      ? plan.rivals
+        ? 'Race won'
+        : 'Target beaten'
+      : 'Finish'
   const data = [
     ['Your time', clock(seconds)],
     ...(plan.rivals ? [['Position', rank + ' / ' + (rivals.length + 1)]] : [['Target', clock(plan.target)]]),
@@ -93,13 +99,17 @@ function results(plan, heat, metric, payout) {
         ]
       : []),
     ['Penalty', '+' + penalty + ' s'],
-    ['Earnings', money(payout.value)]
+    ...(plan.loan ? [] : [['Earnings', money(payout.value)]])
   ]
+  const actions = plan.loan
+    ? `<p>${esc(plan.loan)} · No cash or records saved.</p>
+       <div class="row">${btn('race', 'Back to dealership') + btn('retry', 'Drive again', 'btn primary')}</div>`
+    : `<div class="row">${btn('race', 'Race day') + btn('workshop', 'Tune') + btn('retry', 'Race again', 'btn primary')}</div>
+       ${btn('garage', icon('Warehouse', 16) + 'Back to garage', 'txt to-garage')}`
   return `<div class="kicker">${esc(plan.location.name)} &nbsp; / &nbsp; ${plan.tier.name}${plan.wet ? ' · Wet' : ''}${payout.record ? ' &nbsp; / &nbsp; Personal best' : ''}</div>
  <h1>${name}</h1>
  <div class="statlist">${data.map(([k, v]) => `<div class="line">${k}<strong>${v}</strong></div>`).join('')}</div>
- <div class="row">${btn('race', 'Race day') + btn('workshop', 'Tune') + btn('retry', 'Race again', 'btn primary')}</div>
- ${btn('garage', icon('Warehouse', 16) + 'Back to garage', 'txt to-garage')}`
+ ${actions}`
 }
 
 export function runRace(app, controls, s, plan, state, finish, exit) {
@@ -147,16 +157,16 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
     modal.hidden = false
     modal.innerHTML = `<div class="panel">${content}</div>`
   }
-  function pause(msg = 'Race paused') {
+  function pause(msg = plan.loan ? 'Test drive paused' : 'Race paused') {
     if (ended || paused || done) return
     paused = true
     view.rear(false)
     cancelAnimationFrame(frameId)
     showModal(`<div class="kicker">${esc(plan.location.name)} &nbsp; / &nbsp; ${plan.tier.name}${plan.wet ? ' · Wet' : ''}</div><h1>${msg}</h1>
-   <p>${modeName(plan)} · ${rivals.length} AI · ${plan.traffic} civilian cars</p>
+   <p>${plan.loan ? esc(plan.loan) + ' · Stock' : modeName(plan) + ' · ' + rivals.length + ' AI · ' + plan.traffic + ' civilian cars'}</p>
    <p>WASD or arrows to drive. Space for handbrake, C for camera, hold B to look back. G toggles cockpit hands. R recovers (+2 s). Damage lasts until the next race.</p>
    <p>Q and E shift sequentially. For H-pattern use Shift for clutch, 1–9 and 0 for gears, N for neutral and Z for reverse.</p>
-   <div class="stack">${btn('resume', icon('Play', 18) + 'Resume', 'btn primary') + btn('cameraMode', icon('Camera', 16) + 'Photo mode (F)') + btn('retry', 'Restart race') + btn('race', 'Leave event')}</div>`)
+   <div class="stack">${btn('resume', icon('Play', 18) + 'Resume', 'btn primary') + btn('cameraMode', icon('Camera', 16) + 'Photo mode (F)') + btn('retry', plan.loan ? 'Restart test drive' : 'Restart race') + btn('race', plan.loan ? 'Back to dealership' : 'Leave event')}</div>`)
   }
   function toggleCamera() {
     if (ended || done) return

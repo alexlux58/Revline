@@ -5,6 +5,7 @@ import { mechanism } from './mechanisms.js'
 import { garageCar } from './garageModel.js'
 import { icon, esc, carName } from './ui.js'
 import { strokeNames, strokes, guides, exercise } from './partGuide.js'
+import { instrumentTabs, instrumentsById } from './instruments.js'
 import './inspection.css'
 
 const V = T.Vector3
@@ -29,6 +30,13 @@ const labels = {
   suite: 'Interface'
 }
 
+function instrumentControls(key, spec) {
+  const gears =
+    key === 'scanner'
+      ? `<div class="gears"><span>Gear</span>${spec.ratios.map((_, i) => control('testgear' + (i + 1), null, i + 1)).join('')}</div>`
+      : ''
+  return `<div class="gears">${control('sweep', 'Play', 'Run sweep')}${control('initial', 'RotateCcw', 'Reset reading')}</div>${gears}`
+}
 function animations(model, key) {
   return `<div class="motion-tools">
    ${control('play', 'Pause', '', 'Play or pause animation')}
@@ -44,9 +52,9 @@ function animations(model, key) {
 
 function inputPanel(key, spec, model) {
   const [label, unit, min, max, initial, step] = exercise(key, spec, model)
-  return `<section class="math-panel"><div class="kicker">Try a calculation</div>
+  return `<section class="math-panel"><div class="kicker">${instrumentTabs[key] ? 'Test input' : 'Try a calculation'}</div>
  <label><span>${label}</span><b data-number></b><input type="range" data-fact aria-label="${label}" value="${initial}" min="${min}" max="${max}" step="${step}" data-unit="${unit}"></label>
- <div class="calc-answer"><span></span><strong></strong></div><p></p></section>`
+ <div class="calc-answer"><span></span><strong></strong></div>${instrumentTabs[key] ? '<small data-stock hidden></small>' : ''}<p></p></section>`
 }
 
 // Pick points are expressed in car coordinates. Project them each frame
@@ -70,12 +78,16 @@ const foundationLabels = {
 function servicePoints(spec, build, assemble) {
   const half = spec.wheelbase / 2,
     h = spec.radius,
-    aft = spec.id === 'corvette'
-  const motor = aft ? half - 0.34 : -half + 0.14
+    aft = spec.mount === 'mid' || spec.mount === 'rear'
+  const motor = spec.mount === 'rear' ? half + 0.291 : aft ? half - 0.34 : -half + 0.14
   const has = k => !build?.base || build.base.includes(k)
   const active = [
     ['engine', new V(0, h + 0.3, motor), !build?.base || build.engine],
-    ['gearbox', new V(0, h, spec.id === 'gtr' ? half - 0.38 : motor + 0.54), !build?.base || build.gearbox],
+    [
+      'gearbox',
+      new V(0, h, spec.id === 'gtr' ? half - 0.38 : spec.mount === 'rear' ? motor - 0.54 : motor + 0.54),
+      !build?.base || build.gearbox
+    ],
     ['driveline', new V(0, h, half), has('axles')],
     ['brakes', new V(0.66, h, -half), has('stopping')],
     ['suspension', new V(-0.59, h + 0.24, half), has('rolling')],
@@ -86,7 +98,7 @@ function servicePoints(spec, build, assemble) {
   return active.filter(p => p[2] || assemble)
 }
 
-export function mountViewer(host, key, spec, { build, expanded = false, dealer = false } = {}) {
+export function mountViewer(host, key, spec, { build, expanded = false, dealer = false, instrument } = {}) {
   const isCar = key === 'car'
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(36, 1, 0.02, 180)
@@ -137,7 +149,7 @@ export function mountViewer(host, key, spec, { build, expanded = false, dealer =
   let time = 0,
     speed = 1,
     rate = 1,
-    play = !isCar && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    play = !instrument && !isCar && !matchMedia('(prefers-reduced-motion: reduce)').matches,
     explosion = 0,
     split = false,
     gear = 1,
@@ -153,7 +165,7 @@ export function mountViewer(host, key, spec, { build, expanded = false, dealer =
       ? model.gearCount + ' ratios'
       : isCar
         ? spec.year + ' · ' + spec.drive
-        : 'Working model'
+        : instrument?.status || 'Working model'
   const assemble = isCar && !!build?.base && !expanded
   const markers = isCar ? servicePoints(spec, build, assemble) : []
   function marker([id, , fitted], i, legend = false) {
@@ -180,15 +192,15 @@ export function mountViewer(host, key, spec, { build, expanded = false, dealer =
  <div class="orbit-note">${icon('Orbit', 15)}Drag to rotate</div>
  ${isCar ? '<div class="pin-map" hidden>' + markers.map((m, i) => marker(m, i)).join('') + '</div>' : `<div class="model-readout"></div>`}</div>
  ${assemble ? `<div class="mount-list"><small>Choose + to fit a system to your draft. Select a number to inspect it.</small><div class="pin-list">${markerList}</div></div>` : ''}
- ${isCar ? `<div class="car-angles">${control('pins', 'MapPin', '', 'Show or hide chassis markers') + control('front', null, 'Front') + control('side', null, 'Side') + control('rear', null, 'Rear') + control('under', null, 'Underneath') + (!build?.base ? control('cut', 'Layers', 'Body off') : '')}</div>` : animations(model, key)}
+ ${isCar ? `<div class="car-angles">${control('pins', 'MapPin', '', 'Show or hide chassis markers') + control('front', null, 'Front') + control('side', null, 'Side') + control('rear', null, 'Rear') + control('under', null, 'Underneath') + (!build?.base ? control('cut', 'Layers', 'Body off') : '')}</div>` : instrument ? instrumentControls(key, spec) : animations(model, key)}
  </div>
  ${
    expanded
-     ? `<aside class="learn-column"><div class="kicker">${esc(carName(spec))} &nbsp;/&nbsp; ${esc(labels[key])}</div>
+     ? `<aside class="learn-column"><div class="kicker">${esc(carName(spec))} &nbsp;/&nbsp; ${esc(instrumentTabs[key] || labels[key])}</div>
  <h3>${esc(title)}</h3><p>${desc}</p>
  ${isCar ? '<div class="pin-list" hidden>' + markerList + '</div>' : ''}
  ${inputPanel(key, spec, model)}
- <p class="fine">${engine ? 'The gold ring marks the reference cylinder. Valve timing and crank layout are simplified.' : key === 'boost' && spec.induction === 'na' ? 'This engine has no factory boost. The turbo shown is an example only.' : 'This teaching model illustrates the principle. Geometry and motion are approximate.'}</p></aside>`
+ <p class="fine">${instrument ? instrument.note : engine ? 'The gold ring marks the reference cylinder. Valve timing and crank layout are simplified.' : key === 'boost' && spec.induction === 'na' ? 'This engine has no factory boost. The turbo shown is an example only.' : 'This teaching model illustrates the principle. Geometry and motion are approximate.'}</p></aside>`
      : ''
  }`
   const $ = s => host.querySelector(s)
@@ -314,7 +326,21 @@ export function mountViewer(host, key, spec, { build, expanded = false, dealer =
     const example = exercise(key, spec, model)
     if (['engine', 'gearbox', 'tires', 'intake', 'cooling'].includes(key)) rate = x / example[4]
     if (model.setBend) model.setBend(x)
-    const [label, value, detail] = example[6](x, gear)
+    const [label, value, detail] = model.setReading ? model.setReading(x, gear) : example[6](x, gear)
+    if (instrument) {
+      $('.model-readout').innerText = value
+      const stock = instrument.factory
+      if (stock && key !== 'torqueKey') {
+        const item = instrumentsById[key]
+        const comparable = key !== 'scanner' || gear <= stock.ratios.length
+        const within = x <= item.range(stock)[3]
+        const line = $('[data-stock]')
+        line.hidden = false
+        line.textContent =
+          'Factory reference · ' +
+          (!comparable ? 'No matching gear' : !within ? 'Above redline' : item.read(stock, x, gear)[1])
+      }
+    }
     $('[data-number]').innerText = x.toLocaleString('en-US') + ' ' + control.dataset.unit
     $('.calc-answer span').innerText = label
     $('.calc-answer strong').innerText = value
@@ -333,7 +359,26 @@ export function mountViewer(host, key, spec, { build, expanded = false, dealer =
   if (model.setGear) setGear(1)
   calculate()
   const input = $('[data-fact]')
+  let sweepTime = null
+  function sweep(start) {
+    sweepTime = start ? 0 : null
+    const button = $('[data-v=sweep]')
+    if (!button) return
+    const caption = start ? 'Stop sweep' : 'Run sweep'
+    button.setAttribute('aria-label', caption)
+    button.title = caption
+    button.innerHTML = icon(start ? 'Pause' : 'Play', 16) + caption
+    dirty = true
+  }
+  function testGear(n) {
+    gear = n
+    for (let i = 1; i <= spec.ratios.length; i++) toggle('testgear' + i, i === n)
+    calculate()
+    dirty = true
+  }
+  if (key === 'scanner') testGear(1)
   on(input, 'input', () => {
+    if (instrument) sweep(false)
     const x = input.valueAsNumber
     if (key === 'suspension') {
       // Invert the first half of the coil's cosine travel, 0–80 mm.
@@ -376,6 +421,15 @@ export function mountViewer(host, key, spec, { build, expanded = false, dealer =
     if (!k) return
     if (k === 'expand') inspect3D(key, spec, build)
     if (k === 'play') setPlay(!play)
+    if (k === 'sweep') sweep(sweepTime === null)
+    if (k === 'initial') {
+      sweep(false)
+      input.value = input.defaultValue
+      if (key === 'scanner') testGear(1)
+      else calculate()
+      dirty = true
+    }
+    if (k.startsWith('testgear')) testGear(Number(k.slice(8)))
     if (k === 'explode') {
       split = !split
       toggle(k, split)
@@ -424,6 +478,16 @@ export function mountViewer(host, key, spec, { build, expanded = false, dealer =
       (!expanded && document.querySelector('.inspect-dialog[open]'))
     )
       return
+    if (sweepTime !== null) {
+      sweepTime = Math.min(6, sweepTime + dt)
+      const before = input.value
+      input.value = String(T.MathUtils.lerp(Number(input.min), Number(input.max), sweepTime / 6))
+      if (before !== input.value) {
+        calculate()
+        dirty = true
+      }
+      if (sweepTime === 6) sweep(false)
+    }
     if (play && rate > 0) {
       time = (time + speed * rate * dt) % 8
       dirty = true
@@ -467,10 +531,11 @@ export function mountViewer(host, key, spec, { build, expanded = false, dealer =
     releaseScene(scene)
   }
 }
-export function inspect3D(key, spec, build) {
+export function inspect3D(key, spec, build, lab) {
+  const entries = lab ? instrumentTabs : labels
   const layer = document.createElement('dialog')
   layer.className = 'inspect-dialog'
-  layer.innerHTML = `<div class="modal-head"><h2>3D inspection</h2>${control('dismiss', 'X', '', 'Close inspection')}</div><div class="switch-parts">${(spec.teaching ? ['engine'] : Object.keys(labels)).map(k => `<button data-model="${k}" aria-pressed="${k === key}">${labels[k]}</button>`).join('')}</div><div class="inspection-content"></div>`
+  layer.innerHTML = `<div class="modal-head"><h2>${lab ? 'Tool lab' : '3D inspection'}</h2>${control('dismiss', 'X', '', 'Close inspection')}</div><div class="switch-parts">${(spec.teaching ? ['engine'] : Object.keys(entries)).map(k => `<button data-model="${k}" aria-pressed="${k === key}">${entries[k]}</button>`).join('')}</div><div class="inspection-content"></div>`
   document.body.append(layer)
   layer.showModal()
   const root = layer.querySelector('.inspection-content')
@@ -481,7 +546,18 @@ export function inspect3D(key, spec, build) {
       button.setAttribute('aria-pressed', String(button.dataset.model === k))
       if (button.dataset.model === k) button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
-    release = mountViewer(root, k, spec, { build, expanded: true })
+    const owned = lab?.owned.includes(k)
+    const instrument = lab && {
+      status: owned ? lab.status : 'Free demo · GT-R',
+      factory: owned && !lab.incomplete ? lab.factory : null,
+      note: !owned
+        ? 'Buy this instrument in Garage tools to test your cars. The demo uses a stock GT-R.'
+        : lab.incomplete
+          ? 'Your build is incomplete or incompatible. This example uses its stock configuration.'
+          : 'Simulated readings for this build. Changing test inputs leaves your tune and parts untouched.'
+    }
+    const tested = !lab ? spec : !owned ? lab.demo : lab.incomplete ? lab.factory : spec
+    release = mountViewer(root, k, tested, { build, expanded: true, instrument })
   }
   layer.addEventListener(
     'close',

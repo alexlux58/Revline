@@ -3,8 +3,12 @@ import '@fontsource/barlow-condensed/latin-700.css'
 import '@fontsource/barlow-condensed/latin-600.css'
 import './style.css'
 import './controls.css'
+import { additions } from './additions.js'
+import { openPaint } from './paintStudio.js'
+import { modelInfo } from './modelNotes.js'
 import bodyCredits from '../docs/bodywork.md?raw'
 import { mountGarage, visitor } from './garage.js'
+import { instrumentTabs } from './instruments.js'
 import { mountViewer, inspect3D } from './inspection.js'
 import { mountAcademy } from './academy.js'
 import { releaseStage } from './studio.js'
@@ -13,6 +17,7 @@ import { createControls } from './controls.js'
 import { icon, art, carName, gearName, btn, ibtn, money, esc, torque, mass, clock } from './ui.js'
 import {
   carById,
+  factoryCar,
   initial,
   gear,
   commit,
@@ -48,6 +53,8 @@ try {
 } catch {}
 let page = 'garage',
   filter = 'All',
+  makeFilter = '',
+  dealerOrder = 'default',
   search = '',
   draft,
   tab,
@@ -125,21 +132,34 @@ function modelCard(u, index) {
   const c = carById(u.id),
     active = index === state.selected
   return `<button data-do="select:${index}" class="tile ${active ? 'selected' : ''}" aria-pressed="${active}">
-   <div class="mini">${art(u.build.base ? 'shell' : c.id)}</div>
+   <div class="mini">${art(u.build.base ? 'shell' : c.id, u.preview)}</div>
    ${active ? '<span class="checked">' + icon('Check', 15) + '</span>' : ''}
    <div class="tilelabel"><strong>${carName(c)}</strong><small>${c.year} &nbsp;·&nbsp; ${u.build.base ? 'Project shell' : c.trim}</small></div>
  </button>`
+}
+function studioTools(back, id) {
+  return `<div class="bay-options studio-tools"><button data-bay="leave">${icon('ArrowLeft', 16)}${back}</button><button data-bay="front">Front</button><button data-bay="profile">Side</button><button data-bay="rear">Rear</button><button data-bay="spin" aria-label="Turntable" aria-pressed="false">${icon('Orbit', 16)}</button><button data-do="details:${id}" title="Model details" aria-label="Model details">${icon('Info', 16)}</button><button data-bay="export">${icon('Camera', 16)}Save PNG</button></div>`
 }
 function garage() {
   const c = car(),
     s = spec(),
     shell = unit().build.base,
     name = carName(c)
-  const country = ['Nissan', 'Toyota'].includes(c.make)
-    ? 'jp'
-    : ['Mercedes-AMG', 'BMW'].includes(c.make)
-      ? 'de'
-      : 'us'
+  const country =
+    {
+      Mazda: 'jp',
+      Nissan: 'jp',
+      Toyota: 'jp',
+      Acura: 'jp',
+      'Mercedes-AMG': 'de',
+      Audi: 'de',
+      Porsche: 'de',
+      BMW: 'de',
+      Koenigsegg: 'se',
+      Lamborghini: 'it',
+      McLaren: 'gb',
+      'Aston Martin': 'gb'
+    }[c.make] || 'us'
   const label = `<span class="tag">${c.year}</span>${c.trim.replace(' · ', ' <b>/</b> ')}`
   const rows = [
     ['Engine', 'Power', s.hp + ' hp'],
@@ -160,9 +180,9 @@ function garage() {
     }
     <div class="hero-actions">${shell ? btn('go:workshop', icon('Wrench') + 'Build from scratch', 'btn primary') : btn('go:race', icon('Race', 21) + 'Race now', 'btn primary') + btn('go:workshop', icon('Wrench', 19) + 'Build & tune') + ibtn('soundpanel', 'AudioLines', 'Listen to this engine')}</div>
    </div>
-   <div class="bay-menu">${btn('customize', icon('SlidersHorizontal', 16) + 'Customize garage', 'customize')}<button data-bay="walk" class="btn primary">${icon('Footprints', 18)}Walk garage</button></div>
-   <div class="bay-fab"><button data-bay="photo" title="Photo studio" aria-label="Photo studio">${icon('Camera', 18)}</button><button data-bay="reset" title="Reset camera" aria-label="Reset garage camera">${icon('RotateCcw', 18)}</button></div>
-   <div class="bay-options studio-tools"><button data-bay="leave">${icon('ArrowLeft', 16)}Garage</button><button data-bay="front">Front</button><button data-bay="profile">Side</button><button data-bay="rear">Rear</button><button data-bay="spin" aria-label="Turntable" aria-pressed="false">${icon('Orbit', 16)}</button><button data-bay="export">${icon('Camera', 16)}Save PNG</button></div>
+   <div class="bay-menu">${shell ? '' : '<button data-do="paint" class="btn customize paint-action" title="Paint & wraps" aria-label="Paint & wraps">' + icon('Paintbrush', 17) + 'Paint & wraps</button>'}${btn('customize', icon('SlidersHorizontal', 16) + 'Customize garage', 'customize')}<button data-bay="walk" class="btn primary">${icon('Footprints', 18)}Walk garage</button></div>
+   <div class="bay-fab"><button data-do="details:${c.id}" title="Model details" aria-label="Model details">${icon('Info', 18)}</button><button data-bay="photo" title="Photo studio" aria-label="Photo studio">${icon('Camera', 18)}</button><button data-bay="reset" title="Reset camera" aria-label="Reset garage camera">${icon('RotateCcw', 18)}</button></div>
+   ${studioTools('Garage', c.id)}
    <div class="bay-options normal-tools"><span class="spin-hint">${icon('Orbit', 17)}Drag to rotate · Scroll to zoom</span><button data-bay="spin" aria-label="Turntable" aria-pressed="false" title="Orbit the car automatically">${icon('Orbit', 16)}Turntable</button><button data-bay="lift">Lift</button>${shell ? '' : '<button data-bay="cut">Body off</button>'}${btn('model:car', icon('Box', 17) + '3D inspection', 'inspect-action')}</div>
   </section>
   <section class="collection">
@@ -178,11 +198,27 @@ function showFleet() {
     el.scrollLeft = tile.offsetLeft - (el.clientWidth - tile.clientWidth) / 2
 }
 function dealer() {
-  const makes = ['All', ...new Set(cars.map(c => c.make).sort())]
+  const filters = ['All', 'New arrivals', 'Supercars', 'In budget']
+  const makes = Array.from(new Set(cars.map(c => c.make))).sort()
+  const selectBox = (id, label, choices, chosen) =>
+    `<select class="tab" id="${id}" aria-label="${label}">${choices.map(([value, title]) => `<option value="${esc(value)}" ${value === chosen ? 'selected' : ''}>${esc(title)}</option>`).join('')}</select>`
   return `<main class="page"><div class="page-head"><div><div class="kicker">Showroom &nbsp; / &nbsp; ${cars.length} models</div><h1>Dealership</h1></div>
   <label class="search">${icon('Search', 17)}<input placeholder="Search cars and engines" aria-label="Search cars and engines" type="search" value="${esc(search)}" id="search"></label></div>
-  <div class="tabs">${makes.map(m => btn('make:' + m, m, 'tab ' + (filter === m ? 'on' : ''))).join('')}</div>
-  <div class="line hint"><span>Choose a complete car or assemble a rolling project from a bare shell.</span>${btn('pricing', icon('Info', 16) + 'Price guide', 'txt')}</div>
+  <div class="dealer-options"><div class="tabs">${filters.map(m => btn('make:' + m, m, 'tab ' + (filter === m ? 'on' : ''))).join('')}</div>
+    <div class="dealer-select">${selectBox('dealer-make', 'Filter by make', [['', 'All makes'], ...makes.map(m => [m, m])], makeFilter)}
+    ${selectBox(
+      'dealer-sort',
+      'Order listings',
+      [
+        ['default', 'Featured'],
+        ['low', 'Lowest price'],
+        ['high', 'Highest price'],
+        ['power', 'Most power'],
+        ['year', 'Newest year']
+      ],
+      dealerOrder
+    )}</div></div>
+  <div class="line hint"><span>Test drive any car for free, buy it complete or build from a bare shell.</span>${btn('pricing', icon('Info', 16) + 'Price guide', 'txt')}</div>
   <div id="inventory" class="inventory">${inventory()}</div></main>`
 }
 function inventory() {
@@ -190,11 +226,27 @@ function inventory() {
     cars
       .filter(
         c =>
-          (filter === 'All' || filter === c.make) &&
+          (!makeFilter || makeFilter === c.make) &&
+          (filter === 'All' ||
+            (filter === 'New arrivals' && additions[c.id]) ||
+            (filter === 'Supercars' &&
+              ['r8', 'svj', '570s', 'one1', 'turboS', 'nsx', 'viper', 'corvette', 'gtr'].includes(c.id)) ||
+            (filter === 'In budget' && c.price <= state.balance)) &&
           [carName(c), c.year, c.trim, c.drive, ...c.engines.filter(e => !e.blocked).map(e => e.name)]
             .join(' ')
             .toLowerCase()
             .includes(search.trim().toLowerCase())
+      )
+      .sort((a, b) =>
+        dealerOrder === 'low'
+          ? a.price - b.price
+          : dealerOrder === 'high'
+            ? b.price - a.price
+            : dealerOrder === 'power'
+              ? b.engines[0].hp - a.engines[0].hp
+              : dealerOrder === 'year'
+                ? b.year - a.year
+                : 0
       )
       .map(c =>
         btn(
@@ -208,6 +260,44 @@ function inventory() {
       .join('') || '<p>No matches. Try another make or model.</p>'
   )
 }
+function dealerStudio(c) {
+  const offset = window.scrollY
+  close()
+  // Keep any workshop draft, garage selection, money and visitor untouched.
+  const preview = { ...state, selected: 0, fleet: [factoryCar(c)] }
+  const wrap = document.createElement('main')
+  wrap.className = 'home photograph'
+  wrap.innerHTML = `<section class="hero"><div class="bay-stage"><span class="loadbay">Preparing the studio…</span></div><div class="walkHUD" hidden></div>
+   <div class="preview-id"><b>${esc(carName(c))}</b><span>${c.year} · ${esc(c.trim)}</span></div>
+   ${studioTools('Dealership', c.id)}</section>`
+  app.inert = true
+  document.body.append(wrap)
+  const events = new AbortController()
+  const done = () => {
+    events.abort()
+    dispose()
+    wrap.remove()
+    app.inert = false
+    window.scrollTo(0, offset)
+    inspect(c)
+  }
+  const dispose = mountGarage(wrap, preview, done, true)
+  // Keep the exit available while the renderer is still loading.
+  const leave = wrap.querySelector('[data-bay=leave]')
+  leave.addEventListener('click', done, { signal: events.signal })
+  window.addEventListener(
+    'keydown',
+    e => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
+        e.preventDefault()
+        done()
+      }
+    },
+    { signal: events.signal }
+  )
+  leave.focus()
+}
+
 function inspect(c) {
   const s = specFor(c)
   const shell = chassisPrice(c),
@@ -222,7 +312,11 @@ function inspect(c) {
     carName(c),
     `<div class="dealer-viz"></div><div class="line"><h3>${c.year} · ${c.trim}</h3><small>${owned} owned</small></div>
   <p>${s.engine.name} · ${s.hp} hp · ${s.drive} · ${gearName(s)}</p>
-  <p>${s.engine.description}</p><div class="stack">
+  <div class="preview-actions"><button class="txt" data-do="studio:${c.id}">${icon('Camera', 17)}View in photo studio</button><button class="txt" data-do="paint:${c.id}">${icon('Paintbrush', 16)}Paint & wraps</button></div>
+  <p>${s.engine.description}</p>
+  ${btn('testdrive:' + c.id, icon('Gauge', 17) + 'Free test drive · ' + esc(locations.find(place => place.id === selection.id).name), 'btn full')}
+  <p class="fine">Stock car on a clear track. Choose a course in Race. Test drives earn no cash or records.</p>
+  <div class="stack">
   ${btn('buy:' + c.id, 'Buy complete &nbsp; ' + money(c.price), 'btn primary', c.price > state.balance)}
   ${btn('shell:' + c.id, 'Start with shell &nbsp; ' + money(shell), 'btn', shell > state.balance)}</div>
   <p class="fine">Estimated total for a stock project build is ${money(projectTotal)}, including the shell, engine, gearbox, chassis systems and any missing tools. Pay for the shell now and race your other cars to fund assembly.</p>`
@@ -244,12 +338,23 @@ function customize() {
   )
 }
 function toolList() {
-  return gear
-    .map(
-      g => `<div class="tool line"><div>${icon(g.icon)} <strong>${g.name}</strong><p>${g.info}</p>${btn('model:' + g.id, icon('Box', 15) + 'Inspect in 3D', 'txt')}</div>
- ${state.tools.includes(g.id) ? '<span class="ok">Owned</span>' : btn('tool:' + g.id, money(g.price), 'btn compact', g.price > state.balance)}</div>`
-    )
-    .join('')
+  const rows = diagnostic =>
+    gear
+      .filter(g => !!instrumentTabs[g.id] === diagnostic)
+      .map(g => {
+        const owned = state.tools.includes(g.id)
+        const label = diagnostic ? (owned ? 'Use tool' : 'Try demo') : 'Inspect in 3D'
+        const effect = btn('model:' + g.id, icon('Box', 15) + label, 'txt')
+        const purchase = owned
+          ? '<span class="ok">Owned</span>'
+          : btn('tool:' + g.id, 'Buy ' + money(g.price), 'btn compact', g.price > state.balance)
+        return `<div class="tool line"><div>${icon(g.icon)} <strong>${g.name}</strong><p>${g.info}</p>${effect}</div>${purchase}</div>`
+      })
+      .join('')
+  return `<div class="line"><b>Testing equipment</b><small data-tool-balance>${money(state.balance)} available</small></div>
+    <p class="fine">Try the GT-R demo free. Buy a tool once to use it on your own builds.</p>
+    ${rows(true)}
+    <div class="line toolhead"><h3>Assembly & tuning</h3></div>${rows(false)}`
 }
 function stats() {
   modal(
@@ -315,6 +420,22 @@ function study(key, example) {
   }
 
   const b = page === 'workshop' ? draft : unit().build
+  if (instrumentTabs[key]) {
+    const active = specFor(car(), b)
+    const incomplete = !!b.base || active.issues.length > 0
+    inspect3D(key, active, b, {
+      owned: state.tools,
+      demo: specFor(carById('gtr')),
+      factory: specFor(car()),
+      status: incomplete
+        ? 'Example · Finish your build first'
+        : page === 'workshop'
+          ? 'Workshop draft'
+          : 'Installed build',
+      incomplete
+    })
+    return
+  }
   inspect3D(key, specFor(car(), b), b)
 }
 function useStation(id, index) {
@@ -379,6 +500,8 @@ function go(p, area) {
   }
   if (p === 'dealer') {
     filter = 'All'
+    makeFilter = ''
+    dealerOrder = 'default'
     search = ''
   }
   page = p
@@ -390,39 +513,49 @@ function select(i) {
   save()
   go('garage')
 }
-async function start() {
-  if (running || unit().build.base || spec().issues.length) return
-  const carUnit = unit(),
-    plan = racePlan(selection, spec())
+async function start(loan = null, offset = window.scrollY) {
+  if (running || (!loan && (unit().build.base || spec().issues.length))) return
+  const carUnit = loan ? factoryCar(loan) : unit()
+  if (loan?.previewFinish) carUnit.build.livery = loan.previewFinish
+  const driving = loan ? specFor(loan, carUnit.build) : spec()
+  const plan = loan
+    ? racePlan({ ...setup({ id: selection.id, mode: 'solo', level: 0 }), loan: carName(loan) }, driving)
+    : racePlan(selection, driving)
   close()
   for (const id of ['garage', 'inspection', 'bench', 'dealer']) releaseStage(id)
   running = true
   try {
     const startButton = app.querySelector('[data-do=start]')
     if (startButton) startButton.innerText = 'Preparing track…'
-    await Promise.all([preloadMedia(plan.id), recording(spec())])
+    await Promise.all([preloadMedia(plan.id), recording(driving)])
     running = runRace(
       app,
       controls,
-      spec(),
+      driving,
       plan,
       state,
       (time, won) => {
+        if (loan) return { value: 0, record: false }
         const result = reward(state, carUnit, plan.key, time, won, plan)
         save()
         return result
       },
       dest => {
         running = null
-        if (dest === 'retry') start()
-        else go(dest)
+        if (dest === 'retry') start(loan, offset)
+        else if (loan) {
+          render()
+          window.scrollTo(0, offset)
+          inspect(carById(loan.id))
+        } else go(dest)
       }
     )
   } catch (e) {
     console.error(e)
     running = null
     controls.setDriving(false)
-    go('race')
+    if (loan) render()
+    else go('race')
     modal(
       'Race unavailable',
       '<p>Chrome could not start the 3D renderer. Check that hardware acceleration and WebGL 2 are enabled, then reload.</p>'
@@ -467,6 +600,32 @@ document.addEventListener('click', e => {
       }
       if (tab === 'Chassis') key = foundationPreview[id]
       inspect3D(key, specFor(car(), b), b)
+      break
+    }
+    case 'details': {
+      const c = carById(id)
+      modal(carName(c), modelInfo(c))
+      break
+    }
+    case 'studio':
+      dealerStudio(carById(id))
+      break
+    case 'paint': {
+      if (id) {
+        const stock = carById(id)
+        close()
+        openPaint(state, stock, specFor(stock), null, (_, preview) =>
+          preview ? start({ ...stock, previewFinish: preview }) : inspect(stock)
+        )
+      } else if (!unit().build.base) {
+        openPaint(state, car(), spec(), unit(), changed => {
+          if (changed) {
+            save()
+            render()
+            toast('Finish applied to ' + carName(car()))
+          }
+        })
+      }
       break
     }
     case 'inspect':
@@ -550,10 +709,14 @@ document.addEventListener('click', e => {
       break
     case 'tool': {
       const item = gear.find(g => g.id === id)
-      if (!state.tools.includes(id) && state.balance >= item.price) {
+      if (item && !state.tools.includes(id) && state.balance >= item.price) {
         state.balance -= item.price
         state.tools.push(id)
         save()
+        if (instrumentTabs[id])
+          el.closest('.tool').querySelector('.txt').innerHTML = icon('Box', 15) + 'Use tool'
+        const funds = dialog.querySelector('[data-tool-balance]')
+        if (funds) funds.textContent = money(state.balance) + ' available'
         el.outerHTML = '<span class="ok">Owned</span>'
         for (const button of dialog.querySelectorAll('.tool [data-do^="tool:"]')) {
           button.disabled = gear.find(g => 'tool:' + g.id === button.dataset.do).price > state.balance
@@ -568,7 +731,7 @@ document.addEventListener('click', e => {
     case 'pricing':
       modal(
         'Simulation & prices',
-        `<p>Every dollar here is virtual. Vehicle prices use historical US list prices, market references or estimates. The R34 uses a collector market reference. Most prices omit tax and some exclude destination. The 2023 Dodge launch prices include delivery and applicable gas-guzzler tax.</p><p>Parts and tools use representative or estimated USD prices. Shells cost 27% of the complete car, rounded to $50. Labor is yours. Races pay fictional prizes.</p><p>The garage and races use original 3D bodies. Mechanical cutaways illustrate how the parts work. Fitment rules, tuning limits and predicted output are educational approximations. Check manufacturer documentation before any real build.</p>`
+        `<p>Every dollar here is virtual. Vehicle prices use historical US list prices, market references or estimates. The R34 uses a collector market reference. Most prices omit tax and some exclude destination. The 2023 Dodge launch prices include delivery and applicable gas-guzzler tax.</p><p>Parts and tools use representative or estimated USD prices. Paint, vinyl and wheel finishes use simulated shop prices. Each purchase stays with that vehicle. Shells cost 27% of the complete car, rounded to $50. Labor is yours. Races pay fictional prizes.</p><p>The garage and races use original 3D bodies. Mechanical cutaways illustrate how the parts work. Fitment rules, tuning limits and predicted output are educational approximations. Check manufacturer documentation before any real build.</p>`
       )
       break
     case 'tab':
@@ -629,12 +792,20 @@ document.addEventListener('click', e => {
       render()
       break
     }
+    case 'testdrive':
+      start(carById(id))
+      break
     case 'start':
       start()
       break
   }
 })
 document.addEventListener('input', e => {
+  if (e.target.id === 'dealer-make' || e.target.id === 'dealer-sort') {
+    if (e.target.id === 'dealer-make') makeFilter = e.target.value
+    else dealerOrder = e.target.value
+    app.querySelector('#inventory').innerHTML = inventory()
+  }
   if (e.target.id === 'search') {
     search = e.target.value
     app.querySelector('#inventory').innerHTML = inventory()

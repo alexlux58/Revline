@@ -1,11 +1,16 @@
+import { additions } from './additions.js'
 import * as T from 'three'
+import { fitTRX } from './trx.js'
+import { fitRaptor } from './raptor.js'
+import { closedHood, recessVents } from './hood.js'
 import { lamps } from './lights.js'
 import { inflateSync } from 'three/addons/libs/fflate.module.js'
-import data from './bodyData.json' with { type: 'json' }
+import data from './bodyLibrary.js'
 
 // Source meshes have been adapted into local metre coordinates. Every
 // instance needs its own position and colour buffers for collision damage.
 export const bodyNames = {
+  ...Object.fromEntries(Object.keys(additions).map(id => [id, id])),
   sxt: 'challenger',
   rt: 'challenger',
   scat: 'challenger',
@@ -18,7 +23,7 @@ export const bodyNames = {
   skyline: 'skyline',
   m2: 'm2',
   m4: 'm4',
-  m5: 'm3',
+  m5: 'm5',
   mustang: 'mustang',
   viper: 'viper',
   corvette: 'corvette',
@@ -119,6 +124,8 @@ function finish(kind, color) {
   throw Error('Unknown finish ' + kind)
 }
 export function fitBody(body, spec, color) {
+  if (spec.id === 'trx') return fitTRX(body, spec, color)
+  if (spec.id === 'raptor') return fitRaptor(body, spec, color)
   const name = bodyNames[spec.id]
   if (!name || !data[name]) return null
   const tail = []
@@ -129,7 +136,7 @@ export function fitBody(body, spec, color) {
     for (let i = 0; i < xyz.length; i += 3) {
       const x = xyz[i] / 9000,
         y = xyz[i + 1] / 9000 + spec.radius,
-        z = (xyz[i + 2] / 9000) * (spec.id === 'm5' ? 1.043 : 1)
+        z = xyz[i + 2] / 9000
       const arch = Math.abs(Math.abs(z) - spec.wheelbase / 2)
       const shoulder = wide
         ? 0.072 *
@@ -138,7 +145,7 @@ export function fitBody(body, spec, color) {
           (1 - T.MathUtils.smoothstep(y, 0.68, 1.05))
         : 0
       positions[i] = x + Math.sign(x) * shoulder
-      positions[i + 1] = y
+      positions[i + 1] = spec.id === 'sxt' || spec.id === 'hellcat' ? recessVents(x, y, z, spec.radius) : y
       positions[i + 2] = z
       const ao = kind === 'p' ? 0.48 + 0.54 * T.MathUtils.smoothstep(y, 0.14, 0.87) : 1
       colors[i] = colors[i + 1] = colors[i + 2] = ao
@@ -156,11 +163,22 @@ export function fitBody(body, spec, color) {
     g.setIndex(new T.BufferAttribute(index, 1))
     const m = finish(kind, color)
     m.side = T.DoubleSide
+    if (kind === 'g' && (name === 'challenger' || name === 'gtr')) {
+      m.transparent = true
+      m.opacity = 0.69
+      m.depthWrite = false
+      m.forceSinglePass = true
+    }
     m.vertexColors = true
     if (kind === 't') tail.push(m)
     const panel = new T.Mesh(g, m)
     panel.name = name + ' · ' + kind
     body.add(panel)
+  }
+  if (spec.id === 'sxt' || spec.id === 'hellcat') {
+    const hood = new T.Mesh(closedHood(spec.radius), carPaint(color))
+    hood.name = spec.id === 'sxt' ? 'SXT · closed hood' : 'Hellcat · intake deck'
+    body.add(hood)
   }
   lamps(body, name, spec, tail)
   return braking => {

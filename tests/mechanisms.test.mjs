@@ -83,7 +83,7 @@ test('Four-stroke reference cylinder opens the correct valve and reverses at eac
 })
 
 test('Both ends of each connecting rod stay on their pins for inline and V layouts', () => {
-  for (const layout of ['I4', 'I6', 'V6', 'V8', 'V10']) {
+  for (const layout of ['I4', 'I6', 'V6', 'V8', 'V10', 'V12', 'F4', 'F6']) {
     const model = mechanism('engine', { engine: { name: 'Test ' + layout } })
     assert.equal(model.layout, layout)
     assert.equal(model.cylinders, Number(layout.slice(1)))

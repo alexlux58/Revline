@@ -94,7 +94,7 @@ export function events(state, unit, s, plan, status) {
   </div>
   <div class="entry">
     <button class="change-car" data-do="go:garage" title="Change car">
-     <span class="entryphoto">${art(s.id)}</span><span><strong>${carName(s)}</strong>
+     <span class="entryphoto">${art(s.id, unit.preview)}</span><span><strong>${carName(s)}</strong>
      <small>${shell ? 'Assembly required' : s.hp + ' hp · ' + s.drive + ' · ' + s.gearbox.name}</small></span>${icon('ChevronRight', 18)}</button>
     ${shell ? btn('go:workshop', 'Finish build', 'btn primary') : btn('start', icon('Race', 21) + 'Start race ' + icon('ArrowRight', 18), 'btn primary')}
   </div>
