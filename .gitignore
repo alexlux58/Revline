@@ -3,4 +3,7 @@ model-sources/
 dist/
 Revline.html
 .DS_Store
+.revline-data/
+server/revline.mjs
+Revline-*.zip
 

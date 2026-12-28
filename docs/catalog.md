@@ -2,6 +2,8 @@
 
 The garage uses US dollars as play money. Car prices use historical US model-year prices, a collector-market example for the Skyline and a published estimate for the One:1. The 2023 Dodge launch prices include destination and applicable gas-guzzler tax. Other list prices generally exclude destination. Equipment, dealer markup, inflation, tax, shipping and labor vary. This offline catalog contains a snapshot, with no live quotes or checkout.
 
+See [Body & wheels](fitment.md) for the rim, ride height, body kit, widebody, spoiler and hood options, simulated costs and fitment limits.
+
 ## Three experiments
 
 1. **Build a Supra.** Choose a 3.0L inline six and the six-speed manual. Switch to the automatic and compare the first gear and final drive. The axle ratio alone can be misleading. First gear multiplies engine torque by 4.11 × 3.46 = 14.22 in the manual and 5.25 × 3.15 = 16.54 in the automatic before losses. A wheel can still run out of grip. Try both over the same distance.

@@ -1,3 +1,5 @@
+import { fitBodyKit } from './aeroBody.js'
+import { fitAeroTrim } from './aeroTrim.js'
 import { paintPanels } from './livery.js'
 import { extraField } from './additions.js'
 // Revline vehicle assembly and procedural silhouettes. Metres, +Y up, -Z forward.
@@ -5,7 +7,7 @@ import { extraField } from './additions.js'
 // single mesh so a row of vents or a cluster of fasteners costs no extra calls.
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { suspension, colorWheels } from './wheels.js'
+import { suspension, colorWheels, poseWheels } from './wheels.js'
 import { fitDurango } from './durango.js'
 import { fitTrim } from './trim.js'
 import { fitBody } from './bodywork.js'
@@ -269,10 +271,10 @@ export function makeCar(spec, color = spec.color) {
   group.name = spec.make + ' ' + spec.model
   const stock = cars.find(car => car.id === id)
   // Lower the sprung body only. The wheels remain on the track.
-  const drop = stock ? Math.max(0, stock.heightCG - spec.heightCG) : 0
+  const drop = spec.rideMM != null ? -spec.rideMM / 1000 : stock ? stock.heightCG - spec.heightCG : 0
   body.position.y = -drop
   group.add(body, shadow(W, L, wb / 2))
-  const wheels = suspension(spec, group, W, wide || gtr || vette, truck)
+  const wheels = suspension(spec, group, W, wide || gtr || vette, truck, true)
   const R = r + (truck ? 0.081 : 0.046)
   if (spec.livery) color = '#ffffff'
   const bindLights =
@@ -392,6 +394,13 @@ export function makeCar(spec, color = spec.color) {
       )
     }
   }
+  if (bindLights && spec.fitment) {
+    const dims = { L, W, roof, wheels }
+    if (spec.fitment.kit !== 'stock' || spec.fitment.wide !== 'stock')
+      fitBodyKit(body, spec, color, Batch, dims)
+    if (spec.fitment.hood !== 'stock' || spec.fitment.spoiler !== 'stock')
+      fitAeroTrim(body, spec, color, Batch, dims)
+  }
   if (bindLights && spec.livery) {
     const update = paintPanels(body, spec, L, roof)
     colorWheels(wheels, spec.livery)
@@ -401,7 +410,7 @@ export function makeCar(spec, color = spec.color) {
     }
   }
   if (bindLights)
-    return animateBody(group, body, wheels, bindLights, { R, r, W, drop, truck, suv, muscleCar, wb })
+    return animateBody(group, body, wheels, bindLights, { spec, R, r, W, drop, truck, suv, muscleCar, wb })
   const paint = new Batch(),
     detail = new Batch(),
     glass = new Batch(),
@@ -1561,25 +1570,28 @@ export function makeCar(spec, color = spec.color) {
       brake.color.setHex(braking ? 0xff5941 : 0xe10802)
       bloom.opacity = braking ? 0.94 : 0.13
     },
-    { R, r, W, drop, truck, suv, muscleCar, wb }
+    { spec, R, r, W, drop, truck, suv, muscleCar, wb }
   )
 }
-function animateBody(group, body, wheels, light, { R, r, W, drop, truck, suv, muscleCar, wb }) {
-  const frequency = TAU * (drop ? 2.24 : truck || suv ? 1.34 : muscleCar ? 1.59 : 1.85)
+function animateBody(group, body, wheels, light, { spec, R, r, W, drop, truck, suv, muscleCar, wb }) {
+  poseWheels(group, spec)
+  const spring = ((spec.alignment?.front?.stiffness || 100) + (spec.alignment?.rear?.stiffness || 100)) / 200
+  const frequency = TAU * (drop ? 2.24 : truck || suv ? 1.34 : muscleCar ? 1.59 : 1.85) * Math.sqrt(spring)
   const damping = 2 * frequency * (drop ? 0.73 : 0.58)
-  const travel = Math.max(0.01, R - r - drop - 0.003)
+  const nominalTravel = Math.max(0.01, R - r - drop - 0.003)
   let pitchRate = 0,
     rollRate = 0,
     lastHit
   group.userData.update = (vehicle, braking, dt) => {
     // Ackermann geometry for the steering rack. The inside tire traces
     // a smaller radius. Project each hub's velocity onto its rolling axis.
-    const steering = Math.tan(vehicle.steer || 0)
+    const { compression, bump, road } = vehicle
+    const heights = road || bump
+    poseWheels(group, spec, vehicle.steer, heights || compression)
     const rate = vehicle.yawRate || 0
-    for (const { wheel, pivot, front } of wheels) {
+    for (const { wheel, pivot } of wheels) {
       const x = pivot.position.x
-      const turn = front ? Math.atan2(steering * wb, wb - steering * x) : 0
-      if (front) pivot.rotation.y = -turn
+      const turn = -pivot.rotation.y
       const forward = vehicle.speed - rate * x
       const lateral = (vehicle.lateral || 0) - pivot.position.z * rate
       const velocity = forward * Math.cos(turn) + lateral * Math.sin(turn)
@@ -1587,8 +1599,23 @@ function animateBody(group, body, wheels, light, { R, r, W, drop, truck, suv, mu
     }
     // Damped pitch and roll of the sprung body. Limit wheel-arch travel
     // in metres and substep on slow displays. This is a visual response.
-    const roll = (vehicle.ay || 0) * 0.003 * (truck || suv ? 1.38 : 1)
-    const pitch = (vehicle.ax || 0) * 0.00155
+    let roll = (vehicle.ay || 0) * 0.003 * (truck || suv ? 1.38 : 1)
+    let pitch = (vehicle.ax || 0) * 0.00155
+    const travel = compression && heights ? (truck || suv ? 0.135 : 0.105) : nominalTravel
+    body.position.y = -drop
+    if (compression && heights) {
+      // Ground the wheels on each road sample, then fit a plane through
+      // the four spring mounts. This avoids counting compression twice.
+      const fl = compression[0] - heights[0],
+        fr = compression[1] - heights[1]
+      const rl = compression[2] - heights[2],
+        rr = compression[3] - heights[3]
+      const front = wheels[1].pivot.position.x - wheels[0].pivot.position.x
+      const rear = wheels[3].pivot.position.x - wheels[2].pivot.position.x
+      body.position.y -= (fl + fr + rl + rr) * 0.00025
+      roll = ((fl - fr) / front + (rl - rr) / rear) * 0.0005
+      pitch = ((rl + rr - fl - fr) * 0.0005) / wb
+    }
     const limit = Math.min(1, travel / Math.max(0.001, Math.abs(roll) * W + Math.abs(pitch) * wb * 0.5))
     const hit = vehicle.impact
     if (hit && lastHit !== hit.serial) {

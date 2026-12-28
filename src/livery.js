@@ -128,6 +128,7 @@ export function fitFinish(state, c, unit, value) {
     quote.total > state.balance
   )
     return false
+  delete unit.draftPreview
   state.balance -= quote.total
   unit.paid.push(...quote.items.map(o => o.id))
   for (const b of [unit.build, unit.draft])

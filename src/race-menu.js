@@ -1,4 +1,5 @@
 import { icon, asset, art, btn, ibtn, esc, money, carName, clock } from './ui.js'
+import { remaining } from './alignment.js'
 import { levels, locations, course, mapProjection } from './events.js'
 import './race-menu.css'
 
@@ -87,6 +88,7 @@ export function events(state, unit, s, plan, status) {
   const shell = unit.build.base
   return `<main class="page lineup">
   <div class="line lineup-head"><h1>Race day</h1>
+   <div class="keymap"><span><kbd>W</kbd> Gas</span><span><kbd>S</kbd> Brake</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span>${plan.drag ? '' : '<span><kbd>L</kbd> Racing line</span>'}</div>
    ${btn('controls', icon('Wheel', 19) + esc(status) + ' ' + icon('ChevronRight', 15), 'btn compact')}</div>
   <div class="setup-grid">
    ${rail(plan, state.metric)}
@@ -96,6 +98,7 @@ export function events(state, unit, s, plan, status) {
     <button class="change-car" data-do="go:garage" title="Change car">
      <span class="entryphoto">${art(s.id, unit.preview)}</span><span><strong>${carName(s)}</strong>
      <small>${shell ? 'Assembly required' : s.hp + ' hp · ' + s.drive + ' · ' + s.gearbox.name}</small></span>${icon('ChevronRight', 18)}</button>
+    ${!shell && s.wear?.some(n => n > 0) ? btn('alignment', icon('Disc3', 17) + 'Tire life · ' + remaining(Math.max(...s.wear)) + '% min', 'race-tire-link') : ''}
     ${shell ? btn('go:workshop', 'Finish build', 'btn primary') : btn('start', icon('Race', 21) + 'Start race ' + icon('ArrowRight', 18), 'btn primary')}
   </div>
  </main>`

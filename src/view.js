@@ -1,3 +1,5 @@
+import { guideMesh } from './drivingGuide.js'
+import { chaseMotion, fieldOfView } from './chase.js'
 import { wetPavement } from './wet.js'
 import * as T from 'three'
 import { makeCar } from './car.js'
@@ -30,7 +32,8 @@ export function createView(
   fast = false,
   metric = false,
   initialMode = 0,
-  wet = false
+  wet = false,
+  preferences = {}
 ) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   root.prepend(renderer.domElement)
@@ -41,6 +44,7 @@ export function createView(
   const environment = dressScene(scene, track, renderer, fast)
   const pavement = wet ? wetPavement(renderer, scene, fast) : null
   const lens = cameraPass(renderer, fast)
+  const line = preferences.guide?.turns.length ? guideMesh(scene, track, preferences.guide.turns) : null
   const effects = createCrashVisuals(scene)
   const tyreFx = tyreTracks(scene, fast, wet)
   const me = makeCar(player.spec)
@@ -92,7 +96,10 @@ export function createView(
     shock = 0,
     serial = -1
   function capture() {
-    const range = frameCost > 0.041 ? 125 : 34
+    // A probe renders six additional views. On a busy GPU keep the
+    // previous reflection instead of stalling keyboard input every second.
+    if (probeTime >= 0 && frameCost > 0.036) return
+    const range = frameCost > 0.021 ? 95 : 42
     if (!probe || me.position.distanceToSquared(lastProbe) < range ** 2 || clock - probeTime < 0.85) return
     const visible = me.visible
     me.visible = false
@@ -116,10 +123,8 @@ export function createView(
   let mode = initialMode,
     lookBack = false,
     cockpit,
-    mirror,
-    lean = 0,
-    nod = 0,
-    heading = player.yaw
+    mirror
+  const motion = chaseMotion(player.yaw)
   const high = ['truck', 'suv'].includes(player.spec.body)
   let scale = 1,
     checkAt = 3
@@ -142,7 +147,7 @@ export function createView(
     obj.userData.update(v, !!brake, dt)
     effects.apply(obj, v, dt)
   }
-  function draw(dt, input) {
+  function draw(dt, input, station, advice) {
     const v = player
     clock += dt
     frameCost += (dt - frameCost) * 0.07
@@ -151,12 +156,12 @@ export function createView(
     if (clock > checkAt) {
       checkAt = clock + 2.25
       const next =
-        frameCost > 0.031
-          ? Math.max(0.72, scale - 0.14)
+        frameCost > 0.025
+          ? Math.max(root.clientWidth < 1540 ? 0.84 : 0.72, scale - 0.1)
           : frameCost < 0.018
             ? Math.min(1, scale + 0.14)
             : scale
-      if (next !== scale && renderer.domElement.width / scale > 1550) {
+      if (next !== scale && renderer.domElement.width / scale > 1160) {
         scale = next
         resize()
       }
@@ -168,13 +173,14 @@ export function createView(
       shock = Math.min(1, shock + v.impact.severity + 0.04)
     }
     shock *= Math.exp(-dt * 5.5)
-    place(me, v, dt, input.brake > 0.1 || input.handbrake)
+    place(me, v, dt, (v.brake ?? input.brake) > 0.06 || input.handbrake)
     for (const { obj, car } of actors) {
       obj.visible = !car.hidden && Math.hypot(car.x - v.x, car.z - v.z) < 320
       if (obj.visible) place(obj, car, dt, car.braking)
     }
-    const delta = v.yaw - heading
-    heading += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-10 * dt))
+    const steady = preferences.steady
+    const movement = motion(v, dt, steady)
+    const { heading, pace, lean, surge, turn, lift } = movement
     const seated = mode === 3 && !lookBack
     const near = seated || (mode === 1 && !lookBack)
     if (seated && !cockpit) {
@@ -190,37 +196,50 @@ export function createView(
       sn = Math.sin(y),
       cs = Math.cos(y)
     const narrow = Math.max(0, 1.2 - cam.aspect)
-    const dist = seated ? -0.24 : near ? -1.2 : (mode === 2 ? 9.5 : 6.15) + (high ? 1.4 : 0) + narrow * 2
-    const height = (near ? 1.24 : mode === 2 ? 4.6 : 2.07) + (high ? 0.58 : 0)
+    const far = mode === 2
+    const dist = seated
+      ? -0.24
+      : near
+        ? -1.2
+        : (far ? 9.2 : 5.98) + (high ? 1.35 : 0) + narrow * 2.5 + 0.48 * surge - 0.21 * pace
+    const height =
+      (near ? 1.24 : far ? 4.55 : 2.13) +
+      (high ? 0.58 : 0) +
+      lift -
+      (near ? 0 : 0.09) * pace -
+      0.11 * surge +
+      (near ? 0 : 0.24) * Math.abs(lean)
+    const gaze = near || lookBack ? 0 : turn * 1.93
     me.visible = !near
     cam.position.set(v.x - dist * sn, height, -v.z + dist * cs)
     cam.lookAt(
-      v.x + 5 * sn,
-      near ? height - 0.16 : (mode === 2 ? 1 : 0.94) + (high ? 0.45 : 0),
-      -v.z - 5 * cs
+      v.x + 5 * sn + gaze * cs,
+      near ? height - 0.16 : (far ? 1 : 0.93) + (high ? 0.45 : 0) + 0.4 * pace + 0.06 * surge,
+      -v.z - 5 * cs + gaze * sn
     )
-    cam.fov = seated ? 68 : (near ? 70 : 56) + Math.min(9, Math.abs(v.speed) * 0.15)
-    lean += ((v.ay || 0) - lean) * (1 - Math.exp(-dt * 7))
-    nod += ((v.ax || 0) - nod) * (1 - Math.exp(-dt * 6))
+    cam.fov = fieldOfView(movement, lookBack ? 0 : mode)
     if (seated) {
       // A small shift against the harness during acceleration and braking.
-      const drift = T.MathUtils.clamp(lean * 0.0026, -0.03, 0.03)
-      const pitch = T.MathUtils.clamp(nod * 0.0015, -0.019, 0.019)
+      const drift = T.MathUtils.clamp(lean * 0.026, -0.03, 0.03)
+      const pitch = T.MathUtils.clamp(surge * 0.015, -0.019, 0.019)
       cam.translateX(-0.34 - drift)
       cam.translateZ(pitch)
       cam.rotateX(pitch * 0.72)
       cockpit.group.position.set(drift, 0, -pitch)
       cockpit.group.rotation.x = -pitch * 0.72
     }
-    cam.rotateZ(T.MathUtils.clamp((v.ay || 0) * 0.0013, -0.025, 0.025) + shock * Math.cos(49 * clock) * 0.051)
-    cam.rotateX(shock * Math.sin(57 * clock) * 0.046)
-    cam.translateY(shock * Math.sin(63 * clock) * 0.094)
+    const impact = steady ? 0 : shock
+    cam.rotateZ(lean * (near ? 0.013 : 0.032) + impact * Math.cos(49 * clock) * 0.051)
+    cam.rotateX(impact * Math.sin(57 * clock) * 0.046)
+    cam.translateY(impact * Math.sin(63 * clock) * 0.094)
     cam.updateProjectionMatrix()
     environment.step(cam, dt, v)
+    line?.(null)
     pavement?.draw(cam, clock, frameCost > 0.04)
     if (!near) capture()
     if (seated) mirror?.update(scene, cam, v, clock, frameCost > 0.042)
-    lens.render(scene, cam, v.speed, near, environment.night || environment.late)
+    if (preferences.line && !lookBack) line?.(station, advice, v.speed)
+    lens.render(scene, cam, steady ? 0 : v.speed, near, environment.night || environment.late, turn, far)
     actors.forEach(drawTag)
   }
   function dispose() {
@@ -248,6 +267,7 @@ export function createView(
     draw,
     dispose,
     photo(turn, tilt, range) {
+      line?.(null)
       const theta = player.yaw + turn
       const distance = range * Math.cos(tilt)
       if (cockpit) cockpit.group.visible = false

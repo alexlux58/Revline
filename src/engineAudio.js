@@ -210,6 +210,8 @@ export function engineAudio(spec, on, custom) {
 
   const road = hiss(out, 205, 0.72),
     wind = hiss(out, 1000, 0.75),
+    airLeft = hiss(stereo(out, -0.83), 620, 0.84),
+    airRight = hiss(stereo(out, 0.83), 620, 0.84),
     rubber = hiss(out, 1190, 14)
   const intake = hiss(motor, 950, 1.2),
     rattle = hiss(out, 2250, 3)
@@ -296,7 +298,7 @@ export function engineAudio(spec, on, custom) {
       set(cabin.frequency, cockpit ? 2780 : 14800, 0.065)
       set(returnBus.gain, city ? (cockpit ? 0.045 : 0.115) : 0.009, 0.075)
       const reverse = v.gear < 0 && input.mode !== 'h' && input.mode !== 'sequential'
-      const gas = clamp((reverse ? input.brake : input.throttle) || 0)
+      const gas = clamp(v.throttle ?? ((reverse ? input.brake : input.throttle) || 0))
       const speed = Math.abs(v.speed)
       const rpm = v.rpm || 800
       const rev = clamp(rpm / spec.redline)
@@ -328,7 +330,13 @@ export function engineAudio(spec, on, custom) {
       )
       set(whine.gain, boosted ? (turbo ? 0.0085 : 0.045) * pressure : 0, turbo ? 0.11 : 0.03)
       road((wet ? 0.51 : 0.38) * clamp(speed / 50), (wet ? 360 : 120) + speed * 3)
-      wind(0.24 * clamp(speed / 80) ** 1.5)
+      // Broad stereo rush builds with road speed, independent of shifting.
+      const flow = clamp(speed / 59)
+      wind(0.25 * flow ** 1.48, 680 + 610 * flow)
+      const buffeting = 0.16 * flow ** 1.8
+      const bank = clamp((v.ay || 0) * 0.025, -0.27, 0.27)
+      airLeft(buffeting * (1 + bank), 310 + 450 * flow)
+      airRight(buffeting * (1 - bank), 325 + 485 * flow)
       const slip = Math.max(Math.abs(v.slipFront || 0), Math.abs(v.slipRear || 0))
       const skid = Math.max(
         clamp((slip - 0.055) * 9),

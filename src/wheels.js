@@ -1,4 +1,5 @@
 import { additions, extraField } from './additions.js'
+import { hubLift, wheelTurn } from './clearance.js'
 // Local X points out of the car. Wheel and tire rotate about X. The caliper
 // stays attached to the steering knuckle, even with the body lifted off.
 import * as T from 'three'
@@ -260,8 +261,149 @@ function design(id) {
       return [20, 5, 0.116, 0.064, 0.017, 0.015, 0x949aa2, 0x2f3235]
   }
 }
+// Group count, base finish, recessed shadow, and face setback at the outer lip.
+const rims = {
+  five: [5, 0xc4c9d0, 0x495057, 0.004],
+  mesh: [12, 0xb18b53, 0x4e3723, 0.013],
+  split: [5, 0x888f9c, 0x282d36, 0.004],
+  dish: [8, 0x646a72, 0x272932, 0.022],
+  rally: [15, 0xeff0e9, 0x666a71, 0.007]
+}
+
+function wheelFace(m, name, r, face, polish, shoulder, dark) {
+  const [count, , , setback] = rims[name]
+  const step = TAU / count
+  const chrome = name === 'dish' || name === 'mesh'
+  const outer = r - (chrome ? 0.025 : 0.012)
+  if (chrome) {
+    // Turned aluminum step, return lip and two-piece hardware.
+    const seat = face - setback
+    m.lathe(
+      [
+        [face + 0.002, r, bright],
+        [face + 0.004, r - 0.004, alloy],
+        [face + 0.003, r - 0.008, bright],
+        [face - 0.002, r - 0.011, alloy],
+        [seat + 0.003, r - 0.016, bright],
+        [seat + 0.001, r - 0.019, slate],
+        [seat + 0.001, r - 0.027, alloy],
+        [seat, r - 0.03, dark],
+        [seat - 0.009, r - 0.03, graphite]
+      ],
+      80
+    )
+    for (let i = 0; i < 32; i++) {
+      const a = ((i + 0.5) * TAU) / 32
+      m.stud(seat + 0.004, (r - 0.023) * Math.cos(a), (r - 0.023) * Math.sin(a), 0.0034, 0.006, bright, 6)
+    }
+  }
+  if (name === 'rally') {
+    m.lathe(
+      [
+        [face + 0.001, r - 0.006, polish],
+        [face + 0.003, r - 0.016, polish],
+        [face + 0.001, r - 0.022, polish],
+        [face - 0.008, r - 0.025, shoulder]
+      ],
+      64
+    )
+  }
+
+  // Each section follows a radial loft. Axial depths are measured from the
+  // lip. The rear fillet turns toward the face, leaving room for the caliper.
+  const groove = name === 'five' || name === 'dish'
+  const cross = [
+    [-0.84, -0.015, dark],
+    [-1, -0.008, dark],
+    [-0.94, -0.003, shoulder],
+    [-0.77, 0, polish],
+    [-0.48, 0.0009, polish],
+    ...(groove
+      ? [
+          [-0.34, -0.0024, shoulder],
+          [0.34, -0.0024, shoulder]
+        ]
+      : []),
+    [0.48, 0.0009, polish],
+    [0.77, 0, polish],
+    [0.94, -0.0025, shoulder],
+    [1, -0.008, dark],
+    [0.84, -0.015, dark],
+    [-0.84, -0.015, dark]
+  ]
+  function spoke(base, sections) {
+    m.grid(sections.length - 1, cross.length - 1, (i, v) => {
+      const [t, offset, width, depth] = sections[i]
+      const [u, h, color] = cross[Math.round(v * (cross.length - 1))]
+      const radius = 0.064 + (outer - 0.064) * t,
+        angle = base + offset
+      const cs = Math.cos(angle),
+        sn = Math.sin(angle)
+      const x = Math.max(depth + h, radius < 0.083 ? -0.046 : -0.032)
+      return [face + x, radius * cs - width * u * sn, radius * sn + width * u * cs, color]
+    })
+  }
+  for (let i = 0; i < count; i++) {
+    const a = step * i
+    if (name === 'five') {
+      spoke(a, [
+        [0, 0, 0.031, -0.031],
+        [0.14, 0.008, 0.029, -0.019],
+        [0.39, 0.026, 0.023, -0.008],
+        [0.77, 0.055, 0.023, -0.002],
+        [0.93, 0.065, 0.027, -0.002],
+        [1, 0.068, 0.034, -setback]
+      ])
+    } else if (name === 'split') {
+      spoke(a, [
+        [0, 0, 0.028, -0.031],
+        [0.14, 0.004, 0.024, -0.019],
+        [0.32, 0.024, 0.018, -0.008],
+        [0.43, 0.046, 0.019, -0.005]
+      ])
+      for (const s of [-1, 1])
+        spoke(a, [
+          [0.36, 0.033 + s * 0.065, 0.011, -0.007],
+          [0.48, 0.057 + s * 0.095, 0.009, -0.004],
+          [0.73, 0.102 + s * 0.206, 0.008, -0.001],
+          [0.93, 0.13 + s * 0.26, 0.009, -0.001],
+          [1, 0.132 + s * 0.27, 0.013, -setback]
+        ])
+    } else if (name === 'mesh') {
+      for (const s of [-1, 1])
+        spoke(a, [
+          [0, s * 0.03, 0.009, -0.031],
+          [0.12, s * 0.13, 0.008, -0.018],
+          [0.32, s * 0.25, 0.006, -0.011],
+          [0.65, s * 0.38, 0.006, -0.01],
+          [0.91, s * 0.47, 0.007, -0.012],
+          [1, s * 0.5, 0.01, -setback]
+        ])
+    } else if (name === 'dish') {
+      spoke(a, [
+        [0, 0, 0.019, -0.031],
+        [0.17, 0, 0.023, -0.02],
+        [0.36, 0, 0.021, -0.014],
+        [0.69, 0, 0.018, -0.013],
+        [0.89, 0, 0.024, -0.018],
+        [1, 0, 0.033, -setback]
+      ])
+    } else {
+      spoke(a, [
+        [0, 0, 0.011, -0.031],
+        [0.15, 0, 0.01, -0.016],
+        [0.35, 0, 0.009, -0.005],
+        [0.77, 0, 0.008, -0.002],
+        [1, 0, 0.012, -setback]
+      ])
+    }
+  }
+}
 function rimMesh(spec, r, face, rotor, truck, style) {
-  const [, count, fork, sweep, root, tip, stockFace, stockEdge] = style
+  const name = spec.fitment?.rim
+  const custom = Object.hasOwn(rims, name)
+  const [, , fork, sweep, root, tip] = style
+  const [count, stockFace, stockEdge] = custom ? rims[name] : [style[1], style[6], style[7]]
   const m = batch()
   const polish = m.finish(stockFace)
   const dark = m.finish(stockEdge, 0.12)
@@ -283,7 +425,7 @@ function rimMesh(spec, r, face, rotor, truck, style) {
     [back + 0.008, r - 0.015, graphite]
   ]
   m.lathe(rim, 64)
-  if (truck) {
+  if (truck && !custom) {
     m.lathe([
       [face, r - 0.015, graphite],
       [face + 0.005, r - 0.01, slate],
@@ -374,6 +516,13 @@ function rimMesh(spec, r, face, rotor, truck, style) {
       z = 0.051 * Math.sin(a)
     m.stud(cap + 0.001, y, z, 0.013, 0.003, ink, 10)
     m.stud(cap + 0.007, y, z, 0.008, 0.008, 0x999ca1, 6)
+  }
+  if (custom) {
+    wheelFace(m, name, r, face, polish, shoulder, dark)
+    return m.mesh(name + ' wheel and vented disc', {
+      metalness: name === 'rally' ? 0.4 : 0.71,
+      roughness: 0.254
+    })
   }
   // Loft each tapered spoke from separately shaded flank, shoulder, face
   // and rear sections, giving reflections a curved surface to trace.
@@ -501,10 +650,47 @@ export const fitments = {
   corvette: [19, 20, 245, 305],
   viper: [18, 19, 295, 355]
 }
-export function suspension(spec, group, width, wide, truck) {
+export function fittedSizes(spec) {
+  const size = fitments[spec.id]
+  if (!size) return null
+  const { inch, wide } = spec.fitment || {}
+  const add = inch === 1 || inch === 2 ? inch : 0
+  const width = wide === 'smooth' ? 20 : wide === 'rivet' ? 30 : 0
+  return [size[0] + add, size[1] + add, size[2] + width, size[3] + width]
+}
+
+// Retain original mounting positions for live adjustments. The car body
+// and the bolt-on arches are built around these, never around a moved rim.
+const mounts = new WeakMap()
+export function poseWheels(group, spec, steer = 0, compression) {
+  const stations = mounts.get(group)
+  if (!stations) return
+  const rack = Math.tan(steer)
+  for (let i = 0; i < stations.length; i++) {
+    const { pivot, front, baseX, baseZ } = stations[i]
+    const alignment = spec.alignment?.[front ? 'front' : 'rear']
+    const side = Math.sign(baseX)
+    const camber = ((alignment?.camber || 0) * Math.PI) / 180
+    const offset = (side * (alignment?.offset || 0)) / 1000
+    const turn = wheelTurn(front ? rack : 0, spec.wheelbase, baseX - offset, alignment?.toe)
+    const lift = hubLift(spec.radius * 1000, pivot.userData.widthMM * 0.5, camber)
+    // Yaw about the knuckle after camber. The wheel spins independently
+    // under this pivot. The brake caliper follows camber and steering only.
+    pivot.rotation.set(0, -turn || 0, -side * camber || 0, 'YXZ')
+    pivot.position.set(
+      baseX - offset * Math.cos(turn),
+      spec.radius + (lift + (compression?.[i] || 0)) / 1000,
+      baseZ - offset * Math.sin(turn)
+    )
+  }
+}
+
+export function suspension(spec, group, width, wide, truck, fitBodyFirst = false) {
   const r = spec.radius,
     wheels = []
-  const size = fitments[spec.id]
+  const size = fittedSizes(spec)
+  const stock = fitments[spec.id]
+  const trackOut = spec.trackOut || 0
   const track = { durango: [1.637, 1.645], trx: [1.8923, 1.88214], raptor: [1.88, 1.869] }[spec.id]
   const pairs = new Map()
   for (const axle of [-1, 1]) {
@@ -512,11 +698,17 @@ export function suspension(spec, group, width, wide, truck) {
     const style = design(spec.id)
     if (size) style[0] = size[i]
     const half = size ? size[i + 2] / 2000 : truck ? 0.165 : wide ? 0.154 : 0.135
+    const baseHalf = stock ? stock[i + 2] / 2000 : half
     const key = style[0] + '-' + half
     if (!pairs.has(key)) {
       const rim = style[0] * 0.0127 + 0.008
       const face = half * 0.936
-      const rotor = Math.min(rim - 0.033, (spec.brake > 1 ? 0.85 : spec.id === 'sxt' ? 0.71 : 0.758) * rim)
+      // A larger barrel exposes the same brake assembly through shorter tire sidewalls.
+      const stockRim = stock ? stock[i] * 0.0127 + 0.008 : rim
+      const rotor = Math.min(
+        stockRim - 0.033,
+        (spec.brake > 1 ? 0.85 : spec.id === 'sxt' ? 0.71 : 0.758) * stockRim
+      )
       const wheel = rimMesh(spec, rim, face, rotor, truck, style)
       wheel.add(tire(spec, rim, half, truck, style[0]))
       pairs.set(key, { wheel, brake: spec.omitBrakes ? null : caliper(spec, face, rotor) })
@@ -525,11 +717,12 @@ export function suspension(spec, group, width, wide, truck) {
     for (const side of [-1, 1]) {
       const pivot = new T.Group()
       pivot.position.set(
-        side * (track ? track[i] * 0.5 : width - half - 0.013),
+        side * ((track ? track[i] * 0.5 : width - baseHalf - 0.013) + trackOut),
         r,
         axle * spec.wheelbase * 0.5
       )
       pivot.userData.rimInches = style[0]
+      pivot.userData.rimDesign = Object.hasOwn(rims, spec.fitment?.rim) ? spec.fitment.rim : 'stock'
       pivot.userData.widthMM = Math.round(2000 * half)
       const rotating = wheel.clone()
       // Rotate the complete wheel by half a turn on the opposite side
@@ -543,8 +736,16 @@ export function suspension(spec, group, width, wide, truck) {
         pivot.add(fixed)
       }
       group.add(pivot)
-      wheels.push({ pivot, wheel: rotating, front: axle < 0 })
+      wheels.push({
+        pivot,
+        wheel: rotating,
+        front: axle < 0,
+        baseX: pivot.position.x,
+        baseZ: pivot.position.z
+      })
     }
   }
+  mounts.set(group, wheels)
+  if (!fitBodyFirst) poseWheels(group, spec)
   return wheels
 }

@@ -169,7 +169,8 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: safe center;
+  touch-action: pan-y;
   background: #07090c96;
   backdrop-filter: blur(6px);
   z-index: 6;
@@ -195,6 +196,7 @@
   flex: 1;
   min-width: 0;
   padding: 0 10px;
+  margin-top: 0;
 }
 #drive:has(#touch > *) .telemetry {
   bottom: 170px;
@@ -419,8 +421,10 @@
 
 #damage {
   position: absolute;
-  right: 3vw;
-  bottom: calc(4vh + 150px);
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: 100%;
   background: #24100eef;
   color: #ffd8be;
   border-left: 3px solid #f9692b;
@@ -428,19 +432,118 @@
   border-radius: 4px;
   font: 650 13px 'Inter Variable';
 }
-#drive:has(#touch > *) #damage {
-  bottom: 293px;
-}
 .hudui {
   box-shadow: inset 0 0 12vh #0203133b;
 }
-@media (max-width: 700px), (max-height: 540px) {
-  #damage,
-  #drive:has(#touch > *) #damage {
-    font-size: 11px;
+
+#tire-status {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px 6px;
+  padding-top: 6px;
+  margin-top: 9px;
+  border-top: 1px solid #fff3;
+  font: 600 13px/1.15 var(--font);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  color: #d8dce6;
+}
+#tire-status > div {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+#tire-status [data-corner] {
+  --health: #69e2b4;
+  font-weight: 500;
+  white-space: nowrap;
+}
+#tire-status [data-corner].tire-low {
+  --health: #ffc16f;
+}
+#tire-status [data-corner]::after {
+  content: '';
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  margin-top: 4px;
+  background: linear-gradient(to right, var(--health) var(--life), #ffffff2e var(--life));
+}
+#tire-status b {
+  font-weight: 700;
+  margin-left: 1px;
+  color: white;
+}
+#rub,
+#tire-status [data-corner].tire-alert,
+#tire-status .tire-alert b,
+.tire-report .tire-alert {
+  --health: #ff694d;
+  color: #ff896d;
+}
+.tire-report {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid #ffffff1a;
+  border-radius: 7px;
+  background: #0c0e12;
+  color: #b9c0cc;
+  font:
+    550 12px/1.3 'Inter Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  margin: 10px 0;
+}
+.tire-report > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tire-report strong {
+  font: 700 16px var(--font);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: white;
+}
+.tire-report span:not(.tire-alert) b {
+  color: white;
+}
+@media (max-height: 540px) {
+  #damage {
+    top: calc(100% + 8px);
     bottom: auto;
-    top: 31%;
-    max-width: 33vw;
+  }
+}
+@media (max-height: 825px), (max-width: 670px) {
+  #rmodal .stack {
+    gap: 7px;
+  }
+  #rmodal .btn {
+    min-height: 40px;
+    font-size: 17px;
+  }
+  #rmodal .row {
+    margin-top: 14px;
+  }
+  #rmodal p {
+    line-height: 1.35;
+    font-size: 13px;
+    margin: 9px 0;
+  }
+  #rmodal .statlist .line {
+    padding: 5px 0;
+  }
+}
+@media (max-width: 450px) {
+  .tire-report {
+    padding: 8px;
+    font-size: 11px;
+  }
+  .tire-report b {
+    display: block;
   }
 }
 
@@ -500,5 +603,176 @@
   }
   .camera-bar small {
     max-width: 155px;
+  }
+}
+
+/* Corner speed and the two pedals use the same physics sample as the car. */
+#cue {
+  --line: #66f1ce;
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(110deg, #090d14f7, #0c101be3);
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border: 1px solid #ffffff32;
+  border-radius: 8px;
+  box-shadow: 0 4px 18px #0005;
+  overflow: hidden;
+  padding: 6px 15px 6px 6px;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+#cue[hidden] {
+  display: none;
+}
+#cue[data-phase='lift'] {
+  --line: #ffd056;
+}
+#cue[data-phase='brake'] {
+  --line: #ff6246;
+  background: linear-gradient(110deg, #5a1510fa, #190e10e8);
+}
+.corner-sign {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--line);
+  border-radius: 4px;
+}
+.corner-sign svg {
+  width: 33px;
+  height: 33px;
+  stroke: #0a0f15;
+  stroke-width: 4.6;
+  stroke-linejoin: round;
+  fill: none;
+}
+.left .corner-sign svg {
+  transform: scaleX(-1);
+}
+.corner-action {
+  display: grid;
+  min-width: 92px;
+  line-height: 1.02;
+  white-space: nowrap;
+}
+.corner-action b {
+  color: var(--line);
+  font: italic 800 28px/1 var(--font);
+}
+.corner-action span {
+  font: 600 15px/1.3 var(--font);
+  letter-spacing: 0.06em;
+}
+.corner-speed {
+  border-left: 1px solid #fff4;
+  padding: 0 0 0 15px;
+  text-align: center;
+  font: 600 13px/1 var(--font);
+  letter-spacing: 0.08em;
+  color: #d3d6de;
+}
+.corner-speed strong {
+  display: block;
+  font: 700 30px/1 var(--font);
+  letter-spacing: 0;
+  color: white;
+}
+.pedals {
+  display: flex;
+  gap: 10px;
+  margin: 9px 0 0;
+}
+.pedals > div {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #dae0e8;
+  text-transform: uppercase;
+  font: 600 13px/1 var(--font);
+  letter-spacing: 0.065em;
+}
+#gas-pedal {
+  --signal: #5cf5ca;
+}
+#brake-pedal {
+  --signal: #ff5c44;
+}
+.pedals .active span,
+.pedals .locked span {
+  color: var(--signal);
+}
+.pedals i {
+  display: block;
+  height: 7px;
+  border-radius: 1px;
+  background: #ffffff26;
+  flex: 1;
+  overflow: hidden;
+}
+.pedals i:before {
+  display: block;
+  content: '';
+  height: 100%;
+  background: var(--signal);
+  transform-origin: left;
+  transform: scaleX(var(--input, 0));
+}
+.pedals .locked i:before {
+  transform: scaleX(1);
+}
+.camera-options,
+.line-key {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: center;
+}
+.line-key {
+  margin-top: 9px;
+  gap: 20px;
+  font-size: 12px;
+}
+.line-key span:before {
+  display: inline-block;
+  content: '';
+  margin-right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #66f1ce;
+}
+.line-key span:nth-child(2):before {
+  background: #ffd056;
+}
+.line-key span:nth-child(3):before {
+  background: #ff6246;
+}
+@media (max-height: 620px), (max-width: 840px) {
+  #cue {
+    top: 16%;
+    scale: 0.8;
+    transform-origin: top left;
+  }
+  #rmodal .camera-options .btn {
+    font-size: 14px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 580px) {
+  #cue {
+    top: 20%;
+    scale: 0.76;
+  }
+}
+@media (max-height: 500px) {
+  #cue {
+    top: 17%;
+    scale: 0.7;
   }
 }

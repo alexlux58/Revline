@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { paint, groundMap, surface, randomSequence, WHITE, BLACK } from './surfaces.js'
 import { streetscape, lightCity, move } from './cityArt.js'
+import { brakingBoards } from './roadDetails.js'
+import { streetFronts } from './frontages.js'
 import { landmarks } from './cityLandmarks.js'
+import { cityCurb, crossingHeight, crossingHalfLength } from './cities.js'
 
 // Local streetscape palettes and building heights. Stylized districts use the
 // same road as physics for all placements.
@@ -29,7 +32,7 @@ export function decorateCity(scene, track, city = track.city) {
   const { id, water, waterline } = city
   const plants = (scene.userData.plants = [])
   const [sky, style, accent, min, max, tree, hills, stores] = themes[id]
-  const theme = { sky, hills, water }
+  const theme = { sky, hills, water, arcade: style === 'villa' }
   const rand = randomSequence(3789 + Object.keys(themes).indexOf(id) * 157)
   const pick = arr => arr[Math.floor(rand() * arr.length)]
   const { at, length, pieces } = track
@@ -148,13 +151,25 @@ export function decorateCity(scene, track, city = track.city) {
       uv = [],
       idx = [],
       n = Math.ceil(length / 2.1)
-    for (let i = 0; i <= n; i++) {
-      const a = at((i * length) / n, start),
-        b = at((i * length) / n, end)
-      v.push(a.x, y, -a.z, b.x, y, -b.z)
-      uv.push(0, (i * count) / n, 1, (i * count) / n)
+    let stations = Array.from({ length: n + 1 }, (_, i) => ({ d: (length * i) / n, height: y }))
+    if (road) {
+      // Resolve the narrow raised seams while keeping the regular spacing
+      // on the long straights. Anchor the road texture by distance.
+      stations = stations.filter(s => !track.crossings.some(p => Math.abs(s.d - p.d) <= crossingHalfLength))
+      for (const { d } of track.crossings)
+        for (let j = -4; j <= 4; j++) {
+          const delta = (crossingHalfLength * j) / 4
+          stations.push({ d: d + delta, height: y + crossingHeight(delta) / 1000 })
+        }
+      stations.sort((a, b) => a.d - b.d)
+    }
+    for (const [i, { d, height }] of stations.entries()) {
+      const a = at(d, start),
+        b = at(d, end)
+      v.push(a.x, height, -a.z, b.x, height, -b.z)
+      uv.push(0, (d * count) / length, 1, (d * count) / length)
       const k = i * 2
-      if (i < n) idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+      if (i + 1 < stations.length) idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
     }
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(v, 3))
@@ -179,6 +194,7 @@ export function decorateCity(scene, track, city = track.city) {
   for (let d = 42; d < length; d += 59 + chips() * 67) {
     add('service', at(d, (chips() < 0.5 ? -1 : 1) * (1.7 + chips() * 4.75)), 0.009, 1, 1, 1)
   }
+  const markers = brakingBoards(track)
   const sides = [-1, 1],
     ivory = '#d5d6d1',
     iron = '#343f4a',
@@ -199,8 +215,17 @@ export function decorateCity(scene, track, city = track.city) {
       const p = at(d, wall * side)
       const coast = water && p.x < waterline + 12
       const tint = ['#f3f1ed', '#e9e7e3', '#efefed', '#ebedea', '#dadbd9'][i % 5]
-      const edge = side * (half + 0.14)
-      add('block', at(d, edge), 0.036, 0.285, 0.11, span(edge) - 0.074, ivory)
+      const edge = side * (half + cityCurb.width / 2)
+      const curbTop = cityCurb.heightMM / 1000
+      add(
+        'block',
+        at(d, edge),
+        (curbTop - 0.018) / 2,
+        cityCurb.width,
+        curbTop + 0.018,
+        span(edge) - 0.074,
+        ivory
+      )
       if (i % 9 === 6) {
         const drain = at(d, edge + side * 0.4)
         add('metal', drain, 0.006, 0.45, 0.036, 0.76, '#313333')
@@ -223,7 +248,12 @@ export function decorateCity(scene, track, city = track.city) {
     // Aluminum lamp standards and warm light on the asphalt at night.
     for (let d = 10; d < length; d += 41) {
       const p = at(d, side * (wall + 1.22))
-      if (!clear(p, 0.21) || sightline(d, side)) continue
+      if (
+        !clear(p, 0.21) ||
+        sightline(d, side) ||
+        markers.some(m => m.side === side && Math.abs(m.d - d) < 2.5)
+      )
+        continue
       add('pipe', p, 4.28, 0.093, 8.6, 0.093, '#8e9292')
       add('pipe', p, 0.48, 0.18, 0.98, 0.18, '#545758')
       add('block', p, 0.18, 0.44, 0.36, 0.44, ivory)
@@ -267,8 +297,27 @@ export function decorateCity(scene, track, city = track.city) {
       box(q, 6.35, 4.25, 1.19, 0.13, '#3e4751')
       board(streetName, move(q, 0, -0.08), 6.35, 4.2, 1.14)
     }
-    for (let i = 0; i < 17; i++) add('paint', move(p, i * 0.91 - 7.28), 0.009, 0.45, 0.012, 2.88, '#a8a9a5')
+    const rise = crossingHeight(0) / 1000
+    for (const sign of sides) {
+      const seam = move(p, 0, sign * (crossingHalfLength + 0.06))
+      add('paint', seam, 0.004, track.width, 0.008, 0.11, '#242526')
+      const pitch = -sign * Math.atan(rise / crossingHalfLength)
+      for (let i = 0; i < 17; i++)
+        add(
+          'paint',
+          move(p, i * 0.91 - 7.28, sign * 0.72),
+          0.009 + rise / 2,
+          0.45,
+          0.012,
+          1.44,
+          '#a8a9a5',
+          0,
+          0,
+          pitch
+        )
+    }
   }
+  for (const { d, road } of track.crossings) signal(d, road)
   for (const part of pieces) {
     if (part.r) {
       const outer = -Math.sign(part.r)
@@ -279,14 +328,7 @@ export function decorateCity(scene, track, city = track.city) {
         box(p, 2.21, 3.16, 1.61, 0.12, BLACK, angle)
         board(part.r > 0 ? '›' : '‹', move(p, 0, -0.09), 2.21, 3.12, 1.54, angle)
       }
-      continue
     }
-    const span = part.limit - part.start
-    if (span >= 80 && part.limit < length - 20) {
-      const next = pieces.find(q => q.start === part.limit)
-      signal(part.limit - 22, next?.road || part.road)
-    }
-    for (let d = part.start + 96; d < part.limit - 77; d += 150) signal(d, part.road)
   }
   // Checkered grid and a bespoke city timing gate.
   const cols = 32
@@ -349,85 +391,7 @@ export function decorateCity(scene, track, city = track.city) {
   }
 
   const detail = randomSequence((8713 + length) | 0)
-  const fabrics = ['#24483e', '#623028', '#1d384c', '#664f3c', '#252c2e', '#a35a34']
-  const shops = [...stores, 'COFFEE', 'BAKERY', 'MARKET', 'OPTICAL', 'BISTRO']
-  let lastDisplay = -1,
-    lastSign = ''
-  function storefront(p, width, entry = true) {
-    let variant = Math.floor(detail() * 4)
-    if (entry) {
-      if (lastDisplay === variant) variant = (variant + 1) % 4
-      lastDisplay = variant
-    }
-    const fabric = fabrics[Math.floor(detail() * fabrics.length)]
-    const stone = detail() < 0.55 ? '#e0ded7' : '#a7a59e'
-    const n = width > 12 ? 3 : 2
-    const bay = width / n
-    const shade = variant === 0 ? '#7e878a' : fabric
-    const canopy = variant === 0 ? 0.06 : 0.32
-    const depth = entry ? 1.79 : 1.09
-    const shopTint = dark
-      ? ['#ffeace', '#fff6ed', '#f6f7ff', '#fff7da']
-      : ['#c3d6da', '#ddc9b5', '#ccd8df', '#d5cac0']
-    // Positive local z leads into the building. The recessed center bay has
-    // returned jambs so the approach from either direction shows real depth.
-    for (let i = 0; i < n; i++) {
-      const x = (i + 0.5) * bay - width / 2
-      const inset = n === 3 && i === 1 ? 0.76 : 0.23
-      add(
-        'shop' + (i === 1 && variant !== 2 ? (variant + 1) % 4 : variant),
-        move(p, x, inset),
-        1.69,
-        bay - 0.23,
-        3.29,
-        1,
-        shopTint[variant]
-      )
-      if (inset > 0.5) {
-        for (const side of sides) {
-          add('metal', move(p, x + side * 0.86, inset - 0.034), 1.39, 0.078, 2.72, 0.119, iron)
-          add('metal', move(p, x + side * 0.12, inset - 0.074), 1.35, 0.053, 0.68, 0.074, '#c5c2b8')
-        }
-        add('block', move(p, x, 0.16), 0.066, bay - 0.24, 0.13, 1.27, stone)
-      }
-      const awning = move(p, x, -depth * 0.5)
-      box(awning, 3.38, bay - 0.12, 0.114, depth + 0.34, shade, 0, 0, canopy)
-      const edge = move(p, x, -depth - 0.081)
-      const y = 3.38 - Math.sin(canopy) * depth * 0.5
-      box(edge, y - 0.102, bay - 0.14, 0.29, 0.086, shade)
-      if (variant === 1) {
-        for (let j = -2; j <= 2; j++)
-          box(move(edge, j * bay * 0.17, -0.05), y - 0.1, bay * 0.074, 0.285, 0.02, '#d1c4a9')
-      }
-      if (dark) add('paint', move(p, x, -depth * 0.5), 3.311, bay * 0.63, 0.044, 0.12, '#ffdb9d')
-    }
-    for (let i = 0; i <= n; i++) {
-      const q = move(p, i * bay - width / 2, 0.36)
-      add('block', q, 2.04, 0.34, 4.12, 1.12, stone)
-      add('block', q, 0.31, 0.49, 0.64, 1.27, '#878278')
-    }
-    add('block', move(p, 0, 0.11), 3.95, width + 0.5, 0.39, 1.84, stone)
-    add('metal', move(p, 0, -0.07), 3.65, width + 0.11, 0.7, 0.34, iron)
-    if (entry) {
-      let name =
-        variant === 2 ? (detail() < 0.5 ? 'GALLERY' : 'OPTICAL') : shops[Math.floor(detail() * shops.length)]
-      if (lastSign === name) name = variant === 2 ? 'STUDIO' : 'DELI'
-      lastSign = name
-      const signWidth = Math.min(7, width * 0.76)
-      const fascia = move(p, 0, -0.72)
-      box(fascia, 3.81, signWidth, 0.89, 0.18, shade)
-      board(name, move(fascia, 0, -0.1), 3.81, signWidth - 0.08, 0.8, 0, '#282925', '#ffeacd')
-      if (variant === 2) {
-        const x = width * 0.36
-        add('metal', move(p, x, -0.99), 5.88, 0.09, 0.094, 2.13, iron)
-        add('metal', move(p, x, -0.99), 4.44, 0.09, 0.094, 2.13, iron)
-        box(move(p, x, -1.26), 5.16, 0.174, 1.44, 1.63, iron)
-        for (const s of sides)
-          board(name, move(p, x + 0.1 * s, -1.26), 5.16, 1.58, 1.31, (s * pi) / 2, '#20323c', '#efdcbd')
-      }
-      if (dark) add('pool', move(p, 0, -1), 0.1, width * 0.87, 1, 4, '#ffe1ae')
-    }
-  }
+  const { storefront, finish } = streetFronts(scene, street, style, stores, accent, dark, 8747 + length)
   const district = { scene, city, rand, at, plants, first: pieces[0].limit, clear, ...street, storefront }
   const reserved = landmarks(district)
   const occupied = (p, r) => reserved.some(([q, s]) => Math.hypot(p.x - q.x, p.z - q.z) < s + r)
@@ -464,8 +428,8 @@ export function decorateCity(scene, track, city = track.city) {
     add('block', p, 4.08, w + 0.13, 0.31, d + 0.14, '#b9b7b1')
     const frontage = move(p, face)
     frontage.yaw += (side * pi) / 2
-    storefront(frontage, d - 0.27)
-    storefront(move(p, 0, -d / 2), w - 0.42, false)
+    const shop = storefront(frontage, d - 0.27, true, h)
+    storefront(move(p, 0, -d / 2), w - 0.42, false, h, shop)
     add('block', move(p, 0, d / 2 - 0.48), 1.97, w - 0.23, 4.22, 1, '#918d87')
     if (business) {
       for (const i of [-1, 1])
@@ -476,27 +440,76 @@ export function decorateCity(scene, track, city = track.city) {
         add('metal', p, lip + 0.27, w + 0.53, 0.04, d + 0.56, '#7f898b')
       }
     } else if (kind === 'villa') {
+      // Gable ends meet both roof planes without gaps on the narrow streets.
+      const slope = 0.23,
+        half = w * 0.25,
+        rise = half * Math.tan(slope)
       for (const k of sides)
-        box(move(p, k * w * 0.25), h + 1.13, w * 0.54, 0.38, d + 1.1, '#ab4c32', 0, -0.21 * k)
+        box(
+          move(p, k * half),
+          h + rise,
+          (half * 2 + 0.66) / Math.cos(slope),
+          0.32,
+          d + 1.1,
+          '#a94e35',
+          0,
+          -slope * k
+        )
+      add('gable', p, h, w, rise * 2, d, '#e7d2a6')
+      box(p, h + rise * 2, 0.23, 0.29, d + 1.16, '#82412c')
     } else if (kind === 'deco') {
+      const glow = dark ? pick(['#68f7f6', '#ff709d', '#ffe9c4']) : accent
       box(p, h + 1, w * 0.62, 2, d * 0.52, tint)
-      add(
-        'paint',
-        move(p, face - 0.28 * side),
-        h - 0.35,
-        0.21,
-        0.18,
-        d,
-        dark ? pick(['#61f2ee', '#ff5fa3', '#ffd9ab']) : accent
-      )
-      box(move(p, face), h - 0.4, 1.31, 4.5, 1.45, ivory)
+      // Stepped eyebrows and a projecting fluted fin echo the street's
+      // theatre marquees, with bulbs set just inside the metallic rail.
+      for (const dy of [0, -0.44]) {
+        box(p, h + dy, w + 0.92, 0.162, d + 0.96, ivory)
+        add('paint', move(p, face - side * 0.47), h + dy, 0.052, 0.088, d + 0.95, glow)
+      }
+      const mast = move(frontage, -d * 0.32, -0.34)
+      for (const i of [-1, 0, 1]) {
+        const height = h - base + (i === 0 ? 2.72 : 1.85)
+        box(move(mast, i * 0.39), base + height * 0.5, 0.325, height, 0.89, ivory)
+        if (dark) add('paint', move(mast, i * 0.39, -0.46), base + height * 0.5, 0.083, height, 0.06, glow)
+      }
     }
     const floorCount = Math.max(1, Math.round((ledge - base) / (kind === 'brick' ? 3.16 : 3.62)))
     const floor = (ledge - base) / floorCount
-    if ((!business || detail() < 0.27) && floorCount > 1) {
-      const span = d * (detail() < 0.35 ? 0.79 : 0.42)
-      const shift = (d - span) * (0.5 - detail()) * 0.92
-      const rails = kind === 'brick' ? '#443e39' : '#888f90'
+    if (kind === 'brick') {
+      const stone = detail() < 0.5 ? '#aa977d' : '#ae886f'
+      // Belt courses, limestone cornices, brick chimneys and a wrought
+      // iron escape stair offset to one side of the street elevation.
+      for (const rise of [-0.59, -0.33, 0.21]) box(p, h + rise, w + 0.66, 0.16, d + 0.64, stone)
+      for (const k of sides)
+        add('block', move(p, k * w * 0.28, d * 0.27), h + 0.88, 0.91, 2.1, 1.07, '#914928')
+      if (detail() > 0.48) {
+        for (let i = 0; i < floorCount; i++) {
+          const y = base + i * floor
+          box(move(frontage, 0, -0.15), y, d + 0.1, 0.127, 0.37, stone)
+        }
+        return
+      }
+      const ironwork = '#3f3935'
+      const shift = d * 0.165
+      for (let i = 0; i < floorCount; i++) {
+        const q = move(frontage, shift, -0.76)
+        const y = base + i * floor + 0.43
+        add('metal', q, y, 4.35, 0.154, 1.62, ironwork)
+        add('metal', move(q, 0, -0.78), y + 0.94, 4.34, 0.079, 0.08, ironwork)
+        for (const k of [-2, -1, 0, 1, 2])
+          add('metal', move(q, k * 1.05, -0.78), y + 0.5, 0.051, 1, 0.051, ironwork)
+        if (i > 0) {
+          const roll = (i % 2 ? 1 : -1) * Math.atan2(floor, 3.6)
+          const diagonal = Math.hypot(floor, 3.6)
+          for (const offset of [-0.25, 0.25])
+            add('metal', move(q, 0, offset), y - floor / 2, diagonal, 0.134, 0.065, ironwork, 0, roll)
+          add('metal', move(q, 0, -0.27), y - floor / 2 + 0.86, diagonal, 0.073, 0.071, ironwork, 0, roll)
+        }
+      }
+    } else if (!business && floorCount > 1) {
+      const span = d * (detail() < 0.35 ? 0.52 : 0.38)
+      const shift = kind === 'deco' ? d * 0.045 : (d - span) * (0.5 - detail()) * 0.92
+      const rails = kind === 'villa' ? '#443e39' : '#888f90'
       for (let i = 1; i < Math.min(7, floorCount); i++) {
         const q = move(frontage, shift, -0.69)
         const y = base + floor * i
@@ -509,14 +522,27 @@ export function decorateCity(scene, track, city = track.city) {
           add('metal', move(q, k * (span / 2 - 0.05)), y + 0.98, 0.064, 0.078, 1.5, rails)
       }
     } else if (business) {
-      if (detail() < 0.5) {
-        for (let i = 2; i < floorCount; i += 3)
-          add('metal', p, base + floor * i, w + 0.46, 0.187, d + 0.49, iron)
+      const metal = detail() < 0.47 ? '#b6bbc0' : '#596669'
+      if (detail() < 0.37) {
+        // Corner spandrels and a three-storey glass or masonry podium.
+        const top = Math.min(ledge, base + floor * 3)
+        if (ledge > top) {
+          facadeBox(p, base, w + 0.67, top - base, d + 0.74, variant === 'glass' ? 'stone' : 'glass', tint)
+          box(p, top, w + 1.12, 0.26, d + 1.14, metal)
+        }
+        for (let i = 4; i < floorCount; i += 3)
+          add('metal', p, base + floor * i, w + 0.52, 0.21, d + 0.55, metal)
       } else {
         const n = 3 + Math.floor(detail() * 5)
+        const broad = detail() < 0.35
         for (let i = 0; i <= n; i++) {
           const q = move(frontage, (i / n - 0.5) * (d - 0.64))
-          add('metal', q, (ledge + base) / 2, 0.18, ledge - base, 0.74, '#a7a4a0')
+          add('metal', q, (ledge + base) / 2, broad ? 0.42 : 0.17, ledge - base, broad ? 0.97 : 0.69, metal)
+        }
+        if (broad || dark) {
+          const q = move(frontage, d * 0.28, -0.48)
+          box(q, (ledge + base) / 2, 1.29, ledge - base, 0.83, metal)
+          if (dark) add('paint', move(q, 0, -0.43), (ledge + base) / 2, 0.105, ledge - base, 0.09, '#edd4a6')
         }
       }
     }
@@ -552,6 +578,44 @@ export function decorateCity(scene, track, city = track.city) {
         d += depth + (rural ? 28 : 4) + rand() * 9
       }
     }
+  // Fill the corners around each large curve. The reservations avoid
+  // hiding a landmark, covering water or closing a gap used by a parallel road.
+  const available = (p, r) =>
+    clear(p, r) &&
+    !occupied(p, r) &&
+    !lots.some(([q, radius]) => Math.hypot(p.x - q.x, p.z - q.z) < radius + r)
+  for (const piece of pieces) {
+    if (!piece.r) continue
+    const outer = -Math.sign(piece.r)
+    for (const side of sides) {
+      for (let d = piece.start + 5; d < piece.limit; d += side === outer ? 25 : 33) {
+        const p = at(d, side * (wall + 14))
+        if (sightline(d, side)) continue
+        if (!park && side === outer && available(p, 11) && detail() < 0.71) {
+          // Set low blocks against the high-rise skyline. A stepped parapet
+          // and a recessed portico face drivers as the road comes round.
+          const h = style === 'villa' ? 7.5 : 11 + detail() * 13
+          const kind = style === 'glass' ? 'stone' : style
+          const front = move(p, -side * 6)
+          front.yaw += (side * pi) / 2
+          facadeBox(p, 3.7, 12, h - 3.7, 16, kind, pale[Math.floor(detail() * pale.length)])
+          box(p, h, 12.5, 0.35, 16.5, '#7d7e78')
+          box(p, 1.8, 10, 3.82, 15, '#3e4141')
+          add('block', p, 3.8, 12.74, 0.49, 16.74, ivory)
+          for (const k of [-1, 0, 1]) add('shop1', move(front, k * 5, 0.77), 1.83, 5, 3.66, 1, '#ccbfb3')
+          for (const k of [-3, -1, 1, 3]) add('block', move(front, k * 2.5), 1.8, 0.84, 3.6, 1.74, '#b4b1a7')
+          lots.push([p, 11])
+          continue
+        }
+        if (!available(p, 6.4)) continue
+        add('block', p, 0.27, 6.8, 0.78, 10.9, '#bcbab0')
+        box(p, 0.67, 6.46, 0.04, 10.46, '#62613b')
+        add('shade', p, -0.128, 12, 1, 15)
+        for (const k of sides) plant(move(p, k, 2.41 * k), tree, 8.6 + detail() * 4.2)
+        lots.push([p, 6.4])
+      }
+    }
+  }
   for (let i = 0; i < (rural ? 60 : 260); i++) {
     const d = rand() * length
     const p = at(d, (rand() > 0.55 ? -1 : 1) * (59 + rand() * 183))
@@ -594,8 +658,9 @@ export function decorateCity(scene, track, city = track.city) {
   if (park || tree === 'autumn') {
     for (let i = 0; i < 360; i++) {
       const p = at(rand() * length, (rand() > 0.5 ? -1 : 1) * (26 + rand() * 93))
-      if (clear(p, 6) && !occupied(p, 4)) plant(p, tree === 'palm' ? 'oak' : tree, 6 + rand() * 12)
+      if (available(p, 4)) plant(p, tree === 'palm' ? 'oak' : tree, 6 + rand() * 12)
     }
   }
+  finish()
   street.flush()
 }

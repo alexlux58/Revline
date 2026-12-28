@@ -1,3 +1,5 @@
+import { drivingGuide } from './drivingGuide.js'
+import { steadyCamera } from './chase.js'
 import { openCamera } from './photoMode.js'
 import { icon, btn, ibtn, money, esc, clock, speed } from './ui.js'
 import { mapProjection, position } from './events.js'
@@ -9,6 +11,59 @@ import './race.css'
 
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 const modeName = p => (p.rivals ? 'AI race' : 'Time trial')
+const corners = ['FL', 'FR', 'RL', 'RR']
+const tireNames = ['Front left', 'Front right', 'Rear left', 'Rear right']
+const tireLife = (wear, digits = 0) => ((1 - wear) * 100).toFixed(digits) + '%'
+
+function tireReport(heat, loan) {
+  const { player, tires } = heat
+  const worst = tires.reduce((best, t, i) => (t.peak > tires[best].peak ? i : best), 0)
+  const { peak, zone } = tires[worst]
+  const loss = Math.max(...tires.map((t, i) => player.wear[i] - t.start)) * 100
+  const detail = peak
+    ? 'Peak rub · ' +
+      tireNames[worst] +
+      ' · ' +
+      esc(zone) +
+      ' · ' +
+      (peak < 0.1 ? '&lt;0.1' : peak.toFixed(1)) +
+      ' mm'
+    : 'No rubbing · ' + (loss > 0 && loss < 0.1 ? '&lt;0.1' : loss.toFixed(1)) + '% max wear this run'
+  return `<div class="tire-report">
+    <div><strong>Tire life</strong><span>${loan ? 'Test wear is discarded' : 'Wear carries over'}</span></div>
+    <div>${tires.map((t, i) => `<span title="${tireNames[i]}" class="${t.peak || player.wear[i] > 0.8 ? 'tire-alert' : ''}">${corners[i]} <b>${tireLife(player.wear[i], 1)}</b></span>`).join('')}</div>
+    <div class="${peak ? 'tire-alert' : ''}">${detail}</div>
+  </div>`
+}
+
+// A short hold keeps transient contacts readable when a tire passes a
+// raised crossing in just a few frames. The report retains the worst one.
+function tireDisplay(root, heat) {
+  const alert = root.querySelector('#rub')
+  const cells = [...root.querySelectorAll('[data-corner]')].map(el => ({ el, value: el.querySelector('b') }))
+  return () => {
+    const recent = []
+    let active = false
+    for (const [i, tire] of heat.tires.entries()) {
+      const wear = heat.player.wear[i],
+        rubbing = heat.elapsed - tire.last <= 1.6
+      if (rubbing) {
+        recent.push(corners[i])
+        if (tire.last === heat.elapsed) active = true
+      }
+      const { el, value } = cells[i]
+      const life = tireLife(wear)
+      if (value.textContent !== life) {
+        value.textContent = life
+        el.style.setProperty('--life', life)
+      }
+      el.classList.toggle('tire-low', wear >= 0.55)
+      el.classList.toggle('tire-alert', rubbing || wear >= 0.8)
+    }
+    const label = recent.length ? (active ? 'Rub' : 'Rubbed') + ' · ' + recent.join(' ') : ''
+    if (alert.textContent !== label) alert.textContent = label
+  }
+}
 function mapMarkup(plan, cars) {
   if (plan.drag) return ''
   const { points } = mapProjection(plan.track)
@@ -37,9 +92,15 @@ function hud(plan, metric, cars) {
  ]
    .map(([a, i, t]) => ibtn(a, i, t))
    .join('')}</div></div>
- <div id="gap"></div><div id="signal"></div><div id="advice"></div><div id="damage" hidden></div>${mapMarkup(plan, cars)}
- <div class="telemetry"><div class="rpmrow"><span id="rpm"></span><span id="assist"></span></div>
- <div class="revbar"><i></i></div><div class="hudspeed"><strong id="gear"></strong><div id="speed"></div><span>${metric ? 'km/h' : 'mph'}</span></div></div>
+ <div id="cue" hidden><div class="corner-sign"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M7 32V18q0-6 6-6h16m-9-9 9 9-9 9"/></svg></div>
+    <div class="corner-action"><b></b><span></span></div><div class="corner-speed"><strong></strong>${metric ? 'km/h' : 'mph'}</div>
+   </div>
+ <div id="gap"></div><div id="signal"></div><div id="advice"></div>${mapMarkup(plan, cars)}
+ <div class="telemetry"><div id="damage" hidden></div><div class="rpmrow"><span id="rpm"></span><span id="assist"></span></div>
+ <div class="revbar"><i></i></div><div class="hudspeed"><strong id="gear"></strong><div id="speed"></div><span>${metric ? 'km/h' : 'mph'}</span></div>
+ <div class="pedals"><div id="brake-pedal"><span>Brake</span><i></i></div><div id="gas-pedal"><span>Gas</span><i></i></div></div>
+ <div id="tire-status"><div>Tire life <span id="rub" role="status"></span></div>
+ ${corners.map((c, i) => `<span data-corner="${c}" title="${tireNames[i]}">${c} <b></b></span>`).join('')}</div></div>
  </div><div id="touch"></div><div id="rmodal" hidden></div></section>`
 }
 
@@ -48,32 +109,14 @@ function hints(heat, plan, metric, input) {
   if (elapsed < 0) {
     if (input.mode === 'h' && player.gear !== 1)
       return player.spec.manual ? 'Clutch in · Select 1st' : 'Select 1st'
-    return 'Hold throttle to launch'
+    return input.brake > 0.05 ? 'Release brake to launch' : 'Hold throttle to launch'
   }
   if (notice) return notice
   if (player.message) return player.message
   if (input.mode === 'h' && player.gear === 0) return 'Neutral · Select a gear'
   if (Math.cos(location.yaw - player.yaw) < 0 || player.speed < -2) return 'Wrong way · R to recover'
   if (Math.abs(location.offset) > plan.track.width / 2) return 'Low grip · Return to asphalt'
-  if (plan.drag) return ''
-  const bend = plan.track.pieces.find(
-    p => p.r && p.limit > location.distance && (p.limit - p.start) / Math.abs(p.r) > 0.17
-  )
-  if (!bend) return ''
-  const gap = Math.max(0, bend.start - location.distance)
-  const target = Math.sqrt(7 * Math.abs(bend.r) * Math.min(1, player.spec.grip) * plan.adhesion)
-  const braking =
-    player.speed > target + 1 &&
-    (player.speed ** 2 - target ** 2) / (14 * plan.adhesion) + player.speed * 0.4 > gap
-  const unit = metric ? ' m' : ' ft'
-  return gap < 140 || braking
-    ? (braking ? 'Brake · ' : '') +
-        (bend.r > 0 ? 'Right' : 'Left') +
-        (gap > 0 ? ' in ' + Math.ceil(gap * (metric ? 1 : 3.28084)) + unit : '') +
-        ' · ' +
-        speed(target, metric) +
-        (metric ? ' km/h' : ' mph')
-    : ''
+  return ''
 }
 
 function results(plan, heat, metric, payout) {
@@ -103,16 +146,17 @@ function results(plan, heat, metric, payout) {
   ]
   const actions = plan.loan
     ? `<p>${esc(plan.loan)} · No cash or records saved.</p>
-       <div class="row">${btn('race', 'Back to dealership') + btn('retry', 'Drive again', 'btn primary')}</div>`
+       <div class="row">${btn('race', plan.fitPreview ? 'Back to build' : 'Back to dealership') + btn('retry', 'Drive again', 'btn primary')}</div>`
     : `<div class="row">${btn('race', 'Race day') + btn('workshop', 'Tune') + btn('retry', 'Race again', 'btn primary')}</div>
        ${btn('garage', icon('Warehouse', 16) + 'Back to garage', 'txt to-garage')}`
   return `<div class="kicker">${esc(plan.location.name)} &nbsp; / &nbsp; ${plan.tier.name}${plan.wet ? ' · Wet' : ''}${payout.record ? ' &nbsp; / &nbsp; Personal best' : ''}</div>
  <h1>${name}</h1>
  <div class="statlist">${data.map(([k, v]) => `<div class="line">${k}<strong>${v}</strong></div>`).join('')}</div>
+ ${tireReport(heat, plan.loan)}
  ${actions}`
 }
 
-export function runRace(app, controls, s, plan, state, finish, exit) {
+export function runRace(app, controls, s, plan, state, finish, exit, onWear, savePrefs) {
   const { track, drag } = plan
   const { metric } = state
   const heat = createHeat(s, plan, metric, controls.read().mode === 'h')
@@ -121,14 +165,39 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
   const $ = sel => app.querySelector(sel),
     root = $('#drive'),
     modal = $('#rmodal')
-  const view = createView(root, track, player, cars, state.fast, metric, state.cockpit ? 3 : 0, plan.wet),
+  const guide = drivingGuide(track, s, plan.adhesion)
+  const preferences = { guide, line: state.racingLine !== false, steady: steadyCamera(state) }
+  const view = createView(
+      root,
+      track,
+      player,
+      cars,
+      state.fast,
+      metric,
+      state.cockpit ? 3 : 0,
+      plan.wet,
+      preferences
+    ),
     audio = engineAudio(s, state.audio, currentLoop(s))
+  const updateTires = tireDisplay(root, heat)
+  let savedWear = player.wear.slice()
+  function saveTires() {
+    if (!onWear || plan.loan || player.wear.every((w, i) => w === savedWear[i])) return
+    savedWear = player.wear.slice()
+    onWear(savedWear.slice())
+  }
   const field = Object.fromEntries(
     ['time', 'signal', 'advice', 'rpm', 'speed', 'gear', 'assist', 'gap', 'rank', 'damage'].map(k => [
       k,
       $('#' + k)
     ])
   )
+  const cue = $('#cue'),
+    cornerTitle = $('.corner-action b'),
+    cornerDistance = $('.corner-action span'),
+    cornerSpeed = $('.corner-speed strong')
+  const gasBar = $('#gas-pedal'),
+    brakeBar = $('#brake-pedal')
   const progress = $('#progress i'),
     distance = $('#progress strong'),
     rev = $('.revbar i')
@@ -148,6 +217,7 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
 
   function endScreen() {
     ended = true
+    saveTires()
     const { seconds, won } = heat.result
     showModal(results(plan, heat, metric, finish(seconds, won)))
   }
@@ -160,13 +230,18 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
   function pause(msg = plan.loan ? 'Test drive paused' : 'Race paused') {
     if (ended || paused || done) return
     paused = true
+    saveTires()
     view.rear(false)
     cancelAnimationFrame(frameId)
     showModal(`<div class="kicker">${esc(plan.location.name)} &nbsp; / &nbsp; ${plan.tier.name}${plan.wet ? ' · Wet' : ''}</div><h1>${msg}</h1>
-   <p>${plan.loan ? esc(plan.loan) + ' · Stock' : modeName(plan) + ' · ' + rivals.length + ' AI · ' + plan.traffic + ' civilian cars'}</p>
-   <p>WASD or arrows to drive. Space for handbrake, C for camera, hold B to look back. G toggles cockpit hands. R recovers (+2 s). Damage lasts until the next race.</p>
+   <p>${plan.loan ? esc(plan.loan) + (plan.fitPreview ? ' · Draft' : ' · Stock') : modeName(plan) + ' · ' + rivals.length + ' AI · ' + plan.traffic + ' civilian cars'}</p>
+   ${tireReport(heat, plan.loan)}
+   <p><b>W</b> gas · <b>S</b> brake · <b>A / D</b> steer · <b>Space</b> handbrake. In automatic, stop, release S and hold it again for reverse. Press W to drive forward.</p>
+   <p>C cycles cameras. Hold B to look back. G toggles cockpit hands. R recovers (+2 s). Body damage resets each race.</p>
+   <div class="camera-options">${drag ? '' : btn('line', 'Racing line (L) · ' + (preferences.line ? 'On' : 'Off'), 'btn compact')}${btn('motion', 'Camera · ' + (preferences.steady ? 'Steady' : 'Dynamic'), 'btn compact')}</div>
+   ${drag ? '' : '<div class="line-key"><span>Follow</span><span>Lift</span><span>Brake</span></div>'}
    <p>Q and E shift sequentially. For H-pattern use Shift for clutch, 1–9 and 0 for gears, N for neutral and Z for reverse.</p>
-   <div class="stack">${btn('resume', icon('Play', 18) + 'Resume', 'btn primary') + btn('cameraMode', icon('Camera', 16) + 'Photo mode (F)') + btn('retry', plan.loan ? 'Restart test drive' : 'Restart race') + btn('race', plan.loan ? 'Back to dealership' : 'Leave event')}</div>`)
+   <div class="stack">${btn('resume', icon('Play', 18) + 'Resume', 'btn primary') + btn('cameraMode', icon('Camera', 16) + 'Photo mode (F)') + btn('retry', plan.loan ? 'Restart test drive' : 'Restart race') + btn('race', plan.fitPreview ? 'Back to build' : plan.loan ? 'Back to dealership' : 'Leave event')}</div>`)
   }
   function toggleCamera() {
     if (ended || done) return
@@ -190,8 +265,9 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
     audio.volume(1)
     frameId = requestAnimationFrame(frame)
   }
-  function update() {
+  function update(advice) {
     const { elapsed: time, location, penalty } = heat
+    updateTires()
     field.time.textContent = clock(Math.max(time, 0) + penalty)
     field.rank.textContent = rivals.length
       ? position(rivals, heat.progress) + ' / ' + (rivals.length + 1)
@@ -199,6 +275,36 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
     field.signal.textContent = time < 0 ? Math.ceil(-time) : time < 0.65 ? 'GO' : ''
     field.signal.style.color = time < 0 ? 'white' : '#74ffae'
     field.advice.textContent = hints(heat, plan, metric, input)
+    cue.hidden = !advice?.visible || advice.phase === 'exit' || !!field.advice.textContent
+    if (!cue.hidden) {
+      const { gap, phase, right, target } = advice
+      const direction = right ? 'Right' : 'Left'
+      cue.dataset.phase = phase
+      cue.classList.toggle('left', !right)
+      cornerTitle.textContent =
+        phase === 'brake' ? 'Brake' : phase === 'lift' ? 'Lift' : gap > 0 ? direction : 'Turn ' + direction
+      const distanceLeft = Math.ceil(gap * (metric ? 1 : 3.28084))
+      cornerDistance.textContent =
+        gap > 0
+          ? (phase === 'brake' || phase === 'lift' ? direction + ' · ' : '') +
+            distanceLeft +
+            (metric ? ' m' : ' ft')
+          : phase === 'turn'
+            ? 'Corner speed'
+            : direction
+      cornerSpeed.textContent = speed(target, metric)
+    }
+    const gas = time <= 0 ? (input.brake ? 0 : input.throttle) : player.throttle
+    const brake = time <= 0 ? input.brake : player.brake
+    for (const [bar, value] of [
+      [gasBar, gas],
+      [brakeBar, brake]
+    ]) {
+      bar.style.setProperty('--input', value || 0)
+      bar.classList.toggle('active', value > 0.01)
+    }
+    brakeBar.classList.toggle('locked', !!input.handbrake)
+    brakeBar.firstElementChild.textContent = input.handbrake ? 'Handbrake' : 'Brake'
     field.damage.hidden = player.damage < 0.005
     if (!field.damage.hidden)
       field.damage.textContent =
@@ -245,7 +351,7 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
     last = now
     acc += dt
     while (acc >= STEP) {
-      input = controls.read()
+      input = controls.read(now - (acc - STEP) * 1000)
       if (input.disconnect) {
         pause('Device lost')
         return
@@ -257,25 +363,41 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
       }
       acc -= STEP
     }
-    view.draw(dt, input)
+    const station = heat.location.distance
+    const following =
+      plan.drag || player.speed < -0.5 || Math.cos(heat.location.yaw - player.yaw) < 0 ? null : station
+    const advice = following === null ? null : guide.read(player, station)
+    view.draw(dt, input, following, advice)
     audio.update(player, input, cars, view.seated, plan.city, plan.wet)
-    update()
+    update(advice)
     frameId = requestAnimationFrame(frame)
   }
   function leave(dest) {
     done = true
+    saveTires()
     cancelAnimationFrame(frameId)
     controls.setDriving(false)
     window.removeEventListener('keydown', key)
     window.removeEventListener('keyup', keyUp)
     window.removeEventListener('blur', blur)
+    window.removeEventListener('pagehide', saveTires)
     document.removeEventListener('visibilitychange', hidden)
     view.dispose()
     audio.close()
     exit(dest)
   }
   function action(cmd) {
-    if (cmd === 'cameraMode') toggleCamera()
+    if (cmd === 'line' && !drag) {
+      preferences.line = state.racingLine = !preferences.line
+      const toggle = modal.querySelector('[data-do=line]')
+      if (toggle) toggle.textContent = 'Racing line (L) · ' + (preferences.line ? 'On' : 'Off')
+      savePrefs?.()
+    } else if (cmd === 'motion') {
+      preferences.steady = state.steadyCamera = !preferences.steady
+      const toggle = modal.querySelector('[data-do=motion]')
+      if (toggle) toggle.textContent = 'Camera · ' + (preferences.steady ? 'Steady' : 'Dynamic')
+      savePrefs?.()
+    } else if (cmd === 'cameraMode') toggleCamera()
     else if (cmd === 'resume') resume()
     else if (['race', 'garage', 'retry', 'workshop'].includes(cmd)) leave(cmd)
     else if (cmd === 'pause') pause()
@@ -293,6 +415,7 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
       return
     }
     if (['Escape', 'KeyP'].includes(e.code)) paused ? resume() : pause()
+    if (!ended && e.code === 'KeyL' && !e.metaKey && !e.ctrlKey && !e.altKey) action('line')
     if (!paused && !ended && e.code === 'KeyC') view.camera()
     if (!paused && !ended && e.code === 'KeyG') view.gloves()
     if (!paused && !ended && e.code === 'KeyB') view.rear(true)
@@ -308,6 +431,7 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
   window.addEventListener('keydown', key)
   window.addEventListener('keyup', keyUp)
   window.addEventListener('blur', blur)
+  window.addEventListener('pagehide', saveTires)
   document.addEventListener('visibilitychange', hidden)
   root.addEventListener('click', e => {
     e.stopPropagation()
@@ -318,7 +442,7 @@ export function runRace(app, controls, s, plan, state, finish, exit) {
     }
   })
   update()
-  view.draw(0, input)
+  view.draw(0, input, drag ? null : heat.location.distance)
   last = performance.now()
   frameId = requestAnimationFrame(frame)
   return { leave }

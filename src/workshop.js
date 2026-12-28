@@ -1,5 +1,8 @@
+import { readAlignment, remaining } from './alignment.js'
+import { fitWarning, axleSummary, responseStats } from './alignmentChecks.js'
+import { predictions, meterRows, legend } from './performance.js'
 import { chassis } from './chassis.js'
-import { icon, btn, carName, money, formatDelta, gearName, torque, mass } from './ui.js'
+import { icon, btn, carName, money, formatDelta, gearName, torque } from './ui.js'
 import { foundation, invoice, zeroTune, carById } from './economy.js'
 import { parts, specFor } from './catalog.js'
 import { torqueAt } from './physics.js'
@@ -18,6 +21,14 @@ export function changeDraft(c, d, cmd, id, tab) {
       break
     case 'part': {
       const slot = parts.find(p => p.id === id).slot
+      if (slot === 'tires') delete d.newTires
+      if (slot === 'suspension') {
+        if (d.fitment) delete d.fitment.ride
+        if (d.alignment) {
+          d.alignment = readAlignment(d)
+          d.alignment.front.stiffness = d.alignment.rear.stiffness = 100
+        }
+      }
       d.parts = toggle(
         d.parts.filter(p => p === id || parts.find(x => x.id === p).slot !== slot),
         id
@@ -136,23 +147,20 @@ function tuning(state, unit, d) {
 }
 export function metrics(state, unit, d) {
   const c = carById(unit.id),
-    stock = specFor(c, unit.build)
+    stock = specFor(c, unit.build, unit)
   const { spec: s, issues, total, tools } = invoice(state, unit, d)
-  const rows = [
-    ['Power', s.hp + ' hp', s.hp - stock.hp],
-    [
-      'Torque',
-      torque(s, state.metric),
-      Math.round((s.torque - stock.torque) * (state.metric ? 1 : 0.737562))
-    ],
-    ['Mass', mass(s, state.metric), Math.round((s.mass - stock.mass) * (state.metric ? 1 : 2.204623))],
-    ['Tire grip', s.grip.toFixed(2) + ' μ'],
-    ['Final drive', s.finalDrive.toFixed(2) + ' : 1'],
-    ['Gearbox load', Math.round((s.torque / s.maxTorque) * 100) + '%']
-  ]
+  const before = predictions(stock, state.metric),
+    after = predictions(s, state.metric)
+  const rub = fitWarning(s)
+  const bars = mode => meterRows(before, after, state.metric, mode)
   return `<div class="line"><h3>${unit.build.base ? 'Projected build' : 'Build preview'}</h3>${btn('undo', icon('RotateCcw', 14) + 'Reset', 'txt')}</div>
- <div class="values">${rows.map(([k, v, d]) => `<div><small>${k}</small><strong>${v}</strong>${d && !unit.build.base ? '<em>' + formatDelta(d) + '</em>' : ''}</div>`).join('')}</div>
- ${issues.length ? `<div class="warnings">${issues.map(i => `<div>${icon('CircleAlert', 16)}${i}</div>`).join('')}</div>` : `<div class="ok">${icon('CircleCheck', 17)}Compatible setup</div>`}
+ ${legend(unit.build.base ? 'Factory' : 'Installed')}
+ <div class="bench-meters">${bars('bench')}</div>
+ <details class="more-stats"><summary>More stats · ${s.finalDrive.toFixed(2)} final drive · ${Math.round((s.torque / s.maxTorque) * 100)}% gearbox load</summary>
+ <div class="bench-meters">${bars('more')}${meterRows(responseStats(stock), responseStats(s), false, 'alignment')}</div>
+ <p class="fine">Dry simulation. Braking, drag and added downforce at ${state.metric ? '100 km/h' : '60 mph'}. CG is center of gravity.</p></details>
+ ${issues.length ? `<div class="warnings">${issues.map(i => `<div>${icon('CircleAlert', 16)}${i}</div>`).join('')}</div>` : rub || `<div class="ok">${icon('CircleCheck', 17)}Compatible setup</div>`}
+ ${rub || s.wear.some(w => w > 0) ? btn('alignment', icon('SlidersVertical', 15) + 'Tire life · ' + remaining(Math.max(...s.wear)) + '% minimum · Inspect', 'txt compare-link') : ''}
  ${tools.length ? '<p class="fine">Tools included · ' + tools.map(g => g.name).join(', ') + '</p>' : ''}
  ${btn('review', 'Review build &nbsp; ' + money(total) + icon('ArrowRight', 17), 'btn primary full', !!issues.length)}
  ${!issues.length ? btn('compare', icon('Activity', 17) + 'Test setup before installing', 'txt compare-link') : ''}
@@ -180,7 +188,7 @@ export function workshop(state, unit, d, tab) {
   const c = carById(unit.id)
   const tabs = [...(d.base ? ['Chassis'] : []), 'Engine', 'Transmission', 'Parts', 'Tuning']
   return `<main class="page"><div class="page-head"><div><div class="kicker">Workshop &nbsp; / &nbsp; ${c.year} ${c.trim}</div><h1>${carName(c)}</h1></div>
- <div class="row">${btn('model:car', icon('Box', 17) + 'See build', 'btn compact')}${btn('tools', icon('Hammer', 18) + 'Garage tools', 'btn compact')}</div></div>
+ <div class="row fit-actions">${btn('bodyshop', icon('CarFront', 18) + 'Body & wheels', 'btn compact')}${btn('alignment', icon('SlidersVertical', 17) + 'Alignment', 'btn compact')}${btn('model:car', icon('Box', 17) + 'See build', 'btn compact')}${btn('tools', icon('Hammer', 18) + 'Garage tools', 'btn compact')}</div></div>
  <div class="bench"><div>
  <div class="tabs">${tabs.map(t => btn('tab:' + t, t, 'tab ' + (tab === t ? 'on' : ''))).join('')}</div>
  <div id="part-preview"></div>
@@ -191,6 +199,7 @@ export function workshop(state, unit, d, tab) {
 export function review(state, unit, d) {
   const { spec: s, items, tools, total } = invoice(state, unit, d)
   return `<h3>${carName(s)}</h3><p>${s.engine.name} · ${gearName(s)} · ${s.hp} hp</p>
+ <div class="fit-summary">${axleSummary(s)}</div><p>Camber · Toe per wheel · Offset change · Spring rate</p>${fitWarning(s)}
  <div class="statlist">${[...items, ...tools].map(i => `<div class="line"><span>${i.name}${tools.includes(i) ? ' · Tool' : ''}</span><b>${money(i.price)}</b></div>`).join('') || '<p>All required parts are already owned.</p>'}
  <div class="line">Total<b>${money(total)}</b></div>
  <div class="line">${state.balance >= total ? 'Remaining balance' : 'Shortfall'}<b>${money(Math.abs(state.balance - total))}</b></div></div>

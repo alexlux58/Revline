@@ -766,3 +766,51 @@
 .loop-settings .stack .btn {
   min-height: 40px;
 }
+
+.race-tire-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 10px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffae94;
+  white-space: nowrap;
+}
+@media (max-width: 870px) {
+  .race-tire-link {
+    display: none;
+  }
+}
+
+.lineup-head .keymap {
+  display: flex;
+  gap: clamp(12px, 2vw, 32px);
+  color: #d3d7dd;
+  font-size: 13px;
+}
+.keymap span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.keymap kbd {
+  font: 650 12px 'Inter Variable';
+  padding: 3px 6px;
+  min-width: 23px;
+  background: #202226;
+  color: #f8f8f8;
+  border: 1px solid #ffffff40;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  text-align: center;
+}
+.keymap kbd + kbd {
+  margin-left: -4px;
+}
+@media (max-width: 860px) {
+  .lineup-head .keymap {
+    display: none;
+  }
+}

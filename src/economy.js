@@ -1,3 +1,5 @@
+import { sameAlignment, alignmentItems, recordWear, tireService, wearFor } from './alignment.js'
+import { hardware, readFit } from './fitment.js'
 import { instrumentGear } from './instruments.js'
 import { cars, parts, specFor } from './catalog.js'
 export const carById = id => cars.find(c => c.id === id)
@@ -107,7 +109,7 @@ export function emptyShell(c) {
 }
 export function invoice(state, unit, b) {
   const c = carById(unit.id)
-  const spec = specFor(c, b)
+  const spec = specFor(c, b, unit)
   const issues = [...spec.issues]
   const items = [],
     tools = []
@@ -117,6 +119,11 @@ export function invoice(state, unit, b) {
   const tool = id => {
     if (!state.tools.includes(id)) tools.push(gear.find(g => g.id === id))
   }
+  const old = readFit(unit.build),
+    next = spec.fitment
+  hardware(next).forEach(add)
+  alignmentItems(spec.alignment).forEach(add)
+  if (b.newTires === true && wearFor(unit, b).some(w => w > 0)) items.push(tireService(b))
   if (!b.engine) issues.push('Choose an engine.')
   if (!b.gearbox) issues.push('Choose a transmission.')
   if (unit.build.base) {
@@ -126,6 +133,9 @@ export function invoice(state, unit, b) {
   if (b.engine !== unit.build.engine || b.gearbox !== unit.build.gearbox) tool('crane')
   if (
     b.base ||
+    b.newTires === true ||
+    !sameAlignment(unit.build, b) ||
+    ['rim', 'inch', 'wide', 'ride'].some(k => next[k] !== old[k]) ||
     ['tires', 'brakes', 'suspension', 'exhaust', 'driveline'].some(slot =>
       parts.some(p => p.slot === slot && b.parts.includes(p.id) !== unit.build.parts.includes(p.id))
     )
@@ -152,9 +162,19 @@ export function commit(state, unit, draft) {
   const bill = invoice(state, unit, draft)
   if (bill.issues.length || bill.total > state.balance) return false
   state.balance -= bill.total
-  unit.paid.push(...bill.items.map(p => p.id))
+  unit.paid.push(...bill.items.filter(p => !p.service).map(p => p.id))
   state.tools.push(...bill.tools.map(p => p.id))
+  if (
+    !sameAlignment(unit.build, draft) ||
+    JSON.stringify(readFit(unit.build)) !== JSON.stringify(readFit(draft))
+  ) {
+    if (unit.draftPreview) unit.preview = unit.draftPreview
+    else delete unit.preview
+  }
+  delete unit.draftPreview
   unit.build = structuredClone(draft)
+  if (draft.newTires === true) recordWear(unit, [0, 0, 0, 0])
+  delete unit.build.newTires
   delete unit.build.base
   delete unit.draft
   return true

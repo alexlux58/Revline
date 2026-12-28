@@ -2,8 +2,14 @@ import '@fontsource/barlow-condensed/latin-800-italic.css'
 import '@fontsource/barlow-condensed/latin-700.css'
 import '@fontsource/barlow-condensed/latin-600.css'
 import './style.css'
+import { createProfiles } from './profiles.js'
+import { showPlayer, playerButton, updateStatus, saveLocation } from './accountPanel.js'
+import { receiveGuest } from './guestTransfer.js'
 import './controls.css'
 import { additions } from './additions.js'
+import './performance.css'
+import { recordWear } from './alignment.js'
+import { openFitment } from './fitStudio.js'
 import { openPaint } from './paintStudio.js'
 import { modelInfo } from './modelNotes.js'
 import bodyCredits from '../docs/bodywork.md?raw'
@@ -18,7 +24,6 @@ import { icon, art, carName, gearName, btn, ibtn, money, esc, torque, mass, cloc
 import {
   carById,
   factoryCar,
-  initial,
   gear,
   commit,
   purchase,
@@ -31,6 +36,7 @@ import {
 } from './economy.js'
 import { workshop, changeDraft, review, metrics } from './workshop.js'
 import { compare } from './benchmark.js'
+import { steadyCamera } from './chase.js'
 import { runRace } from './race.js'
 import { setup, racePlan, locations } from './events.js'
 import { events, scrollCourse } from './race-menu.js'
@@ -44,13 +50,13 @@ import audioCredits from '../docs/audio.md?raw'
 const app = document.querySelector('#app'),
   dialog = document.querySelector('#dialog')
 const controls = createControls()
-const saveKey = 'revline-v1'
-let unmount, clearModal, previewPart
-let state = initial()
-try {
-  const existing = JSON.parse(localStorage.getItem(saveKey))
-  if (existing?.fleet?.[existing.selected] && existing.fleet.every(u => carById(u.id))) state = existing
-} catch {}
+let lastIssue
+const profiles = createProfiles(() => {
+  updateStatus(profiles)
+  if (profiles.issue && profiles.issue.message !== lastIssue) toast('Progress unsaved · Open Driver profile')
+  lastIssue = profiles.issue?.message
+})
+let unmount, clearModal, previewPart, state
 let page = 'garage',
   filter = 'All',
   makeFilter = '',
@@ -58,12 +64,12 @@ let page = 'garage',
   search = '',
   draft,
   tab,
-  selection = setup(state.raceSettings),
+  selection,
   running,
   toastID
 const unit = () => state.fleet[state.selected]
 const car = () => carById(unit().id)
-const spec = () => specFor(car(), unit().build)
+const spec = () => specFor(car(), unit().build, unit())
 const lights = { studio: 'Studio', gold: 'Amber', blue: 'Glacier', violet: 'Ultraviolet' }
 function toast(msg) {
   const el = document.querySelector('#toast')
@@ -73,11 +79,16 @@ function toast(msg) {
   toastID = setTimeout(() => el.classList.remove('show'), 3000)
 }
 function save() {
-  try {
-    localStorage.setItem(saveKey, JSON.stringify(state))
-  } catch {
-    toast('Browser storage unavailable. Changes last for this session.')
-  }
+  profiles.save(state)
+}
+function switchPlayer(next, message) {
+  state = next
+  selection = setup(state.raceSettings)
+  draft = tab = previewPart = null
+  visitor.walking = false
+  go('garage')
+  if (message) toast(message)
+  if (profiles.issue) toast(profiles.issue.message)
 }
 function stopModal() {
   clearModal?.()
@@ -125,7 +136,7 @@ function header() {
     .map(([p, i, t]) => btn('go:' + p, icon(i, 19) + t, 'navbtn' + (page === p ? ' active' : '')))
     .join('')}</nav>
   <div class="utility"><button class="balance" data-do="stats" title="Career stats">${icon('Credits', 22)}${money(state.balance)}</button>
-   <i></i>${ibtn('controls', 'Wheel', 'Driving controls') + ibtn('settings', 'Settings', 'Settings')}</div>
+   <i></i>${playerButton(profiles)}${ibtn('controls', 'Wheel', 'Driving controls') + ibtn('settings', 'Settings', 'Settings')}</div>
  </header>`
 }
 function modelCard(u, index) {
@@ -181,7 +192,7 @@ function garage() {
     <div class="hero-actions">${shell ? btn('go:workshop', icon('Wrench') + 'Build from scratch', 'btn primary') : btn('go:race', icon('Race', 21) + 'Race now', 'btn primary') + btn('go:workshop', icon('Wrench', 19) + 'Build & tune') + ibtn('soundpanel', 'AudioLines', 'Listen to this engine')}</div>
    </div>
    <div class="bay-menu">${shell ? '' : '<button data-do="paint" class="btn customize paint-action" title="Paint & wraps" aria-label="Paint & wraps">' + icon('Paintbrush', 17) + 'Paint & wraps</button>'}${btn('customize', icon('SlidersHorizontal', 16) + 'Customize garage', 'customize')}<button data-bay="walk" class="btn primary">${icon('Footprints', 18)}Walk garage</button></div>
-   <div class="bay-fab"><button data-do="details:${c.id}" title="Model details" aria-label="Model details">${icon('Info', 18)}</button><button data-bay="photo" title="Photo studio" aria-label="Photo studio">${icon('Camera', 18)}</button><button data-bay="reset" title="Reset camera" aria-label="Reset garage camera">${icon('RotateCcw', 18)}</button></div>
+   <div class="bay-fab">${shell ? '' : btn('bodyshop', icon('CarFront', 17) + 'Body & wheels', 'fit-launch')}<button data-do="details:${c.id}" title="Model details" aria-label="Model details">${icon('Info', 18)}</button><button data-bay="photo" title="Photo studio" aria-label="Photo studio">${icon('Camera', 18)}</button><button data-bay="reset" title="Reset camera" aria-label="Reset garage camera">${icon('RotateCcw', 18)}</button></div>
    ${studioTools('Garage', c.id)}
    <div class="bay-options normal-tools"><span class="spin-hint">${icon('Orbit', 17)}Drag to rotate · Scroll to zoom</span><button data-bay="spin" aria-label="Turntable" aria-pressed="false" title="Orbit the car automatically">${icon('Orbit', 16)}Turntable</button><button data-bay="lift">Lift</button>${shell ? '' : '<button data-bay="cut">Body off</button>'}${btn('model:car', icon('Box', 17) + '3D inspection', 'inspect-action')}</div>
   </section>
@@ -312,7 +323,7 @@ function inspect(c) {
     carName(c),
     `<div class="dealer-viz"></div><div class="line"><h3>${c.year} · ${c.trim}</h3><small>${owned} owned</small></div>
   <p>${s.engine.name} · ${s.hp} hp · ${s.drive} · ${gearName(s)}</p>
-  <div class="preview-actions"><button class="txt" data-do="studio:${c.id}">${icon('Camera', 17)}View in photo studio</button><button class="txt" data-do="paint:${c.id}">${icon('Paintbrush', 16)}Paint & wraps</button></div>
+  <div class="preview-actions"><button class="txt" data-do="studio:${c.id}">${icon('Camera', 17)}View in photo studio</button><button class="txt" data-do="paint:${c.id}">${icon('Paintbrush', 16)}Paint & wraps</button><button class="txt" data-do="bodyshop:${c.id}">${icon('CarFront', 16)}Body & wheels</button></div>
   <p>${s.engine.description}</p>
   ${btn('testdrive:' + c.id, icon('Gauge', 17) + 'Free test drive · ' + esc(locations.find(place => place.id === selection.id).name), 'btn full')}
   <p class="fine">Stock car on a clear track. Choose a course in Race. Test drives earn no cash or records.</p>
@@ -369,21 +380,24 @@ function stats() {
       .map(([k, v]) => `<div class="line">${k}<b>${v}</b></div>`)
       .join(
         ''
-      )}</div><p>All money is simulated. Your garage and personal records are saved in this browser profile on this site.</p>${btn('pricing', 'Price guide ' + icon('ArrowRight', 16), 'txt')}`
+      )}</div><p>All money is simulated. ${saveLocation(profiles)}</p>${btn('pricing', 'Price guide ' + icon('ArrowRight', 16), 'txt')}`
   )
 }
 function settings() {
   modal(
     'Settings',
     `<div class="stack">
+ ${btn('account', icon('UserRound') + 'Driver profile &nbsp; · &nbsp; ' + esc(profiles.label))}
  ${btn('controls', icon('Wheel') + 'Driving controls &nbsp; · &nbsp; ' + esc(controls.status()))}
  ${btn('metric', icon('Ruler') + 'Units &nbsp; · &nbsp; ' + (state.metric ? 'Metric' : 'US customary'))}
  ${btn('sound', icon(state.audio ? 'Volume2' : 'VolumeX') + 'Engine audio &nbsp; · &nbsp; ' + (state.audio ? 'On' : 'Off'))}
  ${btn('soundpanel', icon('AudioLines') + 'Engine recording')}
  ${btn('quality', icon('SlidersHorizontal') + 'Graphics &nbsp; · &nbsp; ' + (state.fast ? 'Performance' : 'Quality'))}
  ${btn('cockpit', icon('Camera') + 'Starting view &nbsp; · &nbsp; ' + (state.cockpit ? 'Cockpit' : 'Chase'))}
+ ${btn('motion', icon('Activity') + 'Camera motion &nbsp; · &nbsp; ' + (steadyCamera(state) ? 'Steady' : 'Dynamic'))}
+ ${btn('guide', icon('Route') + 'Racing line &nbsp; · &nbsp; ' + (state.racingLine === false ? 'Off' : 'On'))}
  ${btn('stats', icon('Trophy') + 'Career stats')}
- ${btn('pricing', icon('Info') + 'Simulation & prices')}</div><p>Progress saves automatically in this Chrome profile. Clearing site data removes your garage and controller settings.</p>${btn('credits', 'Photo, model and audio credits', 'txt')}`
+ ${btn('pricing', icon('Info') + 'Simulation & prices')}</div><p>${saveLocation(profiles)}</p>${btn('credits', 'Photo, model and audio credits', 'txt')}`
   )
 }
 const foundationPreview = {
@@ -464,6 +478,7 @@ function render() {
       workshop: () => workshop(state, unit(), draft, tab),
       race: () => events(state, unit(), spec(), racePlan(selection, spec()), controls.status())
     }[page]()
+  updateStatus(profiles)
   if (page === 'garage') {
     showFleet()
     unmount = mountGarage(app.querySelector('.home'), state, useStation)
@@ -513,15 +528,68 @@ function select(i) {
   save()
   go('garage')
 }
+function bodyshop(id, resume) {
+  close()
+  const target = id ? carById(id) : car()
+  const owner = id ? null : unit()
+  const source = owner && (page === 'workshop' ? draft : owner.draft || owner.build)
+  openFitment(
+    state,
+    target,
+    owner,
+    source,
+    (action, result) => {
+      if (action === 'drive') {
+        start({
+          ...target,
+          previewBuild: result.draft,
+          previewWear: result.wear,
+          fitPreview: { id, slot: result.slot, setup: result.setup }
+        })
+      } else if (id) inspect(target)
+      else if (action === 'draft' || action === 'install') {
+        if (result.thumbnail) owner.draftPreview = result.thumbnail
+        if (action === 'install') {
+          if (!commit(state, owner, result.draft)) {
+            toast('Review your balance and build compatibility.')
+            return
+          }
+          if (result.thumbnail) owner.preview = result.thumbnail
+          save()
+          go('garage')
+          toast('Build installed · Ready to race')
+        } else {
+          owner.draft = result.draft
+          if (page === 'workshop') draft = owner.draft
+          save()
+          render()
+          toast('Workshop draft saved · No charge')
+        }
+      }
+    },
+    resume
+  )
+}
 async function start(loan = null, offset = window.scrollY) {
   if (running || (!loan && (unit().build.base || spec().issues.length))) return
   const carUnit = loan ? factoryCar(loan) : unit()
+  if (loan?.previewBuild) carUnit.build = loan.previewBuild
   if (loan?.previewFinish) carUnit.build.livery = loan.previewFinish
-  const driving = loan ? specFor(loan, carUnit.build) : spec()
+  const driving = loan ? specFor(carById(loan.id), carUnit.build) : spec()
+  if (loan?.previewWear) driving.wear = loan.previewWear.slice()
   const plan = loan
-    ? racePlan({ ...setup({ id: selection.id, mode: 'solo', level: 0 }), loan: carName(loan) }, driving)
+    ? racePlan(
+        {
+          ...setup({ id: selection.id, mode: 'solo', level: 0 }),
+          loan: carName(loan),
+          fitPreview: !!loan.fitPreview
+        },
+        driving
+      )
     : racePlan(selection, driving)
   close()
+  unmount?.()
+  unmount = null
   for (const id of ['garage', 'inspection', 'bench', 'dealer']) releaseStage(id)
   running = true
   try {
@@ -546,9 +614,22 @@ async function start(loan = null, offset = window.scrollY) {
         else if (loan) {
           render()
           window.scrollTo(0, offset)
-          inspect(carById(loan.id))
+          if (loan.fitPreview)
+            bodyshop(loan.fitPreview.id, {
+              draft: loan.previewBuild,
+              slot: loan.fitPreview.slot,
+              setup: loan.fitPreview.setup
+            })
+          else inspect(carById(loan.id))
         } else go(dest)
-      }
+      },
+      wear => {
+        if (!loan) {
+          recordWear(carUnit, wear)
+          save()
+        }
+      },
+      save
     )
   } catch (e) {
     console.error(e)
@@ -610,6 +691,12 @@ document.addEventListener('click', e => {
     case 'studio':
       dealerStudio(carById(id))
       break
+    case 'alignment':
+      bodyshop(null, { slot: 'alignment' })
+      break
+    case 'bodyshop':
+      bodyshop(id)
+      break
     case 'paint': {
       if (id) {
         const stock = carById(id)
@@ -654,6 +741,13 @@ document.addEventListener('click', e => {
       save()
       settings()
       break
+    case 'guide':
+    case 'motion':
+      if (cmd === 'guide') state.racingLine = state.racingLine === false
+      else state.steadyCamera = !steadyCamera(state)
+      save()
+      settings()
+      break
     case 'cockpit':
       state.cockpit = !state.cockpit
       save()
@@ -681,6 +775,10 @@ document.addEventListener('click', e => {
       )
       break
     }
+    case 'account':
+      close()
+      showPlayer(profiles, state, switchPlayer)
+      break
     case 'controls':
       modal('Driving controls', '<div id="controller"></div>', true)
       controls.mount(dialog.querySelector('#controller'))
@@ -698,7 +796,11 @@ document.addEventListener('click', e => {
       customize()
       break
     case 'rename':
-      state.name = dialog.querySelector('#garage-name').value.trim() || 'My garage'
+      state.name =
+        dialog
+          .querySelector('#garage-name')
+          .value.replace(/[<>\x00-\x1f\x7f]/g, '')
+          .trim() || 'My garage'
       state.light = dialog.querySelector('input[name=light]:checked').value
       save()
       close()
@@ -744,6 +846,7 @@ document.addEventListener('click', e => {
     case 'tune':
     case 'allbase':
       if (cmd === 'part') previewPart = parts.find(p => p.id === id).slot
+      if (cmd === 'part' && id === 'suspension') delete unit().draftPreview
       changeDraft(car(), draft, cmd, id, tab)
       unit().draft = draft
       save()
@@ -754,6 +857,7 @@ document.addEventListener('click', e => {
     case 'undo':
       draft = structuredClone(unit().build)
       delete unit().draft
+      delete unit().draftPreview
       save()
       render()
       break
@@ -837,4 +941,12 @@ document.addEventListener('keydown', e => {
     select(state.selected + (e.key === 'ArrowRight' ? 1 : -1))
   }
 })
-render()
+async function startGame() {
+  const [next, route] = await Promise.all([profiles.start(), profiles.hosted && receiveGuest()])
+  state = next
+  selection = setup(state.raceSettings)
+  render()
+  if (route) showPlayer(profiles, state, switchPlayer, route)
+  else if (profiles.issue) toast(profiles.issue.message)
+}
+startGame()

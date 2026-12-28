@@ -1,3 +1,4 @@
+import { configure } from './fitment.js'
 import { euroCars } from './euroCars.js'
 import { japanCars } from './japanCars.js'
 import { exoticCars } from './exoticCars.js'
@@ -980,8 +981,8 @@ export const parts = [
     slot: 'suspension',
     name: 'Sport suspension',
     price: 2055,
-    height: -0.025,
-    description: 'Matched springs and dampers lower the center of gravity 25 mm, reducing load transfer.'
+    description:
+      'Adjustable springs and dampers. The Parts tab starts at −25 mm. Set height and axle stiffness in Body & wheels.'
   },
   {
     id: 'boost',
@@ -995,7 +996,7 @@ export const parts = [
   }
 ]
 
-export function specFor(car, build = {}) {
+export function specFor(car, build = {}, unit) {
   const issues = []
   const select = (items, id, label) => {
     const item = items.find(it => it.id === id)
@@ -1073,28 +1074,31 @@ export function specFor(car, build = {}) {
         ' N·m game limit. ' +
         (fitted.has('driveline') ? 'Reduce power.' : 'Reinforce the driveline or reduce power.')
     )
-  return {
-    ...car,
-    livery: build.livery,
-    engine,
-    gearbox,
-    upgrades: Object.fromEntries(fitted),
-    tune,
-    issues,
-    torque,
-    maxTorque,
-    peakTorqueRpm: engine.peakTorqueRpm,
-    peakPowerRpm: engine.peakPowerRpm,
-    redline: engine.redline,
-    induction: engine.induction,
-    ratios: gearbox.ratios,
-    manual: gearbox.manual,
-    hp: Math.round(engine.hp * multiplier),
-    mass: car.mass + (engine.kg || 0) + (gearbox.kg || 0) + sum('kg'),
-    heightCG: car.heightCG + sum('height'),
-    grip: car.grip * (1 + sum('grip')),
-    brake: 1 + sum('brake'),
-    brakeBias: bias || Math.min(0.72, car.bias + 0.155),
-    finalDrive: axle * (1 + gearing / 100)
-  }
+  return configure(
+    {
+      ...car,
+      livery: build.livery,
+      engine,
+      gearbox,
+      upgrades: Object.fromEntries(fitted),
+      tune,
+      issues,
+      torque,
+      maxTorque,
+      peakTorqueRpm: engine.peakTorqueRpm,
+      peakPowerRpm: engine.peakPowerRpm,
+      redline: engine.redline,
+      induction: engine.induction,
+      ratios: gearbox.ratios,
+      manual: gearbox.manual,
+      hp: Math.round(engine.hp * multiplier),
+      mass: car.mass + (engine.kg || 0) + (gearbox.kg || 0) + sum('kg'),
+      grip: car.grip * (1 + sum('grip')),
+      brake: 1 + sum('brake'),
+      brakeBias: bias || Math.min(0.72, car.bias + 0.155),
+      finalDrive: axle * (1 + gearing / 100)
+    },
+    build,
+    unit
+  )
 }

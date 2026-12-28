@@ -21,7 +21,7 @@ export async function shot(id, [d = 20, offset = -4, y = 3.4, x = 0, aim = 5, fo
   cam.lookAt(target.x, aim, -target.z)
   dressScene(scene, track, renderer).step(cam, 0, pos)
   renderer.render(scene, cam)
-  const url = renderer.domElement.toDataURL('image/webp', 0.94)
+  const url = renderer.domElement.toDataURL(track.city ? 'image/webp' : 'image/png', 0.94)
   const resources = new Set([scene.background, scene.environment])
   scene.traverse(n => {
     if (n.isInstancedMesh) resources.add(n)

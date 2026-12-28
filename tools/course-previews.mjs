@@ -23,7 +23,9 @@ const shots = {
   houston: [26, 0, 4, -8, 9, 47],
   austin: [70, 0, 5, -19, 6, 40],
   nyc: [23, 0, 5, -4, 12, 52],
-  boston: [25, 0, 3, -17, 10, 51]
+  boston: [25, 0, 3, -17, 10, 51],
+  drag: [-5, -1, 2.6, 1, 3.8, 46],
+  circuit: [107, -3.3, 2.35, -4, 3.4, 47, 58]
 }
 try {
   const page = await browser.newPage({ viewport: { width: 1320, height: 854 } })
@@ -35,7 +37,7 @@ try {
   )
   await page.goto('http://127.0.0.1:5173/contact-sheet.html')
   const files = new Map()
-  for (const { id } of cities) {
+  for (const id of [...cities.map(c => c.id), 'drag', 'circuit']) {
     const encoded = await page.evaluate(
       async ({ id, params }) => {
         const { shot } = await import('/tools/preview-scene.js')
@@ -57,7 +59,11 @@ try {
     fullPage: true
   })
   for (const [id, file] of files)
-    writeFileSync(new URL('../public/art/' + id + '.webp', import.meta.url), file)
+    writeFileSync(
+      new URL('../public/art/' + id + (['drag', 'circuit'].includes(id) ? '.png' : '.webp'), import.meta.url),
+      file
+    )
+  await page.context().close()
 } finally {
   await browser.close()
 }

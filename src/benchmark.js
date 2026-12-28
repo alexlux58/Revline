@@ -32,7 +32,7 @@ export function benchmark(spec, metric = false) {
 }
 export function compare(state, unit, d) {
   const s = invoice(state, unit, d).spec
-  const stock = specFor(carById(unit.id), unit.build.base ? {} : unit.build)
+  const stock = specFor(carById(unit.id), unit.build.base ? {} : unit.build, unit)
   const metric = state.metric,
     name = unit.build.base ? 'Factory' : 'Installed'
   const a = benchmark(stock, metric),

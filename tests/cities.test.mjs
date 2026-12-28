@@ -97,7 +97,19 @@ for (const wheel of [true, false])
               throttle = wheel ? (target - v.speed) * 0.6 : Number(v.speed < target)
               brake = wheel ? (v.speed - target) * 0.5 : 0
             }
-            stepVehicle(v, { mode: 'auto', wheel, steer, throttle, brake }, 1 / 120)
+            stepVehicle(
+              v,
+              {
+                mode: 'auto',
+                wheel,
+                digitalSteer: !wheel,
+                digitalBrake: !wheel && !!brake,
+                steer,
+                throttle,
+                brake
+              },
+              1 / 120
+            )
           }
           assert.ok(progress >= path.length, car.id + ' failed to complete ' + city.name)
           assert.ok(peak < 4, car.id + ' missed the line in ' + city.name)

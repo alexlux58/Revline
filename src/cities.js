@@ -161,6 +161,24 @@ function fillets(points) {
   })
 }
 
+// One raised band per marked crosswalk. Both tire samples and the asphalt
+// mesh use these same metre stations and the same height profile in mm.
+export const cityCurb = { width: 0.285, heightMM: 72 }
+export const crossingHalfLength = 1.5
+export const crossingHeight = delta =>
+  Math.abs(delta) < crossingHalfLength ? 16 * (1 + Math.cos((Math.PI * delta) / crossingHalfLength)) : 0
+
+function crossingStations(pieces, length) {
+  const crossings = []
+  for (const [i, p] of pieces.entries()) {
+    if (p.r) continue
+    for (let d = p.start + 96; d < p.limit - 77; d += 150) crossings.push({ d, road: p.road })
+    if (p.limit - p.start >= 80 && p.limit < length - 20)
+      crossings.push({ d: p.limit - 22, road: pieces[i + 1]?.road || p.road })
+  }
+  return crossings
+}
+
 export function cityPath(id) {
   const city = cities.find(c => c.id === id)
   if (!city) throw new RangeError('Unknown city course: ' + id)
@@ -227,5 +245,5 @@ export function cityPath(id) {
     }
     return { distance, offset, yaw }
   }
-  return { city, length, width: 16, pieces, at, nearest }
+  return { city, length, width: 16, pieces, at, nearest, crossings: crossingStations(pieces, length) }
 }

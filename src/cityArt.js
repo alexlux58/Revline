@@ -149,16 +149,28 @@ function facade(style, lit, random) {
         const width = sw - 2 * gap,
           height = sh - 2 * off
         const light = lit && random() < 0.42
+        // Recessed reveal, sill and an offset shadow from the sun hood.
+        ctx.fillStyle = '#231d1845'
+        ctx.fillRect(x + gap - 3, y + off - 3, width + 6, height + 7)
         const grad = ctx.createLinearGradient(0, y + off, 0, y + off + height)
-        grad.addColorStop(0, light ? '#fff0b4' : glass ? '#334762' : '#182b3c')
-        grad.addColorStop(1, light ? '#ebad77' : glass ? '#88aabd' : '#56738a')
+        grad.addColorStop(0, light ? '#ffde95' : glass ? '#334762' : '#182535')
+        grad.addColorStop(0.24, light ? '#fff4bc' : glass ? '#60809a' : '#314051')
+        grad.addColorStop(0.68, light ? '#dc9462' : glass ? '#88aabd' : '#637481')
+        grad.addColorStop(1, light ? '#905741' : '#283d46')
         ctx.fillStyle = grad
         ctx.fillRect(x + gap, y + off, width, height)
         ctx.fillStyle = '#182d4470'
         ctx.fillRect(x + gap, y + off, width, 3)
-        if (random() < 0.29) {
-          ctx.fillStyle = random() > 0.5 ? '#121c273b' : '#fffbdc44'
-          ctx.fillRect(x + gap, y + off, width, height * random())
+        if (random() < 0.4) {
+          const blind = height * (0.14 + 0.74 * random())
+          ctx.fillStyle = light ? '#472b296a' : '#eee4cd5a'
+          ctx.fillRect(x + gap, y + off, width, blind)
+          ctx.fillStyle = '#16141366'
+          for (let row = 1; row < blind; row += 2.6) ctx.fillRect(x + gap, y + off + row, width, 0.85)
+        }
+        if (!glass && random() < 0.42) {
+          ctx.fillStyle = light ? '#fff8cd93' : '#c3c1b936'
+          for (let k = 0; k < 4; k++) ctx.fillRect(x + gap + 2 + k * 2.8, y + off, 2, height)
         }
         ctx.fillStyle = glass ? '#c1d6db80' : '#aeac9e'
         if (!glass || j % 2 === 0) ctx.fillRect(x + gap, y + off + height * 0.43, width, 2)
@@ -412,6 +424,20 @@ function shopWindow(index, night) {
   })
 }
 
+// One instanced stucco arch per bay. Keep the opening broad enough to
+// reveal the display and the thickness of the arcade in a grazing view.
+function arcadeArch() {
+  const s = new T.Shape()
+  s.moveTo(-0.5, 0)
+  s.lineTo(-0.5, 1)
+  s.lineTo(0.5, 1)
+  s.lineTo(0.5, 0)
+  s.lineTo(0.46, 0)
+  s.bezierCurveTo(0.45, 1.1, -0.45, 1.1, -0.46, 0)
+  s.closePath()
+  return new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, curveSegments: 12 })
+}
+
 export function streetscape(scene, theme, random) {
   const batches = new Map(),
     walls = new Map()
@@ -433,6 +459,34 @@ export function streetscape(scene, theme, random) {
   sail.computeVertexNormals()
   const shapes = {
     box: [new T.BoxGeometry(), shaded],
+    shade: [
+      new T.PlaneGeometry().rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({
+        map: paint(64, 64, (ctx, w, h) => {
+          const gradient = ctx.createLinearGradient(0, 0, 0, h)
+          gradient.addColorStop(0, '#10131a00')
+          gradient.addColorStop(0.45, '#10131ac4')
+          gradient.addColorStop(0.69, '#10131a4d')
+          gradient.addColorStop(1, '#10131a00')
+          ctx.fillStyle = gradient
+          ctx.fillRect(0, 0, w, h)
+          const edge = ctx.createLinearGradient(0, 0, w, 0)
+          for (const [k, c] of [
+            [0, '#0000'],
+            [0.12, '#000'],
+            [0.88, '#000'],
+            [1, '#0000']
+          ])
+            edge.addColorStop(k, c)
+          ctx.globalCompositeOperation = 'destination-in'
+          ctx.fillStyle = edge
+          ctx.fillRect(0, 0, w, h)
+        }),
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.79
+      })
+    ],
     paint: [new T.BoxGeometry(), bright],
     cone: [new T.ConeGeometry(1, 1, 8), shaded],
     crown: [new T.IcosahedronGeometry(), shaded],
@@ -474,6 +528,18 @@ export function streetscape(scene, theme, random) {
       })
     ]
   }
+  if (theme.arcade) {
+    shapes.arch = [arcadeArch(), shaded]
+    const roof = new T.Shape()
+    roof.moveTo(-0.5, 0)
+    roof.lineTo(0, 1)
+    roof.lineTo(0.5, 0)
+    roof.closePath()
+    shapes.gable = [
+      new T.ExtrudeGeometry(roof, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
+      shaded
+    ]
+  }
   if (dark) {
     const pool = paint(128, 128, ctx => {
       const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
@@ -497,9 +563,18 @@ export function streetscape(scene, theme, random) {
   const transform = new T.Object3D(),
     color = new T.Color()
   for (let i = 0; i < 4; i++) {
+    const shop = shopWindow(i, dark)
     shapes['shop' + i] = [
       new T.PlaneGeometry(),
-      new T.MeshBasicMaterial({ map: shopWindow(i, dark), toneMapped: false })
+      new T.MeshStandardMaterial({
+        map: shop,
+        metalness: 0.19,
+        roughness: 0.22,
+        envMapIntensity: dark ? 0.52 : 1.13,
+        emissiveMap: shop,
+        emissive: dark ? '#fff8eb' : '#e5eeff',
+        emissiveIntensity: dark ? 0.81 : 0.24
+      })
     ]
   }
   function add(kind, p, y, w, h, d, tint = white, angle = 0, roll = 0, pitch = 0) {
@@ -591,13 +666,28 @@ export function streetscape(scene, theme, random) {
       const a = points[i],
         b = points[(i + 1) % 4],
         start = v.length / 3
-      v.push(a.x, base, -a.z, b.x, base, -b.z, b.x, base + h, -b.z, a.x, base + h, -a.z)
-      for (let k = 0; k < 4; k++) col.push(color.r, color.g, color.b)
       const span = Math.max(1, Math.round((i % 2 ? d : w) / bayWidth)) / bays
       const u = ((Math.floor(Math.abs(p.x + p.z)) + i) % bays) / bays
       const t = ((Math.floor(Math.abs(p.z)) + i) % floors) / floors
-      uv.push(u, t, u + span, t, u + span, t + n / floors, u, t + n / floors)
-      idx.push(start, start + 1, start + 2, start + 2, start + 3, start)
+      // The sky is occluded between towers. Bake a cooler base, sunlit
+      // upper storeys and a narrow shadow just below the parapet into
+      // vertex colours. Extra rings keep gradients independent of UVs.
+      const bottom = base < 5
+      const shade = bottom ? (base < 0.5 ? 0.45 : 0.63) : 0.83
+      function ring(rise, value) {
+        const index = v.length / 3,
+          y = base + rise
+        const row = t + ((rise / h) * n) / floors
+        v.push(a.x, y, -a.z, b.x, y, -b.z)
+        uv.push(u, row, u + span, row)
+        for (let k = 0; k < 2; k++)
+          col.push(color.r * value, color.g * (0.955 * value + 0.045), color.b * (0.89 * value + 0.11))
+        if (index > start) idx.push(index - 2, index - 1, index + 1, index + 1, index, index - 2)
+      }
+      ring(0, shade)
+      if (h > 8) ring(Math.min(h * 0.31, 8), 0.89)
+      ring(Math.max(h * 0.77, h - 0.58), 1.04)
+      ring(h, 0.58)
     }
   }
   function flush() {

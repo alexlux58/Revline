@@ -26,10 +26,10 @@ The race clock starts on green. The game adds recovery penalties to the player's
 
 ## Driver aids
 
-- Automatic mode changes shift points with pedal position. Hold brake at rest for about 0.4 seconds for reverse. Throttle stops reversing and returns to first gear.
+- Automatic mode changes shift points with pedal position. On the keyboard, a brake application begun while moving holds the car at rest. Release the key and hold it again for about 0.4 seconds to reverse. A brake pedal held at rest still selects reverse. Throttle stops reversing and returns to first gear.
 - Paddle mode lets the driver request individual shifts. Downshifting through first selects neutral and then reverse. Unsafe shifts are rejected.
 - H-pattern mode reads a held gear. A manual gearbox requires at least 65% clutch travel to engage another gear. Neutral is always available. An automatic gearbox takes care of the clutch itself. Selecting H-pattern for an automatic is a game convenience.
-- A calibrated wheel maps its full travel to about ±31° of front tire steering. Steering keys have a speed-dependent limit and smooth return to center.
+- A calibrated wheel maps its full travel to about ±31° of front tire steering. Steering keys have a speed-dependent limit and faster turn-in, countersteering and return to center. Pressing the brake key cancels keyboard throttle. Braking and turning with keys preserves additional lateral grip for direction changes. See [Keyboard driving](keyboard.md).
 - Traction control and anti-lock braking limit tire forces directly. A simplified stability aid trades front cornering force for braking when rear slip builds. Pulling the handbrake reduces rear lateral grip and disables that aid. Real electronic stability control can brake individual wheels, as [NHTSA explains in its stability control rule](https://www.nhtsa.gov/sites/nhtsa.gov/files/fmvss/ESC_FR_03_2007.pdf#page=37).
 
 ## What the tests establish
@@ -46,6 +46,18 @@ The independent test fixtures below approximate instrumented road tests. They de
 
 The Challenger reference runs about half a second quicker than the published 0–60 result. The GT-R reference runs about a third of a second slower. The tests tolerate these errors and guard against larger regressions. Matching a few acceleration times does not validate a car's handling.
 
+## Exterior setup
+
+The [Body & wheels studio](fitment.md) uses the same vehicle specification for its meters, free drives and paid installations. Added mass shifts the static weight distribution according to its location. Wheel inertia contributes an equivalent translating mass. The height control moves the center of gravity by the selected vertical offset. The game approximates a wider track and matched tires with a grip adjustment.
+
+Dynamic pressure is half the air density times speed squared. Multiply that pressure by the drag area to get air resistance. Front and rear aero parts have separate effective areas. Their forces increase the corresponding axle’s available tire load. The displayed downforce represents the added parts relative to the base body. These values are estimates and cannot predict the behavior of real aero kits.
+
+## Alignment and wheel travel
+
+[Alignment and tire wear](alignment.md) gives a reproducible exercise for a turn and a city crossing. The [contact model](../src/clearance.js) samples tire position at all four corners. The [suspension and tire model](../src/tireDynamics.js) uses a compression estimate of 0.70 × bump height / √(spring rate relative to stock), plus travel from pitch and roll loads. Race road inputs arrive at each wheel independently. The stationary studio isolates steering and bump travel without acceleration loads.
+
+The physics step evaluates clearance at 120 Hz. Tire-to-body overlap adds drag, increases wear and reduces available force at the affected axle. The visual body follows the wheel positions using damped pitch and roll. The studio uses the same steering and compression model to draw its test stands and suspension cutaway. Tire wear persists for each car and compound. Tire life is accelerated for gameplay.
+
 ## Limits
 
-This is a flat, two-axle learning simulator. Body pitch and roll respond visually to acceleration and impacts through damped springs. The render model limits this motion by wheel-arch clearance. It does not feed back into the tire forces. Tire grip, inertia, aerodynamic area, center-of-gravity height, losses and shift delays include estimates. The model omits independent wheel speeds, wheel hop, roll, suspension travel, thermal effects, component-level engine failures, tire wear, boost transients, full clutch dynamics, stalling, torque-converter multiplication and factory road speed governors. Cooling and driveline upgrades act as compatibility checks. Brake bias, final-drive changes and power adjustments affect the simulated forces. The settings cannot establish real-world mechanical fitment, safe engine calibration or braking performance.
+This is a two-axle learning simulator with four separate tire condition and travel estimates. Grip, inertia, aerodynamic area, center-of-gravity height, spring response, wear, losses and shift delays include estimates. The model omits independent wheel speeds, detailed wheel hop, thermal effects, component-level engine failures, boost transients, full clutch dynamics, stalling, torque-converter multiplication and factory road speed governors. Cooling and driveline upgrades act as compatibility checks. Brake bias, final-drive changes and power adjustments affect the simulated forces. The settings cannot establish real-world mechanical fitment, safe engine calibration or braking performance.

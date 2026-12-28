@@ -167,6 +167,11 @@ export function createControls() {
     pendingShift = 0,
     lastShift = 0
   const held = new Map()
+  // Replay pedal and steering edges at the end of each fixed physics tick.
+  // Sampling only the current state would erase an entire tap between frames.
+  const edges = []
+  const pressedAt = new Map()
+  const timed = new Set(['left', 'right', 'brake', 'throttle'])
   const active = name => {
     for (const input of held.values()) if (input === name) return 1
     return 0
@@ -216,6 +221,8 @@ export function createControls() {
 
   function resetInputs() {
     held.clear()
+    pressedAt.clear()
+    edges.length = 0
     pendingShift = lastShift = gear = previousGate = 0
   }
 
@@ -232,14 +239,17 @@ export function createControls() {
     const input = driveKeys[event.code]
     if (!driving || !input || event.metaKey || event.altKey || event.ctrlKey) return
     event.preventDefault()
-    if (!event.repeat) press(event.code, input)
+    if (event.repeat) return
+    if (timed.has(input)) edges.push({ at: event.timeStamp, code: event.code, input })
+    else press(event.code, input)
   }
 
   function keyUp(event) {
-    held.delete(event.code)
+    if (timed.has(driveKeys[event.code])) edges.push({ at: event.timeStamp, code: event.code })
+    else held.delete(event.code)
   }
 
-  function read() {
+  function read(sampleAt = Infinity) {
     if (!driving)
       return {
         mode: prefs.mode,
@@ -258,6 +268,20 @@ export function createControls() {
       selectedIndex = undefined
       disconnected = true
       resetInputs()
+    }
+    while (edges.length && edges[0].at <= sampleAt) {
+      const { code, input } = edges[0]
+      if (input) {
+        press(code, input)
+        if (Number.isFinite(sampleAt)) pressedAt.set(code, sampleAt)
+      } else {
+        // If the frame stalled past the catch-up window, keep even a
+        // compressed tap for two 120 Hz ticks, in original event order.
+        if (sampleAt - pressedAt.get(code) < 12) break
+        held.delete(code)
+        pressedAt.delete(code)
+      }
+      edges.shift()
     }
     const current = pad ? profile(pad) : null
     const value = name => (current ? measure(pad, current.bindings[name], current.dead / 100) : 0)
@@ -279,6 +303,8 @@ export function createControls() {
     return {
       mode: prefs.mode,
       steer,
+      digitalSteer: !!(digital || !current?.bindings.steer),
+      digitalBrake: !!active('brake'),
       throttle: pedal('throttle'),
       brake: pedal('brake'),
       handbrake: pedal('handbrake'),
@@ -444,7 +470,7 @@ export function createControls() {
     const current = pad && profile(pad)
     deviceList = JSON.stringify([apiError, prefs.device, list.map(p => [p.index, layout(p)])])
     const modeHint = {
-      auto: 'The car changes gears for you. Hold the brake at rest to reverse. Use the throttle to drive forward again.',
+      auto: 'S or ↓ brakes even while accelerating. After stopping, release and hold the key again to reverse. W or ↑ returns to drive. For a mapped brake pedal, hold it at rest to reverse.',
       sequential:
         'Tap up or down once per gear. Shift down twice from first to reach reverse. The clutch is assisted.',
       h: 'In a manual car, hold the clutch, select a gear and release gradually. Center the shifter for neutral.'

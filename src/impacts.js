@@ -29,9 +29,14 @@ function body(v, time) {
   const civilian = v.kind === 'civilian'
   const suv = civilian && v.index % 3 === 1
   const model = npc ? ['supra', 'mustang', 'm3'][v.index] : v.spec.id
-  const [length, width] = civilian
+  const [length, baseWidth] = civilian
     ? [4.68, suv ? 1.92 : 1.84]
     : dimensions[model] || dimensions[v.spec.body] || dimensions.coupe
+  // Offset only enlarges the contact box if the tire protrudes beyond the body.
+  const axle = v.spec?.alignment
+  const recess = v.spec?.trackOut ? 17 : 13
+  const protrusion = Math.max(0, -(axle?.front?.offset || 0) - recess, -(axle?.rear?.offset || 0) - recess)
+  const width = baseWidth + (npc ? 0 : (v.spec.trackOut || 0) * 2.4 + protrusion * 0.002)
   // A driver holding the brakes on the starting grid resists a low-speed shove.
   const held = npc && time < v.profile.delay
   const mass = npc

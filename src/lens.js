@@ -22,7 +22,9 @@ export function cameraPass(renderer, fast) {
     shutter: { value: 0 },
     hood: { value: 0 },
     night: { value: 0 },
-    forward: { value: 0 }
+    focus: { value: new T.Vector2() },
+    tangent: { value: 0 },
+    farChase: { value: 0 }
   }
   const shader = new T.ShaderMaterial({
     uniforms,
@@ -32,7 +34,8 @@ export function cameraPass(renderer, fast) {
    void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
    uniform sampler2D frame,depth;
-   uniform float shutter,hood,night,forward;
+   uniform float shutter,hood,night,tangent,farChase;
+   uniform vec2 focus;
    uniform vec2 px,planes;
    varying vec2 st;
    float rangeAt(vec2 uv) {
@@ -46,17 +49,26 @@ export function cameraPass(renderer, fast) {
     vec3 light=texture2D(frame,st).rgb;
     float d=rangeAt(st);
     vec2 center=st-vec2(.5,.419);
-    float subject=(1.-smoothstep(.068,.20,abs(center.x)))*(1.-smoothstep(.51,.61,st.y));
-    float protect=max(1.-smoothstep(.9,1.25,d),subject*hood*(1.-smoothstep(6.,10.,d)));
-    float travel=clamp(shutter/max(2.,d),-.032,.032);
-    vec2 v=(st-vec2(.5,mix(.57,.51,forward)))*travel*(1.-protect);
-    if(abs(shutter)>.09&&d<190.){
-      vec3 mixColor=light*2.;
-      for(int k=1;k<4;k++){
-        vec2 delta=v*float(k)*.16;
+    // Near objects cross the image fastest. Keep the tracked car, dash
+    // and vanishing point clear, including on narrow portrait displays.
+    float aspect=px.y/px.x;
+    float carWidth=mix(.22,.155,farChase);
+    float subject=(1.-smoothstep(carWidth,carWidth+.09,abs(center.x)*aspect))*(1.-smoothstep(.52,.61,st.y));
+    float protect=max(1.-smoothstep(1.,1.52,d),subject*hood*(1.-smoothstep(7.+farChase*5.,11.+farChase*5.,d)));
+    vec2 direction=st-focus;
+    float rim=smoothstep(.10,.54,length(direction));
+    vec2 v=direction*clamp(shutter/max(3.,d),-.15,.15);
+    v.x-=tangent*(.5+direction.x*direction.x*aspect);
+    v*=rim*(1.-protect);
+    if(abs(shutter)>.06&&d<220.&&dot(v,v)>1e-6){
+      // Stagger taps to avoid discrete copies of high contrast street lamps.
+      float phase=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
+      vec3 mixColor=light*1.5;
+      for(int k=1;k<=5;k++){
+        vec2 delta=v*(float(k)+phase)*.096;
         mixColor+=texture2D(frame,st+delta).rgb+texture2D(frame,st-delta).rgb;
       }
-      light=mixColor*.125;
+      light=mixColor/11.5;
     }
     // Pairs of opposed samples suppress occlusion on a single tilted plane.
     vec3 bleed=vec3(0.);
@@ -89,15 +101,18 @@ export function cameraPass(renderer, fast) {
   quad.frustumCulled = false
   screen.add(quad)
   return {
-    render(scene, cam, speed, near, dark) {
+    render(scene, cam, speed, near, dark, turn = 0, far = false) {
       const w = renderer.domElement.width,
         h = renderer.domElement.height
       if (w !== target.width || h !== target.height) target.setSize(w, h)
       uniforms.px.value.set(1 / w, 1 / h)
       uniforms.planes.value.set(cam.near, cam.far)
       uniforms.hood.value = near ? 0 : 1
-      uniforms.forward.value = near ? 1 : 0
-      uniforms.shutter.value = speed / 104
+      uniforms.farChase.value = far ? 1 : 0
+      const shutter = 0.014 + 0.021 * Math.min(1, Math.abs(speed) / 44)
+      uniforms.focus.value.set(0.5 - turn * 0.06, near ? 0.52 : far ? 0.665 : 0.56)
+      uniforms.shutter.value = speed * shutter
+      uniforms.tangent.value = turn * shutter
       uniforms.night.value = dark ? 1 : 0
       renderer.setRenderTarget(target)
       renderer.render(scene, cam)

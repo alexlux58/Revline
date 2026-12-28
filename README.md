@@ -6,7 +6,7 @@ Build a car, inspect its moving parts and race across 13 city circuits, an alpin
 
 ## Quick start
 
-Use Node.js 22.12+ and npm. In a terminal at the repository root, run
+Use Node.js 22.13+ and npm. In a terminal at the repository root, run
 
 ```sh
 npm ci
@@ -18,6 +18,22 @@ Open the generated `Revline.html` in Chrome. Copy that file to another computer 
 This independent educational project has no affiliation with vehicle manufacturers. Vehicle names identify the simulated builds. The [media](docs/media.md), [bodywork](docs/bodywork.md), [surface](docs/surfaces.md) and [engine sound](docs/audio.md) credits explain how each asset was adapted. The portfolio edition uses synthesized combustion in place of recordings with pending license reviews. The original project code has no open-source license. Third-party assets keep their own licenses.
 
 ![McLaren 570S, Lamborghini Aventador SVJ and Porsche 911 Turbo S with custom paint](docs/previews/super-lineup.jpg)
+
+## New in Revline 0.11
+
+![GT-R approaching the first corner in Downtown LA](docs/previews/keyboard-zone.png)
+
+Choose a GT-R and start a solo lap in Downtown LA. Hold **W** to accelerate. Lift when the arrows turn amber, brake with **S** when they turn red, then steer right with **D**. The brake takes priority even if you keep the gas key held. The dashboard shows pedal input, turn direction, distance and suggested speed. Press **L** to toggle the line. Pause and select **Camera · Steady** to reduce motion.
+
+[Try the first turn](docs/keyboard.md) · [Corner exit](docs/previews/keyboard-exit.png) · [Updated chase camera](docs/previews/keyboard-fast.png)
+
+### Garage and driver updates since 0.7
+
+- **Driver profiles (0.10)**. [AlexFlux](https://www.alexflux.com/demos/garage/index.html) saves your guest garage in the current browser. Use **Guest → Download backup** before switching devices. Select **Restore backup** to preview the saved garage before replacing the current one. For accounts on your own computer, build the game and run `npm start` or use the [Mac](Start%20Revline.command) or [Windows](Start%20Revline.cmd) launcher. See [driver profiles and recovery](docs/accounts.md).
+- **Alignment and tire wear (0.9)**. Adjust each axle, simulate a bump and inspect wheel clearance. A test drive lets you try a setup without wearing the tires on your saved car. See the [alignment experiment](docs/alignment.md).
+- **Body and wheels (0.8)**. All 31 cars support rims, ride height, body kits and aero changes. Test your draft, compare it with the installed setup and review the full cost before paying. See [Body & wheels](docs/fitment.md).
+
+![GT-R with a widebody kit and forged wheels](docs/previews/fit-hero.png)
 
 ## New in Revline 0.7
 
@@ -103,7 +119,7 @@ Payouts increase with difficulty and city lap length. A win pays the larger amou
 
 With the game tab focused, press a wheel button, then click the steering wheel icon at the top right. Choose the G29 and open **Raw signals**. Check for a response from every pedal and gear before mapping. For a six-speed H-pattern setup try the stock BMW M3 or GR Supra and select **H-pattern**. Check the clutch, enter first with the clutch depressed and ease it out on green. See the [calibration guide](docs/controls.md) for the full procedure.
 
-- **W / S** or **↑ / ↓** control throttle and brake. **A / D** or **← / →** steer. Hold brake at rest to reverse in automatic mode.
+- **W / S** or **↑ / ↓** control throttle and brake. **A / D** or **← / →** steer. The brake key takes priority. In automatic, release the brake after stopping and hold it again for reverse.
 - **Space** applies the handbrake. **Q / E** shift down and up in paddle mode. **Shift** is the clutch and **1–6** select gears in a six-speed manual. **N** selects neutral and **Z** selects reverse in H-pattern mode.
 - **C** cycles between chase, forward, raised chase and cockpit. Hold **B** to look back. Press **G** in the cockpit to show or hide the driver’s hands. **F** opens photo mode. **R** recovers. **Esc** or **P** pauses. The game pauses on loss of focus or an active controller disconnect.
 
@@ -117,7 +133,7 @@ Select six chassis systems on the 3D frame, the blueprint or the parts list, the
 
 ## Storage and scope
 
-Your garage, unfinished drafts, academy scores, personal bests, preferences and calibration are saved in this Chrome profile on this computer. Keep using the same file path and profile. Moving the file, changing to a localhost URL or clearing browser data may start a fresh garage. Different computers have separate saves. The standalone game plays offline with no payments. Following a credit link deliberately opens the source website.
+On the website, guest progress belongs to your browser profile on that site. The standalone file and local launcher each have separate guest saves. Backups transfer cars, setups, designs, tools, balance, records, preferences and Academy progress. Wheel calibration and personal engine recordings stay in the original browser. The optional launcher saves accounts on your computer in `.revline-data/`. Keep that directory private and outside the web root.
 
 Racing uses [adapted vehicle bodies and original geometry](docs/bodywork.md) with a shared racing cockpit. The garage, dealership and racing views share the same vehicle models. Mechanical assemblies use simplified teaching geometry. City geometry is approximate. Real photographs serve as location references and street displays. The rigged spectators stay behind barriers. Engine samples include other years, aftermarket exhausts and related engines. The simulation estimates forces at each axle, with simplified grip, engine output, driver aids and transmissions. Damage is a per-race estimate. The simulation omits component-level mechanical failure, heat and wear. Treat fitment and performance as learning exercises. No calibration files are written to real vehicles.
 
@@ -131,25 +147,31 @@ Racing uses [adapted vehicle bodies and original geometry](docs/bodywork.md) wit
 
 ## Edit or verify the game
 
-The editable project uses JavaScript modules, Three.js and Vite. Node is only needed for engineering. From this folder in macOS zsh, run the commands below. Run `npm ci` in a fresh source checkout first.
+After the quick start above, run the checks below in the repository root. The browser checks need desktop Chrome with WebGL 2.
 
 ```sh
 npm test
 npm run build
+npm run check:accounts
 npm run check
 npm run check:garage
 npm run check:studio
 npm run check:paint
+npm run check:fit
+npm run check:alignment
 npm run check:tools
 npm run check:drive
 npm run check:trucks
 WRAPPED=1 npm run check:trucks
+npm run check:keyboard
 npm run check:lap
 npm run check:realism
 npm run check:audio
 ```
 
-The build writes the standalone game and a static web version under `dist/`. The rendering library is included in the single JavaScript entry, so Vite may warn about its size. The browser check starts a fresh headless Google Chrome profile and exercises the standalone file. It expects desktop Chrome to be installed. Screenshots go to the OS temporary directory. The optional simulated hardware check is `TEST_CONTROLS_CHROME=1 npm test` on macOS. An actual G29 remains necessary for physical verification.
+The build writes `Revline.html`, a static web version under `dist/` and the local account server in `server/revline.mjs`. Run `npm start` to play with accounts. The Vite development server and static preview support guest mode. The account browser test uses a disposable local database and clean Chrome profiles. The rendering library is included in the single JavaScript entry, so Vite may warn about its size. The browser check starts a fresh headless Google Chrome profile and exercises the standalone file. It expects desktop Chrome to be installed. Screenshots go to the OS temporary directory. The optional simulated hardware check is `TEST_CONTROLS_CHROME=1 npm test` on macOS. An actual G29 remains necessary for physical verification.
+
+Run `npm run check:alignment` for the dedicated clearance, per-axle setup, test drive, wear, service and LA crossing checks. Run `npm run check:fit` to check the offline studio, clearance errors, free test drive, checkout, saved draft and free refits in a fresh Chrome profile. The geometry tests sample 23 steering positions at the lowest permitted ride height for both flare styles on each car. They check added mesh vertices against the tire envelope at rest. Suspension compression and factory body tolerances remain outside that test. Run `node tools/fit-tour.mjs` to reproduce the four examples in a temporary directory.
 
 The city drive test replays a stock GT-R through the standalone game with simulated wheel and pedal input, then verifies placement, earnings and the saved time after reloading. It accelerates frame delivery while retaining every physics step.
 

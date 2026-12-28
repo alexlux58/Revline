@@ -1,4 +1,9 @@
 import {
+  UserRound,
+  Download,
+  Upload,
+  LogOut,
+  HardDrive,
   GraduationCap,
   Footprints,
   PersonStanding,
@@ -76,6 +81,11 @@ import {
   Settings2
 } from 'lucide'
 const icons = {
+  UserRound,
+  Download,
+  Upload,
+  LogOut,
+  HardDrive,
   GraduationCap,
   Footprints,
   PersonStanding,

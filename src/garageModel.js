@@ -52,7 +52,7 @@ function structure(spec, b) {
   const has = k => !b?.base || b.base.includes(k)
   const l = spec.wheelbase * 0.5,
     h = spec.radius,
-    w = spec.body === 'truck' ? 0.98 : 0.81
+    w = (spec.body === 'truck' ? 0.98 : 0.81) + (spec.trackOut || 0)
   const aft = spec.mount === 'mid' || spec.mount === 'rear',
     axle = aft ? l : -l
   const motor = axle + (spec.mount === 'rear' ? 0.291 : aft ? -0.34 : 0.14)

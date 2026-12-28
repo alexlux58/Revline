@@ -1,3 +1,5 @@
+import { stepTires, tireState } from './tireDynamics.js'
+
 // SI units, positive yaw and steering to the right. Integrate at 120 Hz.
 const G = 9.80665,
   IDLE = 800,
@@ -34,6 +36,7 @@ export function createVehicle(spec) {
   const [base, height] = geometry[spec.body] || geometry.coupe
   return {
     spec,
+    ...tireState(spec),
     wheelbase: spec.wheelbase || base,
     heightCG: spec.heightCG || height,
     x: 0,
@@ -47,9 +50,12 @@ export function createVehicle(spec) {
     gear: 1,
     rpm: IDLE,
     steer: 0,
+    throttle: 0,
+    brake: 0,
     driveCut: 0,
     shiftLock: 0,
     reverseHold: 0,
+    reverseBlocked: false,
     frontLoad: spec.bias,
     gripUsed: 0,
     traction: false,
@@ -100,7 +106,8 @@ function gearbox(v, input, dt, gas, brake, clutch) {
     if (v.gear === -1) {
       if (gas > 0.05 && v.speed > -0.4) shift(v, 1)
     } else {
-      v.reverseHold = brake > 0.3 && gas < 0.05 && Math.abs(v.speed) < 0.4 ? v.reverseHold + dt : 0
+      v.reverseHold =
+        !v.reverseBlocked && brake > 0.3 && gas < 0.05 && Math.abs(v.speed) < 0.4 ? v.reverseHold + dt : 0
       if (v.reverseHold >= 0.4) {
         shift(v, -1)
         v.reverseHold = 0
@@ -139,12 +146,12 @@ function engine(v, dt, gas, clutch) {
 
 // Two contact patches, one per axle. Allocate limited friction to steering
 // and propulsion together. Braking gets more authority than acceleration.
-function tire(v, slip, fx, capacity, stiffness, braking, lock, longitudinal = 1) {
+function tire(v, slip, fx, capacity, stiffness, brakeReserve, lock, longitudinal = 1) {
   const lateral = Math.tanh(stiffness * slip) * (1 - 0.95 * lock)
-  const keep = braking ? 0.76 : 0.995
+  const keep = brakeReserve || 0.995
   const maxX = longitudinal * capacity * Math.sqrt(1 - (keep * lateral) ** 2)
   if (Math.abs(fx) > maxX) {
-    if (braking) v.abs = true
+    if (brakeReserve) v.abs = true
     else v.traction = true
   }
   const x = clamp(fx, -maxX, maxX)
@@ -154,25 +161,52 @@ function tire(v, slip, fx, capacity, stiffness, braking, lock, longitudinal = 1)
   return [x, y]
 }
 
-export function stepVehicle(v, input, dt, surface = 1, adhesion = 1) {
+// Digital steering needs a quick initial response for a tap and a tighter
+// arc for a sustained turn. Taper both at speed. Fast unwinding also means
+// a change of direction needn't wait for the previous input to decay.
+function steering(v, input, dt, speed) {
+  const command = clamp(input.steer || 0, -1, 1)
+  if (input.wheel) return ease(v.steer, command * 0.535, 48, dt)
+  const keys = input.digitalSteer
+  const limit = 0.035 + 0.5 / (1 + (speed / (keys ? 10.6 : 8.8)) ** 2)
+  const angle = command * limit
+  if (!keys) return ease(v.steer, angle, angle ? 6.5 : 14, dt)
+  const turnIn = 13 - 4 * clamp((speed - 23) / 22)
+  return ease(v.steer, angle, angle * v.steer < 0 ? 23 : angle ? turnIn : 21, dt)
+}
+
+export function stepVehicle(v, input, dt, surface = 1, adhesion = 1, bumpMM = 0) {
   const s = v.spec,
     u = v.speed,
     w = v.lateral
   const speed = Math.abs(u),
     roughness = clamp(1 - surface)
-  const mu = s.grip * Math.max(0.05, surface) * adhesion
+  const mu = s.grip * Math.max(0.05, surface) * adhesion * (1 - roughness * (s.roughLoss || 0))
   let gas = clamp(input.throttle || 0),
     brake = clamp(input.brake || 0)
   const clutch = input.mode === 'h' && s.manual ? clamp(input.clutch || 0) : 0
   const lock = clamp(Number(input.handbrake || 0))
+  // Digital service braking cuts power, even with W still down. A press
+  // begun in motion must be released before it can request reverse.
+  v.reverseBlocked = !!(
+    input.digitalBrake &&
+    brake &&
+    (v.reverseBlocked || gas > 0.05 || (v.gear >= 0 && speed > 0.05))
+  )
+  if (v.reverseBlocked) gas = 0
   gearbox(v, input, dt, gas, brake, clutch)
-  if (v.gear < 0 && input.mode !== 'h' && input.mode !== 'sequential') [gas, brake] = [brake, gas]
-  const force = engine(v, dt, gas, clutch)
+  if (!v.reverseBlocked && v.gear < 0 && input.mode !== 'h' && input.mode !== 'sequential')
+    [gas, brake] = [brake, gas]
+  v.throttle = gas
+  v.brake = brake
+  // A forward scoop trades drag for a small dynamic-pressure recovery at speed.
+  const ram =
+    s.fitment?.hood === 'scoop' && gas > 0.5 && u > 0
+      ? Math.min(0.021, (0.5 * 1.225 * u * u * 0.46) / 101325)
+      : 0
+  const force = engine(v, dt, gas, clutch) * (1 + ram)
 
-  // A wheel uses full road-wheel travel. A key is speed sensitive and filtered.
-  const keyLimit = 0.035 + 0.5 / (1 + (speed / 8.8) ** 2)
-  const angle = clamp(input.steer || 0, -1, 1) * (input.wheel ? 0.535 : keyLimit)
-  v.steer = ease(v.steer, angle, input.wheel ? 48 : !angle ? 14 : 6.5, dt)
+  v.steer = steering(v, input, dt, speed)
   const cs = Math.cos(v.steer),
     sn = Math.sin(v.steer)
   const a = v.wheelbase * (1 - s.bias),
@@ -184,7 +218,10 @@ export function stepVehicle(v, input, dt, surface = 1, adhesion = 1) {
   v.slipRear = Math.atan2(b * v.yawRate - w, Math.max(2.4, speed))
   const weight = s.mass * G
   const front = clamp(s.bias - (v.heightCG * v.ax) / (G * v.wheelbase), 0.15, 0.85)
-  v.frontLoad = front
+  const dynamic = 0.5 * 1.225 * speed * speed
+  const normalFront = weight * front + dynamic * (s.aeroFront || 0)
+  const normalRear = weight * (1 - front) + dynamic * (s.aeroRear || 0)
+  v.frontLoad = normalFront / (normalFront + normalRear)
   const split = s.drive === 'AWD' ? front : s.drive === 'FWD' ? 1 : 0
   const bias = s.brakeBias || s.tune?.bias || clamp(s.bias + 0.155, 0.55, 0.72)
   const sign = Math.sign(u || force)
@@ -192,9 +229,17 @@ export function stepVehicle(v, input, dt, surface = 1, adhesion = 1) {
     sign * Math.min(brake * weight * 1.11 * (s.brake || 1), (s.mass * speed) / dt + Math.abs(force))
   const driveFront = force * split - bias * brakes
   const driveRear = force * (1 - split) - (1 - bias) * brakes - sign * lock * weight
+  const scrub = stepTires(v, dt, bumpMM, roughness, lock)
+  const [frontTire, rearTire] = v.tireAxles
+  const frontCapacity = mu * normalFront * frontTire.grip
+  const rearCapacity = mu * normalRear * rearTire.grip
   v.traction = v.abs = false
   v.gripUsed = 0
-  let [xf, yf] = tire(v, v.slipFront, driveFront, mu * weight * front, 12.3, brake > 0.01, 0)
+  // Keys can't feather a brake pedal. Trade a little braking for cornering
+  // only under lateral load, still within the same tire friction ellipse.
+  const brakeReserve =
+    brake > 0.01 ? (input.digitalBrake && input.digitalSteer && !input.wheel ? 0.81 : 0.76) : 0
+  let [xf, yf] = tire(v, v.slipFront, driveFront, frontCapacity, 12.3 * frontTire.response, brakeReserve, 0)
   // Empirical longitudinal axis of the rear-drive traction ellipse.
   const driveGrip =
     s.drive === 'RWD' && driveRear > 0 && !lock && !brake ? 1 + 0.11 * clamp((s.grip - 0.9) / 0.16) : 1
@@ -202,9 +247,9 @@ export function stepVehicle(v, input, dt, surface = 1, adhesion = 1) {
     v,
     v.slipRear,
     driveRear,
-    mu * weight * (1 - front),
-    15.1,
-    brake > 0.01,
+    rearCapacity,
+    15.1 * rearTire.response,
+    brakeReserve,
     lock,
     driveGrip
   )
@@ -218,15 +263,15 @@ export function stepVehicle(v, input, dt, surface = 1, adhesion = 1) {
       : 0
   v.stability = intervention > 0.01
   if (intervention) {
-    const capacity = mu * weight * front
+    const capacity = frontCapacity
     xf = Math.max(-capacity, xf - Math.abs(yf) * intervention * 0.4)
     const limit = Math.sqrt(capacity ** 2 - xf ** 2)
     yf = clamp(yf * (1 - intervention), -limit, limit)
   }
   const fy = yf * cs + xf * sn
   const drag = 0.5 * 1.225 * s.cdA * u * Math.hypot(u, w)
-  const rolling = sign * weight * Math.min(0.013 + roughness * 0.23, mu * 0.21)
-  let ax = (xf * cs - yf * sn + xr - drag - rolling) / (s.mass * 1.035)
+  const rolling = sign * weight * Math.min(0.013 + roughness * 0.23 + scrub, mu * 0.21)
+  let ax = (xf * cs - yf * sn + xr - drag - rolling) / (s.mass * 1.035 + (s.rotating || 0))
   // Static friction at rest. Applying brakes alone cannot propel the vehicle.
   if (u * (u + ax * dt) <= 0 && ax * force <= 0) ax = -u / dt
   const ay = (fy + yr) / s.mass

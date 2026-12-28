@@ -1,7 +1,8 @@
 import { fillGrandstands } from './grandstand.js'
 import { cityPath } from './cities.js'
 import { decorateCity } from './cityscape.js'
-import { randomSequence, paint, groundMap, graphics, ORANGE, BLACK, WHITE } from './surfaces.js'
+import { dressRoad } from './roadDetails.js'
+import { randomSequence, paint, surface, groundMap, graphics, ORANGE, BLACK, WHITE } from './surfaces.js'
 import * as T from 'three'
 
 // Physics +z is forward, world -z is forward. All path distances are in metres.
@@ -86,7 +87,10 @@ function circuitPath() {
 export function createTrack(type) {
   if (type !== 'drag' && type !== 'circuit') {
     const track = cityPath(type)
-    track.decorate = scene => decorateCity(scene, track, track.city)
+    track.decorate = scene => {
+      decorateCity(scene, track, track.city)
+      dressRoad(scene, track)
+    }
     return track
   }
   const drag = type === 'drag'
@@ -99,7 +103,10 @@ export function createTrack(type) {
         nearest: (x, z) => ({ distance: z, offset: x, yaw: 0 })
       }
     : circuitPath()
-  track.decorate = scene => decorate(scene, track, drag)
+  track.decorate = scene => {
+    decorate(scene, track, drag)
+    dressRoad(scene, track)
+  }
   return track
 }
 
@@ -217,9 +224,15 @@ function batches(scene) {
   const batches = new Map()
   const shaded = new T.MeshLambertMaterial({ flatShading: true })
   const unlit = new T.MeshBasicMaterial()
+  const concrete = surface('concrete')
+  const casting = concrete
+    ? new T.MeshLambertMaterial({ map: concrete, color: new T.Color(3.35, 3.63, 4.05) })
+    : shaded
+  const cube = new T.BoxGeometry()
   const objects = {
-    box: [new T.BoxGeometry(), shaded],
-    paint: [new T.BoxGeometry(), unlit]
+    box: [cube, shaded],
+    paint: [cube, unlit],
+    wall: [cube, casting]
   }
   const transform = new T.Object3D(),
     color = new T.Color()
@@ -257,6 +270,7 @@ function decorate(scene, track, drag) {
     wall = half + 4
   const start = drag ? -110 : 0,
     end = drag ? length + 210 : length
+  const fenced = d => drag || d < 112 || d > length - 85 || (d > 615 && d < 791)
   const random = randomSequence(2237)
   const { put, flush } = batches(scene)
 
@@ -269,8 +283,8 @@ function decorate(scene, track, drag) {
   sun.position.set(-65, 90, -42)
   scene.add(sun)
 
-  const grass = groundMap(true, false, random)
-  grass.repeat.set(44, 44)
+  const grass = surface('hills') || groundMap(true, false, random)
+  grass.repeat.set(92, 92)
   const ground = new T.Mesh(new T.PlaneGeometry(1800, 1800), new T.MeshLambertMaterial({ map: grass }))
   ground.rotation.x = -PI / 2
   ground.position.set(130, -0.055, -135)
@@ -300,13 +314,29 @@ function decorate(scene, track, drag) {
   }
   strip(-half, half, 0, '#ffffff', groundMap(false, drag, random))
   if (drag) strip(-0.08, 0.08, 0.009, WHITE)
+  // The worn surface of the safety apron runs past the car near the
+  // edge of the frame. Keep it continuous through corners and run-off.
+  const apronMap = surface('wear', 1, 2.7)
+  const kerbMap = drag ? null : surface('asphalt', 1, 6)
   for (const side of [-1, 1]) {
     const edge = side * (half - 0.26)
     strip(edge - 0.095, edge + 0.095, 0.01, WHITE)
     const apron = side * (half + 2.05)
-    strip(apron - 2.25, apron + 2.25, -0.026, drag ? '#77787a' : '#638977')
+    strip(
+      apron - 2.25,
+      apron + 2.25,
+      -0.026,
+      drag ? (apronMap ? '#e8e4d9' : '#77787a') : apronMap ? '#9ef5d8' : '#638977',
+      apronMap
+    )
     if (!drag) {
-      strip(side * (half + 1.9) - 0.8, side * (half + 1.9) + 0.8, -0.017, '#348377')
+      strip(
+        side * (half + 1.9) - 0.8,
+        side * (half + 1.9) + 0.8,
+        -0.017,
+        kerbMap ? '#64e4cd' : '#348377',
+        kerbMap
+      )
       const count = Math.ceil(length / 2.25 / 2) * 2
       for (let i = 0; i < count; i++) {
         const ds = length / count
@@ -330,11 +360,16 @@ function decorate(scene, track, drag) {
       const tint = part < 5 ? BLACK : part === 5 || part === 15 ? ORANGE : WHITE
       const r = pieces.find(piece => d < piece.limit)?.r
       const span = ds * (1 - (r ? (side * wall) / r : 0)) + 0.09
-      put('box', p, 0.54, 0.44, 1.16, span, tint)
+      put('wall', p, 0.54, 0.44, 1.16, span, tint)
       put('box', p, 0.12, 0.64, 0.34, span, '#373e42')
+      if (i % 2 === 0 && part !== 2) {
+        const marker = at(d, side * (wall - 0.23))
+        put('box', marker, 0.88, 0.048, 0.24, 0.46, '#242523')
+        put('paint', at(d, side * (wall - 0.26)), 0.88, 0.022, 0.139, 0.34, side < 0 ? '#ffb748' : '#fff9dc')
+      }
       if (part === 2)
         put('@REVLINE', at(d, side * (wall - 0.25)), 0.72, 5.8, 0.72, 1, WHITE, (-side * PI) / 2)
-      if (drag || d < 112 || d > length - 85 || (d > 615 && d < 791)) {
+      if (fenced(d)) {
         put('box', p, 2.08, 0.072, 2.14, 0.09, '#495058')
         for (const y of [1.65, 2.43, 3.08]) put('box', p, y, 0.039, 0.028, span, '#798186')
       }
@@ -350,9 +385,11 @@ function decorate(scene, track, drag) {
 
   function sign(d, side, label, offset = wall + 1) {
     const p = at(d, side * offset)
-    put('box', p, 1.3, 0.095, 2.65, 0.095, '#68717b')
-    put('box', p, 2.62, 2.9, 1.73, 0.14, BLACK)
-    put('@' + label, at(d - 0.09, side * offset), 2.62, 2.85, 1.65, 1, WHITE)
+    // Keep the distance and turn boards legible above the safety wires.
+    const h = fenced(d) ? 4.26 : 2.62
+    put('box', p, h / 2, 0.095, h, 0.095, '#68717b')
+    put('box', p, h, 2.9, 1.73, 0.14, BLACK)
+    put('@' + label, at(d - 0.09, side * offset), h, 2.85, 1.65, 1, WHITE)
   }
   if (!drag) {
     for (const piece of pieces) {
@@ -365,6 +402,16 @@ function decorate(scene, track, drag) {
     }
   } else {
     for (const d of [100, 200, 300]) for (const side of [-1, 1]) sign(d, side, d + ' m')
+    // Split timing emitters recessed into each wall of the drag strip.
+    for (const d of [18.288, length / 4, length / 2, length * 0.75, length]) {
+      for (const side of [-1, 1]) {
+        const p = at(d, side * (wall - 0.23))
+        put('wall', p, 0.478, 0.056, 0.36, 0.81, '#191e21')
+        put('paint', at(d, side * (wall - 0.268)), 0.415, 0.022, 0.116, 0.53, '#ff733d')
+        put('paint', at(d, side * (wall - 0.268)), 0.582, 0.022, 0.063, 0.62, '#e9e6de')
+        put('paint', at(d, side * (half + 1.74)), -0.016, 3.46, 0.008, 0.112, '#dddcd5')
+      }
+    }
   }
 
   function checker(d) {
@@ -471,7 +518,7 @@ function decorate(scene, track, drag) {
     for (let i = 0; i < rows; i++) {
       const center = d + i * 8
       const front = side * (wall + 6)
-      put('box', at(center, front + side * 5), 4.55, 10, 9.15, 8, '#d6d6cb')
+      put('wall', at(center, front + side * 5), 4.55, 10, 9.15, 8, '#d6d6cb')
       put('box', at(center, front), 2.03, 0.2, 4.1, 6.64, '#2a333b')
       for (const y of [4.7, 8.7]) put('box', at(center, front), y, 2.5, 0.35, 8, BLACK)
       put('box', at(center, front), 4.38, 1.7, 0.34, 8, ORANGE)
