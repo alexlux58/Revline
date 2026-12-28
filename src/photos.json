@@ -1,0 +1,93 @@
+{
+  "la": {
+    "name": "Walt_Disney_Concert_Hall_Across_Grand.jpg",
+    "author": "Arturoramos",
+    "license": "CC BY 3.0",
+    "link": "https://creativecommons.org/licenses/by/3.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Walt_Disney_Concert_Hall_Across_Grand.jpg"
+  },
+  "santamonica": {
+    "name": "Santa_Monica_Pier_Rides_-_panoramio.jpg",
+    "author": "Clotee Pridgen Alloc…",
+    "license": "CC BY-SA 3.0",
+    "link": "https://creativecommons.org/licenses/by-sa/3.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Santa_Monica_Pier_Rides_-_panoramio.jpg"
+  },
+  "santabarbara": {
+    "name": "Beach_and_Stearns_Wharf.jpg",
+    "author": "Photograph by Mike Peel (www.mikepeel.net).",
+    "license": "CC BY-SA 4.0",
+    "link": "https://creativecommons.org/licenses/by-sa/4.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Beach_and_Stearns_Wharf.jpg"
+  },
+  "sf": {
+    "name": "San_Francisco_Ferry_Building_January_2014_panorama.jpg",
+    "author": "King of Hearts",
+    "license": "CC BY-SA 4.0",
+    "link": "https://creativecommons.org/licenses/by-sa/4.0",
+    "src": "https://commons.wikimedia.org/wiki/File:San_Francisco_Ferry_Building_January_2014_panorama.jpg"
+  },
+  "sandiego": {
+    "name": "Sandiego_harbor_and_skyline.jpg",
+    "author": "Jon Sullivan",
+    "license": "Public domain",
+    "link": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+    "src": "https://commons.wikimedia.org/wiki/File:Sandiego_harbor_and_skyline.jpg"
+  },
+  "calabasas": {
+    "name": "Calabasas,_CA,_USA_-_panoramio.jpg",
+    "author": "Clotee Pridgen Alloc…",
+    "license": "CC BY-SA 3.0",
+    "link": "https://creativecommons.org/licenses/by-sa/3.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Calabasas%2C_CA%2C_USA_-_panoramio.jpg"
+  },
+  "malibu": {
+    "name": "Point_Dume_Malibu_scattered_clouds.jpg",
+    "author": "Cecilybreeding",
+    "license": "CC0",
+    "link": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "src": "https://commons.wikimedia.org/wiki/File:Point_Dume_Malibu_scattered_clouds.jpg"
+  },
+  "orlando": {
+    "name": "Lake_Eola_and_Orlando_Skyline_seen_in_2024.jpg",
+    "author": "JER3L1337",
+    "license": "CC BY 4.0",
+    "link": "https://creativecommons.org/licenses/by/4.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Lake_Eola_and_Orlando_Skyline_seen_in_2024.jpg"
+  },
+  "miami": {
+    "name": "Ocean_Drive_by_night_1.jpg",
+    "author": "Gzzz",
+    "license": "CC BY-SA 4.0",
+    "link": "https://creativecommons.org/licenses/by-sa/4.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Ocean_Drive_by_night_1.jpg"
+  },
+  "houston": {
+    "name": "Discovery_green.JPG",
+    "author": "Hequals2henry",
+    "license": "CC BY-SA 3.0",
+    "link": "https://creativecommons.org/licenses/by-sa/3.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Discovery_green.JPG"
+  },
+  "austin": {
+    "name": "Evening_Austin_Skyline.jpg",
+    "author": "Stuart Seeger",
+    "license": "CC BY 2.0",
+    "link": "https://creativecommons.org/licenses/by/2.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Evening_Austin_Skyline.jpg"
+  },
+  "nyc": {
+    "name": "Times_Square_20190726.jpg",
+    "author": "Nkon21",
+    "license": "CC BY-SA 4.0",
+    "link": "https://creativecommons.org/licenses/by-sa/4.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Times_Square_20190726.jpg"
+  },
+  "boston": {
+    "name": "Boston_-_Back_Bay's_Commonwealth_Avenue_(48718573608).jpg",
+    "author": "Ajay Suresh from New York, NY, USA",
+    "license": "CC BY 2.0",
+    "link": "https://creativecommons.org/licenses/by/2.0",
+    "src": "https://commons.wikimedia.org/wiki/File:Boston_-_Back_Bay's_Commonwealth_Avenue_(48718573608).jpg"
+  }
+}

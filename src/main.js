@@ -1,0 +1,669 @@
+import '@fontsource/barlow-condensed/latin-800-italic.css'
+import '@fontsource/barlow-condensed/latin-700.css'
+import '@fontsource/barlow-condensed/latin-600.css'
+import './style.css'
+import './controls.css'
+import bodyCredits from '../docs/bodywork.md?raw'
+import { mountGarage, visitor } from './garage.js'
+import { mountViewer, inspect3D } from './inspection.js'
+import { mountAcademy } from './academy.js'
+import { releaseStage } from './studio.js'
+import { cars, specFor, parts } from './catalog.js'
+import { createControls } from './controls.js'
+import { icon, art, carName, gearName, btn, ibtn, money, esc, torque, mass, clock } from './ui.js'
+import {
+  carById,
+  initial,
+  gear,
+  commit,
+  purchase,
+  chassisPrice,
+  reward,
+  emptyShell,
+  standard,
+  foundation,
+  invoice
+} from './economy.js'
+import { workshop, changeDraft, review, metrics } from './workshop.js'
+import { compare } from './benchmark.js'
+import { runRace } from './race.js'
+import { setup, racePlan, locations } from './events.js'
+import { events, scrollCourse } from './race-menu.js'
+import { preloadMedia, mediaURL } from './media.js'
+import { recording, soundPanel, stopPreview } from './recordings.js'
+import photos from './photos.json' with { type: 'json' }
+import mediaCredits from '../docs/media.md?raw'
+import surfaceCredits from '../docs/surfaces.md?raw'
+import audioCredits from '../docs/audio.md?raw'
+
+const app = document.querySelector('#app'),
+  dialog = document.querySelector('#dialog')
+const controls = createControls()
+const saveKey = 'revline-v1'
+let unmount, clearModal, previewPart
+let state = initial()
+try {
+  const existing = JSON.parse(localStorage.getItem(saveKey))
+  if (existing?.fleet?.[existing.selected] && existing.fleet.every(u => carById(u.id))) state = existing
+} catch {}
+let page = 'garage',
+  filter = 'All',
+  search = '',
+  draft,
+  tab,
+  selection = setup(state.raceSettings),
+  running,
+  toastID
+const unit = () => state.fleet[state.selected]
+const car = () => carById(unit().id)
+const spec = () => specFor(car(), unit().build)
+const lights = { studio: 'Studio', gold: 'Amber', blue: 'Glacier', violet: 'Ultraviolet' }
+function toast(msg) {
+  const el = document.querySelector('#toast')
+  el.innerText = msg
+  el.classList.add('show')
+  clearTimeout(toastID)
+  toastID = setTimeout(() => el.classList.remove('show'), 3000)
+}
+function save() {
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(state))
+  } catch {
+    toast('Browser storage unavailable. Changes last for this session.')
+  }
+}
+function stopModal() {
+  clearModal?.()
+  clearModal = null
+}
+function close() {
+  stopModal()
+  stopPreview()
+  const controllerWasOpen = !!dialog.querySelector('#controller')
+  controls.unmount()
+  if (controllerWasOpen && page === 'race') render()
+  dialog.close()
+  dialog.innerHTML = ''
+}
+function modal(title, html, wide = false) {
+  stopModal()
+  stopPreview()
+  controls.unmount()
+  dialog.className = wide ? 'wide' : ''
+  dialog.innerHTML = `<div class="modal-head"><h2>${title}</h2>${ibtn('close', 'X', 'Close')}</div><div class="modal-content">${html}</div>`
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = 0
+  dialog.querySelector('.modal-content').scrollTop = 0
+}
+dialog.oncancel = e => {
+  e.preventDefault()
+  close()
+}
+dialog.onclick = e => {
+  if (e.target === dialog) {
+    const r = dialog.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close()
+  }
+}
+function header() {
+  return `<header>
+  ${btn('go:garage', '<img src="' + (globalThis.revlineAssets?.logo || './revline.svg') + '" alt="">REVLINE', 'logo')}
+  <nav>${[
+    ['garage', 'Warehouse', 'Garage'],
+    ['workshop', 'Wrench', 'Workshop'],
+    ['dealer', 'Store', 'Dealership'],
+    ['academy', 'GraduationCap', 'Academy'],
+    ['race', 'Race', 'Race']
+  ]
+    .map(([p, i, t]) => btn('go:' + p, icon(i, 19) + t, 'navbtn' + (page === p ? ' active' : '')))
+    .join('')}</nav>
+  <div class="utility"><button class="balance" data-do="stats" title="Career stats">${icon('Credits', 22)}${money(state.balance)}</button>
+   <i></i>${ibtn('controls', 'Wheel', 'Driving controls') + ibtn('settings', 'Settings', 'Settings')}</div>
+ </header>`
+}
+function modelCard(u, index) {
+  const c = carById(u.id),
+    active = index === state.selected
+  return `<button data-do="select:${index}" class="tile ${active ? 'selected' : ''}" aria-pressed="${active}">
+   <div class="mini">${art(u.build.base ? 'shell' : c.id)}</div>
+   ${active ? '<span class="checked">' + icon('Check', 15) + '</span>' : ''}
+   <div class="tilelabel"><strong>${carName(c)}</strong><small>${c.year} &nbsp;·&nbsp; ${u.build.base ? 'Project shell' : c.trim}</small></div>
+ </button>`
+}
+function garage() {
+  const c = car(),
+    s = spec(),
+    shell = unit().build.base,
+    name = carName(c)
+  const country = ['Nissan', 'Toyota'].includes(c.make)
+    ? 'jp'
+    : ['Mercedes-AMG', 'BMW'].includes(c.make)
+      ? 'de'
+      : 'us'
+  const label = `<span class="tag">${c.year}</span>${c.trim.replace(' · ', ' <b>/</b> ')}`
+  const rows = [
+    ['Engine', 'Power', s.hp + ' hp'],
+    ['Gauge', 'Torque', torque(s, state.metric)],
+    ['Weight', 'Weight', mass(s, state.metric)],
+    ['Drive', 'Drivetrain', s.drive]
+  ]
+  return `<main class="home ${visitor.walking ? 'walking' : ''}">
+  <section class="hero ${state.light}"><div class="bay-stage"><span class="loadbay">Preparing the garage…</span></div><div class="walkHUD" hidden></div>
+   <div class="cartext">
+    <div class="eyebrow"><i class="flag ${country}"></i>${label}</div>
+    <h1 class="${name.length > 15 ? 'long' : name.length > 11 ? 'medium' : ''}">${name}</h1>
+    <div class="subline">${shell ? 'Project shell · Assembly required' : s.engine.name + ' &nbsp;·&nbsp; ' + gearName(s)}</div>
+    ${
+      shell
+        ? '<p class="shellnote">Start with the bare chassis. Fit an engine, transmission and six supporting systems before racing.</p>'
+        : `<div class="readout">${rows.map(([i, t, val]) => `<div>${icon(i, 19)}${t}<strong>${val}</strong></div>`).join('')}</div>`
+    }
+    <div class="hero-actions">${shell ? btn('go:workshop', icon('Wrench') + 'Build from scratch', 'btn primary') : btn('go:race', icon('Race', 21) + 'Race now', 'btn primary') + btn('go:workshop', icon('Wrench', 19) + 'Build & tune') + ibtn('soundpanel', 'AudioLines', 'Listen to this engine')}</div>
+   </div>
+   <div class="bay-menu">${btn('customize', icon('SlidersHorizontal', 16) + 'Customize garage', 'customize')}<button data-bay="walk" class="btn primary">${icon('Footprints', 18)}Walk garage</button></div>
+   <div class="bay-fab"><button data-bay="photo" title="Photo studio" aria-label="Photo studio">${icon('Camera', 18)}</button><button data-bay="reset" title="Reset camera" aria-label="Reset garage camera">${icon('RotateCcw', 18)}</button></div>
+   <div class="bay-options studio-tools"><button data-bay="leave">${icon('ArrowLeft', 16)}Garage</button><button data-bay="front">Front</button><button data-bay="profile">Side</button><button data-bay="rear">Rear</button><button data-bay="spin" aria-label="Turntable" aria-pressed="false">${icon('Orbit', 16)}</button><button data-bay="export">${icon('Camera', 16)}Save PNG</button></div>
+   <div class="bay-options normal-tools"><span class="spin-hint">${icon('Orbit', 17)}Drag to rotate · Scroll to zoom</span><button data-bay="spin" aria-label="Turntable" aria-pressed="false" title="Orbit the car automatically">${icon('Orbit', 16)}Turntable</button><button data-bay="lift">Lift</button>${shell ? '' : '<button data-bay="cut">Body off</button>'}${btn('model:car', icon('Box', 17) + '3D inspection', 'inspect-action')}</div>
+  </section>
+  <section class="collection">
+   <div class="line"><h2>${esc(state.name)} <span class="count">${String(state.fleet.length).padStart(2, '0')}</span></h2>
+    <div class="row">${ibtn('prev', 'ChevronLeft', 'Previous car') + ibtn('next', 'ChevronRight', 'Next car')}</div></div>
+   <div class="tiles">${state.fleet.map(modelCard).join('') + btn('go:dealer', icon('Plus', 26) + 'Add car', 'tile add')}</div>
+  </section></main>`
+}
+function showFleet() {
+  const el = app.querySelector('.tiles'),
+    tile = el?.querySelector('.selected')
+  if (el && tile && el.scrollWidth > el.clientWidth)
+    el.scrollLeft = tile.offsetLeft - (el.clientWidth - tile.clientWidth) / 2
+}
+function dealer() {
+  const makes = ['All', ...new Set(cars.map(c => c.make).sort())]
+  return `<main class="page"><div class="page-head"><div><div class="kicker">Showroom &nbsp; / &nbsp; ${cars.length} models</div><h1>Dealership</h1></div>
+  <label class="search">${icon('Search', 17)}<input placeholder="Search cars and engines" aria-label="Search cars and engines" type="search" value="${esc(search)}" id="search"></label></div>
+  <div class="tabs">${makes.map(m => btn('make:' + m, m, 'tab ' + (filter === m ? 'on' : ''))).join('')}</div>
+  <div class="line hint"><span>Choose a complete car or assemble a rolling project from a bare shell.</span>${btn('pricing', icon('Info', 16) + 'Price guide', 'txt')}</div>
+  <div id="inventory" class="inventory">${inventory()}</div></main>`
+}
+function inventory() {
+  return (
+    cars
+      .filter(
+        c =>
+          (filter === 'All' || filter === c.make) &&
+          [carName(c), c.year, c.trim, c.drive, ...c.engines.filter(e => !e.blocked).map(e => e.name)]
+            .join(' ')
+            .toLowerCase()
+            .includes(search.trim().toLowerCase())
+      )
+      .map(c =>
+        btn(
+          'inspect:' + c.id,
+          `<div class="mini">${art(c.id)}</div><div class="listing">
+   <small>${c.year} &nbsp; / &nbsp; ${c.trim}</small><h3>${carName(c)}</h3>
+   <div class="line"><span>${c.engines[0].hp} hp &nbsp;·&nbsp; ${c.drive}</span><strong>${money(c.price)} ${icon('ChevronRight', 16)}</strong></div></div>`,
+          'lot'
+        )
+      )
+      .join('') || '<p>No matches. Try another make or model.</p>'
+  )
+}
+function inspect(c) {
+  const s = specFor(c)
+  const shell = chassisPrice(c),
+    owned = state.fleet.filter(u => u.id === c.id).length
+  const projectTotal =
+    shell +
+    invoice(state, emptyShell(c), {
+      ...standard(c),
+      base: foundation.map(p => p.id)
+    }).total
+  modal(
+    carName(c),
+    `<div class="dealer-viz"></div><div class="line"><h3>${c.year} · ${c.trim}</h3><small>${owned} owned</small></div>
+  <p>${s.engine.name} · ${s.hp} hp · ${s.drive} · ${gearName(s)}</p>
+  <p>${s.engine.description}</p><div class="stack">
+  ${btn('buy:' + c.id, 'Buy complete &nbsp; ' + money(c.price), 'btn primary', c.price > state.balance)}
+  ${btn('shell:' + c.id, 'Start with shell &nbsp; ' + money(shell), 'btn', shell > state.balance)}</div>
+  <p class="fine">Estimated total for a stock project build is ${money(projectTotal)}, including the shell, engine, gearbox, chassis systems and any missing tools. Pay for the shell now and race your other cars to fund assembly.</p>`
+  )
+  clearModal = mountViewer(dialog.querySelector('.dealer-viz'), 'car', s, { dealer: true })
+}
+function customize() {
+  modal(
+    'Customize garage',
+    `<label class="field">Garage name<input id="garage-name" maxlength="24" value="${esc(state.name)}"></label>
+ <div class="field">Lighting<div class="swatches">${Object.entries(lights)
+   .map(
+     ([k, t]) =>
+       `<label><input name="light" value="${k}" type="radio" ${k === state.light ? 'checked' : ''}><span class="sample ${k}">${art(car().id)}</span>${t}</label>`
+   )
+   .join('')}</div></div>
+ ${btn('rename', 'Save changes', 'btn primary full')}<div class="line toolhead"><h3>Garage tools</h3><small>${state.tools.length} / ${gear.length} owned</small></div>
+ ${toolList()}`
+  )
+}
+function toolList() {
+  return gear
+    .map(
+      g => `<div class="tool line"><div>${icon(g.icon)} <strong>${g.name}</strong><p>${g.info}</p>${btn('model:' + g.id, icon('Box', 15) + 'Inspect in 3D', 'txt')}</div>
+ ${state.tools.includes(g.id) ? '<span class="ok">Owned</span>' : btn('tool:' + g.id, money(g.price), 'btn compact', g.price > state.balance)}</div>`
+    )
+    .join('')
+}
+function stats() {
+  modal(
+    'Career stats',
+    `<div class="statlist">${[
+      ['Garage balance', money(state.balance)],
+      ['Cars owned', state.fleet.length],
+      ['Events completed', state.starts],
+      ['Wins', state.wins],
+      ['Race earnings', money(state.earned)]
+    ]
+      .map(([k, v]) => `<div class="line">${k}<b>${v}</b></div>`)
+      .join(
+        ''
+      )}</div><p>All money is simulated. Your garage and personal records are saved in this browser profile on this site.</p>${btn('pricing', 'Price guide ' + icon('ArrowRight', 16), 'txt')}`
+  )
+}
+function settings() {
+  modal(
+    'Settings',
+    `<div class="stack">
+ ${btn('controls', icon('Wheel') + 'Driving controls &nbsp; · &nbsp; ' + esc(controls.status()))}
+ ${btn('metric', icon('Ruler') + 'Units &nbsp; · &nbsp; ' + (state.metric ? 'Metric' : 'US customary'))}
+ ${btn('sound', icon(state.audio ? 'Volume2' : 'VolumeX') + 'Engine audio &nbsp; · &nbsp; ' + (state.audio ? 'On' : 'Off'))}
+ ${btn('soundpanel', icon('AudioLines') + 'Engine recording')}
+ ${btn('quality', icon('SlidersHorizontal') + 'Graphics &nbsp; · &nbsp; ' + (state.fast ? 'Performance' : 'Quality'))}
+ ${btn('cockpit', icon('Camera') + 'Starting view &nbsp; · &nbsp; ' + (state.cockpit ? 'Cockpit' : 'Chase'))}
+ ${btn('stats', icon('Trophy') + 'Career stats')}
+ ${btn('pricing', icon('Info') + 'Simulation & prices')}</div><p>Progress saves automatically in this Chrome profile. Clearing site data removes your garage and controller settings.</p>${btn('credits', 'Photo, model and audio credits', 'txt')}`
+  )
+}
+const foundationPreview = {
+  rolling: 'suspension',
+  stopping: 'brakes',
+  running: 'tires',
+  axles: 'driveline',
+  plumbing: 'cooling',
+  wiring: 'wiring'
+}
+function previewKey() {
+  return {
+    Engine: 'engine',
+    Transmission: 'gearbox',
+    Chassis: 'car',
+    Parts: previewPart || 'intake',
+    Tuning: 'laptop'
+  }[tab]
+}
+function study(key, example) {
+  if (page === 'academy' && example) {
+    // A standalone teaching engine keeps the fictional case independent of the player's build.
+    const diesel = example === 'diesel'
+    const s = {
+      make: 'Training',
+      model: 'bench',
+      teaching: true,
+      redline: diesel ? 4400 : 6500,
+      peakTorqueRpm: 2000,
+      engine: { name: diesel ? 'Compression ignition' : 'Spark ignition', diesel, layout: 'I4' }
+    }
+    inspect3D('engine', s)
+    return
+  }
+
+  const b = page === 'workshop' ? draft : unit().build
+  inspect3D(key, specFor(car(), b), b)
+}
+function useStation(id, index) {
+  if (id === 'car') {
+    if (index === state.selected) study('car')
+    else {
+      select(index)
+      toast(carName(car()) + ' moved to the lift')
+    }
+  } else if (id === 'tools') modal('Garage tools', toolList())
+  else if (id === 'tuning') go('workshop', 'Tuning')
+  else go(id)
+}
+function render() {
+  unmount?.()
+  unmount = null
+  const rail = app.querySelector('.course-list')
+  const scroll = rail && { top: rail.scrollTop, left: rail.scrollLeft }
+  const focus = app.contains(document.activeElement) ? document.activeElement.dataset.do : null
+  app.innerHTML =
+    header() +
+    {
+      garage,
+      dealer,
+      academy: () => '<main class="page" id="academy"></main>',
+      workshop: () => workshop(state, unit(), draft, tab),
+      race: () => events(state, unit(), spec(), racePlan(selection, spec()), controls.status())
+    }[page]()
+  if (page === 'garage') {
+    showFleet()
+    unmount = mountGarage(app.querySelector('.home'), state, useStation)
+  }
+  if (page === 'workshop') {
+    unmount = mountViewer(app.querySelector('#part-preview'), previewKey(), specFor(car(), draft), {
+      build: draft
+    })
+  }
+  if (page === 'academy') unmount = mountAcademy(app.querySelector('#academy'), state, save, study)
+  if (page === 'race') {
+    preloadMedia(selection.id)
+    recording(spec())
+    scrollCourse(app, scroll)
+    if (rail && focus)
+      app.querySelector('[data-do="' + CSS.escape(focus) + '"]')?.focus({ preventScroll: true })
+  }
+  const activeTab = app.querySelector('.tabs .on')
+  if (activeTab) {
+    const strip = activeTab.parentElement
+    strip.scrollLeft =
+      activeTab.getBoundingClientRect().left -
+      strip.getBoundingClientRect().left -
+      (strip.clientWidth - activeTab.offsetWidth) / 2
+  }
+}
+function go(p, area) {
+  close()
+  document.querySelector('#toast').classList.remove('show')
+  if (p === 'workshop') {
+    draft = structuredClone(unit().draft || unit().build)
+    tab = area || (draft.base ? 'Chassis' : 'Engine')
+    previewPart = null
+  }
+  if (p === 'dealer') {
+    filter = 'All'
+    search = ''
+  }
+  page = p
+  render()
+  window.scrollTo(0, 0)
+}
+function select(i) {
+  state.selected = (i + state.fleet.length) % state.fleet.length
+  save()
+  go('garage')
+}
+async function start() {
+  if (running || unit().build.base || spec().issues.length) return
+  const carUnit = unit(),
+    plan = racePlan(selection, spec())
+  close()
+  for (const id of ['garage', 'inspection', 'bench', 'dealer']) releaseStage(id)
+  running = true
+  try {
+    const startButton = app.querySelector('[data-do=start]')
+    if (startButton) startButton.innerText = 'Preparing track…'
+    await Promise.all([preloadMedia(plan.id), recording(spec())])
+    running = runRace(
+      app,
+      controls,
+      spec(),
+      plan,
+      state,
+      (time, won) => {
+        const result = reward(state, carUnit, plan.key, time, won, plan)
+        save()
+        return result
+      },
+      dest => {
+        running = null
+        if (dest === 'retry') start()
+        else go(dest)
+      }
+    )
+  } catch (e) {
+    console.error(e)
+    running = null
+    controls.setDriving(false)
+    go('race')
+    modal(
+      'Race unavailable',
+      '<p>Chrome could not start the 3D renderer. Check that hardware acceleration and WebGL 2 are enabled, then reload.</p>'
+    )
+  }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-do]')
+  if (!el || running) return
+  const [cmd, id] = el.dataset.do.split(':')
+  switch (cmd) {
+    case 'close':
+      close()
+      break
+    case 'go':
+      go(id)
+      break
+    case 'select':
+      select(+id)
+      break
+    case 'next':
+    case 'prev':
+      select(state.selected + (cmd === 'next' ? 1 : -1))
+      break
+    case 'model':
+      study(id)
+      break
+    case 'peek': {
+      const b = structuredClone(draft)
+      let key
+      if (tab === 'Engine') {
+        b.engine = id
+        key = 'engine'
+      }
+      if (tab === 'Transmission') {
+        b.gearbox = id
+        key = 'gearbox'
+      }
+      if (tab === 'Parts') {
+        key = parts.find(p => p.id === id).slot
+        b.parts = b.parts.filter(t => parts.find(p => p.id === t).slot !== key).concat(id)
+      }
+      if (tab === 'Chassis') key = foundationPreview[id]
+      inspect3D(key, specFor(car(), b), b)
+      break
+    }
+    case 'inspect':
+      inspect(carById(id))
+      break
+    case 'make':
+      filter = id
+      render()
+      break
+    case 'buy':
+    case 'shell':
+      if (purchase(state, carById(id), cmd === 'shell')) {
+        save()
+        go(cmd === 'shell' ? 'workshop' : 'garage')
+        toast(cmd === 'shell' ? 'Project shell added' : 'Car added to your garage')
+      }
+      break
+    case 'stats':
+      stats()
+      break
+    case 'settings':
+      settings()
+      break
+    case 'quality':
+      state.fast = !state.fast
+      save()
+      settings()
+      break
+    case 'cockpit':
+      state.cockpit = !state.cockpit
+      save()
+      settings()
+      break
+    case 'soundpanel':
+      soundPanel(spec(), modal, dialog)
+      break
+    case 'credits':
+      modal(
+        'Credits',
+        '<pre class="credits">' +
+          esc(bodyCredits + '\n' + mediaCredits + '\n' + audioCredits + '\n' + surfaceCredits) +
+          '</pre>',
+        true
+      )
+      break
+    case 'photo': {
+      const p = photos[selection.id]
+      if (!p) break
+      modal(
+        locations.find(c => c.id === selection.id).name + ' · Location photo',
+        `<figure class="real-location"><img src="${mediaURL('location-' + selection.id + '.jpg')}" alt="${esc(p.name.replaceAll('_', ' '))}"><figcaption>${esc(p.author)} · <a href="${esc(p.src)}" target="_blank" rel="noreferrer">Wikimedia Commons</a> · <a href="${esc(p.link)}" rel="noreferrer" target="_blank">${esc(p.license)}</a></figcaption></figure><p>This photograph shows the real location. The circuit adapts its streets and landmarks into a drivable loop.</p>`,
+        true
+      )
+      break
+    }
+    case 'controls':
+      modal('Driving controls', '<div id="controller"></div>', true)
+      controls.mount(dialog.querySelector('#controller'))
+      break
+    case 'metric':
+    case 'sound': {
+      const key = cmd === 'metric' ? 'metric' : 'audio'
+      state[key] = !state[key]
+      save()
+      render()
+      settings()
+      break
+    }
+    case 'customize':
+      customize()
+      break
+    case 'rename':
+      state.name = dialog.querySelector('#garage-name').value.trim() || 'My garage'
+      state.light = dialog.querySelector('input[name=light]:checked').value
+      save()
+      close()
+      render()
+      break
+    case 'tools':
+      modal('Garage tools', toolList())
+      break
+    case 'tool': {
+      const item = gear.find(g => g.id === id)
+      if (!state.tools.includes(id) && state.balance >= item.price) {
+        state.balance -= item.price
+        state.tools.push(id)
+        save()
+        el.outerHTML = '<span class="ok">Owned</span>'
+        for (const button of dialog.querySelectorAll('.tool [data-do^="tool:"]')) {
+          button.disabled = gear.find(g => 'tool:' + g.id === button.dataset.do).price > state.balance
+        }
+        const label = dialog.querySelector('.toolhead small')
+        if (label) label.innerText = state.tools.length + ' / ' + gear.length + ' owned'
+        render()
+        toast(item.name + ' purchased')
+      }
+      break
+    }
+    case 'pricing':
+      modal(
+        'Simulation & prices',
+        `<p>Every dollar here is virtual. Vehicle prices use historical US list prices, market references or estimates. The R34 uses a collector market reference. Most prices omit tax and some exclude destination. The 2023 Dodge launch prices include delivery and applicable gas-guzzler tax.</p><p>Parts and tools use representative or estimated USD prices. Shells cost 27% of the complete car, rounded to $50. Labor is yours. Races pay fictional prizes.</p><p>The garage and races use original 3D bodies. Mechanical cutaways illustrate how the parts work. Fitment rules, tuning limits and predicted output are educational approximations. Check manufacturer documentation before any real build.</p>`
+      )
+      break
+    case 'tab':
+      tab = id
+      render()
+      break
+    case 'pick':
+    case 'base':
+    case 'part':
+    case 'tune':
+    case 'allbase':
+      if (cmd === 'part') previewPart = parts.find(p => p.id === id).slot
+      changeDraft(car(), draft, cmd, id, tab)
+      unit().draft = draft
+      save()
+      render()
+      if (['pick', 'base', 'part', 'allbase'].includes(cmd))
+        app.querySelector('#part-preview')?.scrollIntoView({ block: 'nearest' })
+      break
+    case 'undo':
+      draft = structuredClone(unit().build)
+      delete unit().draft
+      save()
+      render()
+      break
+    case 'compare':
+      modal('Test setup', compare(state, unit(), draft))
+      break
+    case 'review':
+      modal('Review build', review(state, unit(), draft))
+      break
+    case 'commit':
+      if (commit(state, unit(), draft)) {
+        save()
+        go('garage')
+        toast('Build installed · Ready to race')
+      }
+      break
+    case 'event':
+    case 'stepcourse':
+    case 'level':
+    case 'mode':
+    case 'surface':
+    case 'trialtraffic':
+    case 'field': {
+      if (cmd === 'stepcourse') {
+        const i = locations.findIndex(place => place.id === selection.id)
+        selection.id = locations[(i + locations.length + (id === 'next' ? 1 : -1)) % locations.length].id
+      }
+      if (cmd === 'event') selection.id = id
+      if (cmd === 'mode') selection.mode = id
+      if (cmd === 'level') selection.level = +id
+      if (cmd === 'field') selection.opponents += id === 'more' ? 1 : -1
+      if (cmd === 'surface') selection.wet = !selection.wet
+      if (cmd === 'trialtraffic') selection.trialTraffic = !selection.trialTraffic
+      state.raceSettings = selection = setup(selection)
+      save()
+      render()
+      break
+    }
+    case 'start':
+      start()
+      break
+  }
+})
+document.addEventListener('input', e => {
+  if (e.target.id === 'search') {
+    search = e.target.value
+    app.querySelector('#inventory').innerHTML = inventory()
+  }
+  if (e.target.dataset.tuning) {
+    const k = e.target.dataset.tuning
+    draft.tune[k] = +e.target.value / (k === 'bias' ? 100 : 1)
+    e.target.parentElement.querySelector('output').value =
+      (k === 'bias' ? '' : e.target.value > 0 ? '+' : '') + e.target.value + '%'
+    unit().draft = draft
+    save()
+    app.querySelector('#metrics').innerHTML = metrics(state, unit(), draft)
+  }
+})
+document.addEventListener('keydown', e => {
+  if (e.target.matches('.callout') && ['Enter', ' '].includes(e.key)) {
+    e.preventDefault()
+    e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    return
+  }
+  if (
+    page === 'garage' &&
+    !visitor.walking &&
+    !document.querySelector('.home.photograph') &&
+    !document.querySelector('dialog[open]') &&
+    ['ArrowLeft', 'ArrowRight'].includes(e.key)
+  ) {
+    e.preventDefault()
+    select(state.selected + (e.key === 'ArrowRight' ? 1 : -1))
+  }
+})
+render()

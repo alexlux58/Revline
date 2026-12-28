@@ -1,0 +1,768 @@
+.page.lineup {
+  --space: clamp(12px, 2vh, 25px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  height: calc(100svh - var(--head));
+  min-height: 628px;
+  max-height: 1090px;
+  padding-block: clamp(17px, 2.8vh, 38px) clamp(18px, 3vh, 38px);
+}
+.lineup-head h1 {
+  font-size: clamp(42px, 5.6vh, 72px);
+}
+.lineup-head .btn {
+  background: var(--panel);
+}
+.setup-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 27%) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  gap: clamp(18px, 2.4vw, 36px);
+}
+.course-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  min-width: 0;
+}
+.lineup h2 {
+  font-size: clamp(19px, 2.45vh, 26px);
+  font-weight: 650;
+  letter-spacing: 0.045em;
+}
+.course-panel h2 {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+.course-panel .row {
+  gap: 6px;
+  padding-right: 6px;
+}
+.course-panel .iconbtn,
+.opponents button {
+  width: 32px;
+  height: 30px;
+  border: 1px solid #ffffff25;
+  background: var(--panel);
+  border-radius: 5px;
+}
+.course-panel .iconbtn svg {
+  width: 16px;
+}
+.course-panel .iconbtn:hover,
+.opponents button:enabled:hover {
+  background: #383a3f;
+}
+.course-list {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff2e transparent;
+  padding: 3px 8px 3px 3px;
+  margin: -3px 0 -3px -3px;
+}
+.course-item {
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  gap: clamp(10px, 1vw, 18px);
+  text-align: left;
+}
+.course-item strong,
+.course-item small,
+.change-car strong,
+.change-car small {
+  display: block;
+}
+.course-item strong {
+  font-size: clamp(14px, 1.15vw, 18px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.course-item small,
+.change-car small {
+  margin-top: 3px;
+  font-size: clamp(11px, 0.89vw, 14px);
+}
+.course-item > svg {
+  margin-left: auto;
+  color: var(--hot);
+  margin-right: 5px;
+  stroke-width: 2.8;
+}
+.course-tile {
+  width: clamp(72px, 6.35vw, 111px);
+  aspect-ratio: 1.55;
+  background-position: center;
+  background-size: cover;
+  flex: none;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px #ffffff21;
+}
+.choice {
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: #191b20;
+}
+.choice:hover {
+  background: #24262d;
+  border-color: #ffffff50;
+}
+.choice[aria-pressed='true'] {
+  border-color: var(--hot);
+  background: #ff572616;
+  box-shadow: inset 0 0 0 0.5px var(--hot);
+}
+.stage {
+  display: flex;
+  flex-direction: column;
+  border-radius: 11px;
+  border: 1px solid var(--rule);
+  min-width: 0;
+  background: #15171b;
+}
+.course-hero {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  background-color: #262933;
+  background-size: cover;
+  background-position: center 50%;
+  flex: 1;
+  border-radius: 10px 10px 0 0;
+  overflow: hidden;
+  padding: clamp(20px, 2.15vw, 40px);
+}
+.course-hero:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(2deg, #090910eb 0%, #0d0d1177 30%, transparent 78%),
+    linear-gradient(100deg, #10131866 0%, transparent 68%, #10101433);
+}
+.course-title {
+  text-shadow: 0 3px 12px #06071399;
+}
+.course-title h1 {
+  font-size: clamp(46px, 5.4vw, 88px);
+  line-height: 1.02;
+  margin: 7px 0 14px;
+}
+.region,
+.course-details,
+.rules-title,
+.opponents,
+.trial-target,
+.traffic-info,
+.traffic-toggle,
+.prizes,
+.prizes span,
+.change-car {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.region {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 750;
+}
+.region svg,
+.course-details svg,
+.prizes svg,
+.trial-target svg {
+  color: var(--accent);
+}
+.course-details {
+  font-size: 14px;
+  color: #eaeaf0;
+  font-weight: 600;
+}
+.course-details i {
+  height: 14px;
+  width: 1px;
+  background: #ffffff50;
+  margin: 0 5px;
+}
+.course-hero .outline {
+  width: clamp(115px, 12vw, 200px);
+  max-height: 80%;
+  position: absolute;
+  bottom: 9%;
+  right: 3%;
+  filter: drop-shadow(0 4px 10px #000a);
+}
+.race-setup {
+  padding: clamp(14px, 2.4vh, 32px) clamp(18px, 2.15vw, 40px) clamp(14px, 2vh, 25px);
+}
+.rules-title {
+  justify-content: space-between;
+  min-height: 27px;
+  color: #d3d6dc;
+  font-size: 13px;
+}
+.rules-title h2 {
+  color: white;
+}
+.opponents {
+  gap: 10px;
+}
+.opponents button {
+  width: 28px;
+  height: 27px;
+  background: #26282f;
+}
+.opponents strong {
+  min-width: 72px;
+  text-align: center;
+  font-weight: 600;
+}
+.trial-target strong {
+  font-variant-numeric: tabular-nums;
+  color: white;
+}
+.rule-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 10px 0 clamp(13px, 2.15vh, 30px);
+}
+.rule-options.difficulties {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 0;
+}
+.rule-options .choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #202229;
+  color: #ccd0d8;
+  min-height: clamp(40px, 5.4vh, 58px);
+  font-size: 15px;
+  font-weight: 650;
+}
+.rule-options .choice[aria-pressed='true'] {
+  color: white;
+  background: #ff58281c;
+}
+.rule-options .choice:hover {
+  color: #fff;
+  background: #2c2e36;
+}
+.rule-options .choice[aria-pressed='true'] svg,
+.rule-options .choice[aria-pressed='true'] .bars {
+  color: var(--accent);
+}
+.bars {
+  display: inline-flex;
+  gap: 2px;
+  align-items: flex-end;
+  color: var(--muted);
+}
+.bars i {
+  width: 3px;
+  height: 5px;
+  background: #ffffff25;
+  border-radius: 1px;
+}
+.bars i:nth-child(2) {
+  height: 8px;
+}
+.bars i:nth-child(3) {
+  height: 11px;
+}
+.bars i:nth-child(4) {
+  height: 14px;
+}
+.bars i.lit {
+  background: currentColor;
+}
+.traffic-info {
+  color: #b8bdc6;
+}
+.traffic-info svg {
+  color: #e4e7eb;
+}
+.traffic-toggle {
+  padding-left: 13px;
+  margin-left: 4px;
+  border-left: 1px solid var(--rule);
+  font-size: 13px;
+  color: white;
+}
+.traffic-toggle span {
+  display: flex;
+  align-items: center;
+  border-radius: 20px;
+  background: #424753;
+  width: 33px;
+  height: 19px;
+  padding: 3px;
+}
+.traffic-toggle span:after {
+  content: '';
+  width: 13px;
+  height: 13px;
+  background: white;
+  border-radius: 50%;
+}
+.traffic-toggle[aria-checked='true']:enabled span {
+  background: var(--hot);
+  justify-content: flex-end;
+}
+.prizes {
+  margin-top: clamp(14px, 2.55vh, 30px);
+  padding-top: clamp(12px, 2vh, 22px);
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+  color: var(--muted);
+  gap: 22px;
+}
+.prizes b {
+  color: white;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.prizes span:last-child {
+  margin-left: auto;
+}
+.lineup .entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--rule);
+  padding-top: var(--space);
+}
+.entryphoto {
+  width: clamp(105px, 9vw, 157px);
+  display: block;
+  aspect-ratio: 2.08;
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.change-car {
+  gap: 14px;
+  text-align: left;
+}
+.change-car strong {
+  font-size: clamp(15px, 1.2vw, 21px);
+}
+.change-car > svg {
+  color: var(--muted);
+}
+.change-car:hover > svg {
+  color: var(--hot);
+}
+.lineup .entry .btn {
+  min-width: clamp(205px, 19vw, 295px);
+  min-height: clamp(48px, 6vh, 70px);
+  font-size: 20px;
+}
+.lineup .entry .btn svg:last-child {
+  margin-left: auto;
+}
+@media (max-width: 1050px) {
+  .setup-grid {
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 15px;
+  }
+  .course-item {
+    gap: 9px;
+  }
+  .course-item svg {
+    margin-right: 0;
+  }
+  .course-title h1 {
+    font-size: 43px;
+  }
+  .race-setup {
+    padding-inline: 16px;
+  }
+  .rule-options .choice {
+    font-size: 14px;
+  }
+  .rule-options {
+    gap: 7px;
+  }
+  .prizes,
+  .rules-title,
+  .traffic-toggle {
+    font-size: 12px;
+  }
+  .prizes {
+    gap: 12px;
+  }
+  .course-hero .outline {
+    width: 105px;
+  }
+  .course-item strong {
+    font-size: 14px;
+  }
+}
+@media (max-height: 780px) and (min-width: 861px) {
+  .page.lineup {
+    --space: 12px;
+    padding-block: 16px;
+  }
+  .course-title h1 {
+    font-size: clamp(43px, 4.5vw, 60px);
+    margin: 5px 0 8px;
+  }
+  .course-hero {
+    padding: 18px 24px;
+  }
+  .race-setup {
+    padding-block: 14px;
+  }
+  .prizes {
+    margin-top: 13px;
+    padding-top: 11px;
+  }
+  .rule-options {
+    margin: 8px 0 12px;
+  }
+  .entryphoto {
+    width: 104px;
+  }
+}
+@media (max-width: 860px) {
+  .page.lineup {
+    height: auto;
+    min-height: calc(100svh - var(--head));
+    max-height: none;
+    --space: 16px;
+    padding-block: 18px;
+  }
+  .setup-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .course-list {
+    flex-direction: row;
+    scroll-snap-type: x proximity;
+    padding-right: 0;
+  }
+  .course-item {
+    flex: none;
+    min-width: 164px;
+    scroll-snap-align: start;
+  }
+  .course-tile {
+    width: 60px;
+  }
+  .course-item strong {
+    font-size: 13px;
+  }
+  .course-hero {
+    min-height: 245px;
+  }
+  .course-panel {
+    gap: 9px;
+  }
+  .lineup-head h1 {
+    font-size: 40px;
+  }
+  .lineup .entry {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+    z-index: 2;
+    padding-block: 10px;
+  }
+}
+@media (max-width: 575px) {
+  .page.lineup {
+    --space: 12px;
+    padding-top: 12px;
+    padding-bottom: 0;
+  }
+  .lineup-head .btn {
+    min-height: 32px;
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+  .lineup-head h1 {
+    font-size: 32px;
+  }
+  .course-item svg,
+  .entryphoto,
+  .bars,
+  .traffic-info > svg,
+  .prizes svg {
+    display: none;
+  }
+  .course-item {
+    min-width: 0;
+    padding: 6px;
+  }
+  .course-hero {
+    padding: 15px;
+    min-height: 188px;
+  }
+  .region {
+    letter-spacing: 0.04em;
+    font-size: 10px;
+    gap: 4px;
+  }
+  .course-title h1 {
+    font-size: clamp(28px, 8vw, 41px);
+    margin: 6px 0;
+  }
+  .course-title {
+    max-width: 79%;
+  }
+  .course-hero .outline {
+    width: 20%;
+    bottom: 18px;
+  }
+  .course-details {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .race-setup {
+    padding: 12px;
+  }
+  .rules-title h2 {
+    font-size: 17px;
+  }
+  .rules-title {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .rule-options .choice {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .rule-options {
+    margin-top: 8px;
+    gap: 5px;
+  }
+  .traffic-info,
+  .traffic-toggle {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .traffic-toggle {
+    margin-left: 0;
+    padding-left: 6px;
+  }
+  .prizes {
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .prizes span {
+    display: grid;
+    gap: 4px;
+    flex: 1;
+    font-size: 11px;
+  }
+  .prizes span:last-child {
+    text-align: right;
+    flex: 1.25;
+  }
+  .prizes b {
+    font-size: 12px;
+  }
+  .change-car {
+    gap: 5px;
+  }
+  .change-car strong {
+    font-size: 14px;
+  }
+  .change-car small {
+    font-size: 10px;
+  }
+  .lineup .entry .btn {
+    min-width: 135px;
+    font-size: 17px;
+    padding: 0 13px;
+  }
+  .lineup .entry .btn svg:last-child {
+    display: none;
+  }
+}
+
+.location-photo {
+  position: absolute;
+  right: 18px;
+  top: 16px;
+  padding: 9px 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #0a0d14cc;
+  border: 1px solid #ffffff38;
+  border-radius: 7px;
+  font: 600 13px 'Inter Variable';
+  backdrop-filter: blur(10px);
+}
+.location-photo:hover {
+  background: #0a0d14;
+}
+.real-location {
+  margin: 0;
+}
+.real-location img {
+  display: block;
+  max-height: 58vh;
+  width: 100%;
+  object-fit: contain;
+  background: #08090d;
+  border-radius: 6px;
+}
+.real-location figcaption,
+.loop-settings small {
+  font: 500 13px/1.6 'Inter Variable';
+  color: #c1cad4;
+  margin-top: 10px;
+}
+.real-location a {
+  color: var(--hot);
+}
+.loop-settings h3 {
+  margin-top: 9px;
+  color: #fff;
+}
+.loop-settings .stack {
+  margin-top: 16px;
+}
+.loop-settings input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: 500 15px 'Inter Variable';
+  padding: 12px;
+  background: #0e0f14;
+  color: white;
+  border: 1px solid #ffffff28;
+  border-radius: 6px;
+}
+.loop-settings input::file-selector-button {
+  background: #272a31;
+  color: white;
+  border: none;
+  padding: 7px 12px;
+  border-radius: 4px;
+  margin-right: 12px;
+}
+.loop-settings output {
+  color: #ffc796;
+}
+.loop-settings audio {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+}
+.credits {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 14px/1.55 'Inter Variable';
+  color: #c2c6d4;
+}
+@media (max-width: 590px) {
+  .location-photo {
+    right: 10px;
+    top: 9px;
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+}
+
+.hero-actions .iconbtn[data-do='soundpanel'] {
+  width: clamp(44px, 4vw, 64px);
+  height: auto;
+  background: #16171abf;
+  border: 1px solid #ffffff50;
+  backdrop-filter: blur(10px);
+}
+.hero-actions .iconbtn[data-do='soundpanel']:hover {
+  border-color: #fff9;
+  background: #25272d;
+}
+@media (max-width: 560px) {
+  .hero-actions .iconbtn[data-do='soundpanel'] {
+    display: none;
+  }
+}
+.loop-settings .revtest {
+  background: #0e1014;
+  padding: 14px 16px;
+  border: 1px solid #ffffff20;
+  border-radius: 7px;
+  margin-top: 16px;
+}
+.revtest #revs {
+  padding: 0;
+  margin: 16px 0 2px;
+  accent-color: #fa5b24;
+  cursor: pointer;
+}
+.revtest #previewRPM {
+  font: italic 800 24px 'Barlow Condensed';
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.revtest .btn {
+  min-width: 125px;
+  min-height: 36px;
+  font-size: 16px;
+}
+.revtest .btn[aria-pressed='true'] {
+  background: #d64513;
+  color: white;
+}
+.loop-settings .revtest small {
+  font-size: 12px;
+  margin-top: 0;
+}
+
+.location-photo.wet-choice {
+  right: auto;
+  left: 18px;
+}
+.location-photo.wet-choice[aria-pressed='true'] {
+  background: #123555ee;
+  color: #effaff;
+  border-color: #95cef7;
+}
+@media (max-width: 590px) {
+  .location-photo.wet-choice {
+    left: 10px;
+  }
+}
+
+.loop-settings .stack {
+  gap: 10px;
+}
+.loop-settings .field {
+  margin-bottom: 0;
+}
+.loop-settings .field input {
+  margin-top: 6px;
+  padding: 9px;
+}
+.loop-settings .stack small {
+  margin-top: 0;
+}
+.loop-settings .stack output:empty {
+  display: none;
+}
+.loop-settings .stack .btn {
+  min-height: 40px;
+}

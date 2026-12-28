@@ -1,0 +1,136 @@
+# Revline
+
+Build a car, inspect its moving parts and race across 13 city circuits, an alpine loop or a drag strip. Revline runs on desktop Chrome with WebGL 2. All purchases use play money.
+
+## Quick start
+
+Use Node.js 22.12+ and npm. In a terminal at the repository root, run
+
+```sh
+npm ci
+npm run build
+```
+
+Open the generated `Revline.html` in Chrome. Copy that file to another computer to play offline. To host the game, serve all of `dist/` together, including `notices.txt`, and link to `index.html`. The build uses relative asset paths.
+
+This independent educational project has no affiliation with vehicle manufacturers. Vehicle names identify the simulated builds. The [media](docs/media.md), [bodywork](docs/bodywork.md), [surface](docs/surfaces.md) and [engine sound](docs/audio.md) credits explain how each asset was adapted. The portfolio edition uses synthesized combustion in place of recordings with pending license reviews. The original project code has no open-source license. Third-party assets keep their own licenses.
+
+[View the Challenger](docs/previews/challenger.png) · [Car body credits and model accuracy](docs/bodywork.md)
+
+Use **Turntable** to orbit the active car. Drag to take over or click the reset arrow. The camera icon opens the **Photo studio**. Pick an angle, turn the car, scroll to frame it and choose **Save PNG**. Escape restores your garage view.
+
+[Downtown LA](docs/previews/los-angeles.png) · [Cockpit](docs/previews/cockpit.png)
+
+## Walk the garage
+
+Select **Walk garage**. Use WASD to move, hold Shift to run, drag to look and press E at a car or station. V changes your character. Choose **Walk to** for automatic navigation. Escape returns to car view. Select **Lift**, **Body off** or **3D inspection → Underneath** to see the chassis. Numbers on the exposed chassis open individual systems.
+
+In **Workshop → Engine**, choose a stroke, separate the head or scrub the timeline. Expand the model to experiment with engine speed. The 3D icon beside any part previews it without changing your draft. See the [garage controls and engineering examples](docs/garage.md).
+
+In **Academy**, solve 27 fictional cases across A1 to A9. Begin with **One weak cylinder**. Read two reports, decide what failed and choose how to verify the repair. Three solved cases unlock a mixed challenge. The [academy guide](docs/academy.md) explains XP, badges and ASE requirements. This is independent practice and awards no ASE credit.
+
+[Garage](docs/previews/garage.png) · [Walk view](docs/previews/walk.png) · [Engine cutaway](docs/previews/pistons.png) · [Assembly](docs/previews/assembly.png) · [Technician academy](docs/previews/school.png)
+
+## Driving views and sound
+
+1. From the garage, select the Nissan GT-R and click the waveform beside **Build & tune**. Choose **Play engine** and drag the RPM slider. This engine uses synthesized combustion and intake sounds. At 4,800 revolutions per minute a four-stroke six-cylinder engine has 240 firing events each second. Each cylinder fires once every two revolutions.
+2. In **Settings**, select **Starting view · Cockpit**. Choose **Race → Santa Monica**. Use **Location photo** to see a photograph of the pier and **Dry road** to switch to wet pavement. Start the race and drive along Ocean Avenue. Check the rearview mirror for traffic. Try **New York** to see the wet road reflect the theater lights at night.
+3. Press **F** while driving. Drag to orbit, scroll to zoom and choose **Save PNG** to capture a photo without the dashboard overlay. **Back** or **Esc** opens the pause menu. Choose **Resume** to continue. Try this just after a collision to inspect the affected panels and the estimated change in speed.
+4. If your frame rate drops, go back to the menu and change **Settings → Graphics** from **Quality** to **Performance**. This reduces resolution, animated crowds and tire effects. It skips live mirrors, dynamic shadows, camera effects and local paint and pavement reflections. Driving physics and collision detection use the same time step in both modes. Hold **B** to check behind you in either mode.
+
+[Engine recording credits](docs/audio.md) list the sources and substitutions. To try a recording of your own, open **Settings → Engine recording** with the right car and engine selected. Pick a steady clip of 1–30 seconds, up to 16 MB, that you have permission to use. Enter its recorded RPM and click **Save recording**. It replaces the built-in sample layers for that car and engine while keeping the modeled sounds. A short WAV file works well. It stays in local browser storage. Choose **Remove recording** to go back to the original mix.
+
+## Race in a city
+
+Choose **Race → Downtown LA → Solo time trial → Easy → Start race** to learn the course on an empty road. Follow Grand Avenue and brake for the first right onto 1st Street. Back on **Race day**, choose **AI race → Normal** for the same turns with opponents and traffic. Use **−** and **+** to choose one to three AI rivals. First place wins the larger prize. In a time trial, beat the displayed target to earn it.
+
+| Difficulty | Civilian cars on a city lap | Rival pace |
+|---|---:|---|
+| Easy | 0 | Early braking |
+| Normal | 4 | Moderate |
+| Hard | 10 | Late braking |
+| Expert | 18 | Fastest |
+
+Solo time trials start with traffic off. Turn on **City traffic** to use the same density as an AI race without any opponents. Easy always leaves the road clear of civilians. Your last course, settings and traffic preference are saved locally. Personal bests are separate for each car, course, difficulty, opponent count, traffic count and road condition. Wet city roads lower the modeled tire grip by 24%. Rivals and traffic brake and corner more cautiously. A wet time trial sets a longer target. The drag strip and Alpine circuit stay dry.
+
+On the map, orange marks your car, cyan marks AI racers and gray marks civilians. Only racers have floating AI labels and count toward your position. Civilian drivers follow their lanes and slow for corners and traffic. Contact can cost speed or push a car sideways. Brake before turns and leave room to pass. The pause screen shows the number of each type of car.
+
+The [city guide and sources](docs/cities.md) cover Downtown Los Angeles, Santa Monica, Santa Barbara, San Francisco, San Diego, Calabasas, Malibu, Orlando, Miami, Houston, Austin, New York and Boston. These are one-lap adaptations of real districts with compressed blocks, flat roads and original 3D scenery. The Miami course uses South Beach in Miami Beach. The closed Alpine circuit and quarter mile remain available at the end of the list. Both are free of civilian traffic.
+
+![Race day with a map of Downtown LA](docs/previews/race-day.png)
+
+## First drive
+
+1. The starting garage has a GT-R Premium, BMW M3, GR Supra 3.0 and Challenger SXT, plus $38,500 in play money. Select the GT-R, then **Race now → Quarter mile → AI race → Normal → Start race**. Hold **W** through the countdown. You should see about 11.4 seconds with the stock GT-R in automatic mode. Your clock starts on green. The single computer opponent drives the stock trim with a 0.34 s reaction delay on Normal.
+2. In **Build & tune → Tuning**, try **Custom** at +8% output. The preview requires more cooling. Choose **Parts → Cooling package**, then **Test setup before installing**. Compare the time spent at the grip limit, speed and stopping distance. The test uses a full-throttle launch and an independent braking run.
+3. Check **Review build** for added costs, including the laptop and software. **Install build** spends the displayed amount. **Reset** returns the draft to the installed setup. Tools are shared. Previously purchased parts stay with their car.
+4. Try **Alpine circuit → Solo time trial → Normal**. Brake before the first right, roughly 140 m down the straight. Aim for about 56 mph through it and use short steering inputs with a keyboard. Watch the map and corner cues. Finish the 1.43 km lap under 75 seconds to win.
+
+| Event on Normal | Finish | Win |
+|---|---:|---:|
+| Downtown LA | $9,100 | $14,550 |
+| Quarter mile | $1,450 | $3,300 |
+| Alpine circuit | $7,500 | $12,000 |
+
+Payouts increase with difficulty and city lap length. A win pays the larger amount. Leaving or restarting before the finish pays nothing. A crash can dent your car, change its direction and reduce power and grip until the next race. A wall strike leaves you at the point of contact. Crossing the drag lane divider or choosing **Recover** returns the car to the course with a two-second penalty and keeps the damage. The top-right balance opens career statistics.
+
+## Wheel and keyboard
+
+With the game tab focused, press a wheel button, then click the steering wheel icon at the top right. Choose the G29 and open **Raw signals**. Check for a response from every pedal and gear before mapping. For a six-speed H-pattern setup try the stock BMW M3 or GR Supra and select **H-pattern**. Check the clutch, enter first with the clutch depressed and ease it out on green. See the [calibration guide](docs/controls.md) for the full procedure.
+
+- **W / S** or **↑ / ↓** control throttle and brake. **A / D** or **← / →** steer. Hold brake at rest to reverse in automatic mode.
+- **Space** applies the handbrake. **Q / E** shift down and up in paddle mode. **Shift** is the clutch and **1–6** select gears in a six-speed manual. **N** selects neutral and **Z** selects reverse in H-pattern mode.
+- **C** cycles between chase, forward, raised chase and cockpit. Hold **B** to look back. Press **G** in the cockpit to show or hide the driver’s hands. **F** opens photo mode. **R** recovers. **Esc** or **P** pauses. The game pauses on loss of focus or an active controller disconnect.
+
+Chrome can only map axes and buttons exposed by the operating system. Wheel support remains hardware-dependent, especially on macOS. There is no steering force feedback or PS5 version.
+
+## Build from a shell
+
+Open **Dealership**, select a model and choose **Start with shell**. The projected total includes tools still needed for a stock build. A stock Supra project including tools costs $37,870 from a fresh garage. Start with a less expensive Challenger SXT for more room to experiment.
+
+Select six chassis systems on the 3D frame, the blueprint or the parts list, then choose the engine and transmission. Each choice explains its role. The layout is illustrative. An unsupported conversion will stop installation and explain why. Select **Garage** and switch to a completed car to race while your project is unfinished. To personalize the space choose **Customize garage** to name it, select lighting or buy tools.
+
+## Storage and scope
+
+Your garage, unfinished drafts, academy scores, personal bests, preferences and calibration are saved in this Chrome profile on this computer. Keep using the same file path and profile. Moving the file, changing to a localhost URL or clearing browser data may start a fresh garage. Different computers have separate saves. The standalone game plays offline with no payments. Following a credit link deliberately opens the source website.
+
+Racing uses [adapted vehicle bodies and original geometry](docs/bodywork.md) with a shared racing cockpit. The garage, dealership and racing views share the same vehicle models. Mechanical assemblies use simplified teaching geometry. City geometry is approximate. Real photographs serve as location references and street displays. The rigged spectators stay behind barriers. Engine samples include other years, aftermarket exhausts and related engines. The simulation estimates forces at each axle, with simplified grip, engine output, driver aids and transmissions. Damage is a per-race estimate. The simulation omits component-level mechanical failure, heat and wear. Treat fitment and performance as learning exercises. No calibration files are written to real vehicles.
+
+- [Crashes, damage and recovery](docs/crashes.md)
+- [Photographs, 3D people and panoramic lighting](docs/media.md)
+- [Road and building materials](docs/surfaces.md)
+- [Design brief, optimized prompt and priorities](docs/design.md)
+- [Vehicle list, prices, references and suggested experiments](docs/catalog.md)
+- [Physics equations, measured comparisons and limits](docs/physics.md)
+- [3D car thumbnails](docs/art.md)
+
+## Edit or verify the game
+
+The editable project uses JavaScript modules, Three.js and Vite. Node is only needed for engineering. From this folder in macOS zsh, run the commands below. Run `npm ci` in a fresh source checkout first.
+
+```sh
+npm test
+npm run build
+npm run check
+npm run check:garage
+npm run check:lap
+npm run check:realism
+npm run check:audio
+```
+
+The build writes the standalone game and a static web version under `dist/`. The rendering library is included in the single JavaScript entry, so Vite may warn about its size. The browser check starts a fresh headless Google Chrome profile and exercises the standalone file. It expects desktop Chrome to be installed. Screenshots go to the OS temporary directory. The optional simulated hardware check is `TEST_CONTROLS_CHROME=1 npm test` on macOS. An actual G29 remains necessary for physical verification.
+
+The city drive test replays a stock GT-R through the standalone game with simulated wheel and pedal input, then verifies placement, earnings and the saved time after reloading. It accelerates frame delivery while retaining every physics step.
+
+Run `npm run dev` for editing on [localhost](http://127.0.0.1:5173/), or `npm run preview` after building to test the static version at [the preview address](http://127.0.0.1:4173/). Stop with **Control+C**. Both servers bind to the local computer. To update the course preview images after changing city scenery, run `npm run course-previews` from a second terminal with the dev server running. Rebuild to update the standalone file after editing.
+
+
+## Screenshots
+
+[Cockpit and mirror](docs/previews/cockpit.png) · [Engine preview](docs/previews/engine.png) · [Photo mode](docs/previews/photo.png) · [Wet road in Midtown](docs/previews/wet.png)
+
+[Garage](docs/previews/garage.png) · [Race day](docs/previews/race-day.png) · [New York](docs/previews/city-race.png) · [Solo settings](docs/previews/solo.png) · [City finish](docs/previews/city-result.png) · [Quarter mile](docs/previews/race.png) · [Circuit](docs/previews/circuit.png)
+
+## Regenerate previews
+
+Use `node tools/garage-tour.mjs` for a garage tour or `SHOWCASE=1 node tools/garage-tour.mjs` for a vehicle showcase. Both commands use the offline build and require Chrome and FFmpeg. To record a driving clip or refresh the showroom thumbnails, start `npm run dev` and then run `node tools/gameplay.mjs` or `node tools/car-previews.mjs` in a second terminal. Keep the asset credits with any shared recordings.

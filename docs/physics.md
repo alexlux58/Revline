@@ -1,0 +1,51 @@
+# How Revline simulates a car
+
+Try two quarter-mile runs in the same car with the same transmission. On the second run, fit higher-grip tires and leave power unchanged. A rear-drive car that reaches its traction limit early can launch faster. A car already limited by engine power may gain little. Now shorten the final drive and compare the time again. More wheel torque can also bring the next shift forward, costing time.
+
+## Racing other drivers
+
+The player and the stock quarter-mile opponent run the vehicle model below. On circuits, computer racers and civilian cars follow the same centerline geometry used by the player, offset into individual lanes. They use a simpler model for turning and acceleration. Rival cars represent drivers in the player's performance class. Their external body styles are visual identifiers.
+
+Higher difficulty gives rivals shorter reaction delays, more available acceleration, later braking and faster cornering. Each driver looks ahead at turn radii and uses the distance to a bend to decide when to slow down. A tighter inside lane needs a lower speed. Rivals check for gaps and may change lanes to pass. Their performance limits stay fixed throughout the lap.
+
+Civilian cars move with the flow of the race at up to about 23–33 mph on straights. Their drivers leave following distance, slow for corners and stay in their lanes. They do not compete or count toward a win. Streets form a loop without cross traffic or oncoming vehicles. Animated spectators stay behind the barriers. The [contact model](crashes.md) resolves impacts with cars and the walls at each step. It changes longitudinal velocity, lateral velocity and yaw. A separate visual pass crushes the affected body panels.
+
+On wet city roads, tire force limits, AI braking, launch and cornering limits use 76% of their dry values. AI straight-line speeds scale by the square root of that fraction. The reference time uses those same limits. Wet-road grip is independent of leaving the asphalt. The model applies a uniform reduction across the road. It omits standing-water depth, hydroplaning and tire temperature.
+
+The race clock starts on green. The game adds recovery penalties to the player's time before deciding the final order. Solo targets use the course geometry, performance class, difficulty and traffic setting. The Alpine Normal target remains 75 seconds. Quarter-mile targets use the selected model's stock run plus a difficulty allowance.
+
+## From the engine to the road
+
+[The vehicle model](../src/physics.js) runs at 120 steps per simulated second. Internally it uses metres, seconds, kilograms, radians and newton-metres. Engine speed is in revolutions per minute (rpm). One output horsepower is approximately 745.70 watts.
+
+1. **Engine.** A smooth estimated torque curve passes through rated peak torque and the torque implied by rated peak power. The curve falls beyond that speed. The published peak numbers alone cannot tell us the shape between them.
+2. **Gearing.** Wheel force before tire limits equals engine torque × gear ratio × final drive × driveline efficiency ÷ tire radius. With 400 N·m, 3.0 first gear, 3.5 final drive, 89% efficiency and a 0.34 m radius, the result is about 11,000 N. An all-wheel-drive car uses an estimated 84% efficiency and shares torque according to axle loads. A rear-drive car applies the entire drive demand at the back.
+3. **Weight transfer.** Acceleration moves load rearward by approximately mass × acceleration × center-of-gravity height ÷ wheelbase. Braking reverses that change. The model smooths the load response and places bounds on it. It keeps both axles on the ground.
+4. **Tires.** The front tires turn together. The angle between a tire's heading and the velocity of its contact patch is its slip angle. Lateral force builds with slip and flattens near the estimated friction limit. Steering and acceleration or braking share that limit at each axle. The model uses up to 11% extra longitudinal grip on performance rear-drive tires under power. This is an empirical calibration. The underlying approach follows [Stanford's discussion of single-track vehicle models and combined tire forces](https://ddl.stanford.edu/sites/g/files/sbiybj25996/files/media/file/marty_avec2018_fullpaper_0.pdf).
+5. **Motion.** The forces change forward and lateral velocity. Their moments about the center of gravity rotate the car. The code rotates velocity into the new vehicle frame each step. Air resistance uses [NASA's drag equation](https://www1.grc.nasa.gov/wp-content/uploads/drag-equation.slide_.pdf) with estimated drag area and air density of 1.225 kg/m³. Rough surfaces reduce grip and add rolling resistance.
+
+## Driver aids
+
+- Automatic mode changes shift points with pedal position. Hold brake at rest for about 0.4 seconds for reverse. Throttle stops reversing and returns to first gear.
+- Paddle mode lets the driver request individual shifts. Downshifting through first selects neutral and then reverse. Unsafe shifts are rejected.
+- H-pattern mode reads a held gear. A manual gearbox requires at least 65% clutch travel to engage another gear. Neutral is always available. An automatic gearbox takes care of the clutch itself. Selecting H-pattern for an automatic is a game convenience.
+- A calibrated wheel maps its full travel to about ±31° of front tire steering. Steering keys have a speed-dependent limit and smooth return to center.
+- Traction control and anti-lock braking limit tire forces directly. A simplified stability aid trades front cornering force for braking when rear slip builds. Pulling the handbrake reduces rear lateral grip and disables that aid. Real electronic stability control can brake individual wheels, as [NHTSA explains in its stability control rule](https://www.nhtsa.gov/sites/nhtsa.gov/files/fmvss/ESC_FR_03_2007.pdf#page=37).
+
+## What the tests establish
+
+From the game folder run `node --test tests/physics.test.mjs tests/track.test.mjs`. The tests cover power, gearing, shifts, direction changes, brake balance, surface grip, handling and track geometry. Simulated analog and digital steering drivers each complete the 1,428 m circuit with every stock car. This checks software behavior independently of any physical wheel.
+
+The independent test fixtures below approximate instrumented road tests. They deliberately use fixed inputs so future edits to the playable catalog cannot quietly move the benchmark. The game and the road tests use different equipment, launch methods, ambient conditions and timing. For example, the Mustang report subtracts a one-foot rollout of 0.3 seconds. The simulation starts at rest and records instantaneous speed at 402.336 m. Use these as rough comparisons.
+
+| Reference vehicle | Simulated 0–60 mph | Reported 0–60 mph | Simulated quarter mile | Reported quarter mile |
+| --- | ---: | ---: | ---: | ---: |
+| [2015 Dodge Challenger V6, 305 hp](https://www.caranddriver.com/reviews/a15109479/2015-dodge-challenger-v-6-8-speed-test-review/) | 5.66 s | 6.2 s | 14.29 s | 14.7 s |
+| [2024 Mustang GT manual, 486 hp](https://www.caranddriver.com/reviews/a44892132/2024-ford-mustang-gt-test/) | 4.35 s | 4.2 s | 12.44 s | 12.5 s |
+| [2018 Nissan GT-R Track Edition, 565 hp](https://www.caranddriver.com/reviews/a23405694/2018-nissan-gt-r-by-the-numbers/) | 3.22 s | 2.9 s | 11.40 s | 11.1 s |
+
+The Challenger reference runs about half a second quicker than the published 0–60 result. The GT-R reference runs about a third of a second slower. The tests tolerate these errors and guard against larger regressions. Matching a few acceleration times does not validate a car's handling.
+
+## Limits
+
+This is a flat, two-axle learning simulator. Body pitch and roll respond visually to acceleration and impacts through damped springs. The render model limits this motion by wheel-arch clearance. It does not feed back into the tire forces. Tire grip, inertia, aerodynamic area, center-of-gravity height, losses and shift delays include estimates. The model omits independent wheel speeds, wheel hop, roll, suspension travel, thermal effects, component-level engine failures, tire wear, boost transients, full clutch dynamics, stalling, torque-converter multiplication and factory road speed governors. Cooling and driveline upgrades act as compatibility checks. Brake bias, final-drive changes and power adjustments affect the simulated forces. The settings cannot establish real-world mechanical fitment, safe engine calibration or braking performance.

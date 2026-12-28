@@ -1,0 +1,550 @@
+.viz button,
+.inspect-dialog button,
+.part-row .peek {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 6px;
+  color: #d6dae3;
+  font:
+    650 13px/1.3 'Inter Variable',
+    Arial;
+  background: #ffffff0b;
+  border: 1px solid #ffffff1f;
+  padding: 7px 11px;
+}
+.viz button:hover,
+.inspect-dialog button:hover,
+.part-row .peek:hover {
+  background: #ffffff1f;
+  color: white;
+}
+.viz [aria-pressed='true'],
+.inspect-dialog [aria-pressed='true'] {
+  background: #ff582825;
+  border-color: #ff693cbb;
+  color: #ff9873;
+}
+.viz {
+  background: #14171d;
+  border: 1px solid #ffffff21;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 16px;
+}
+.diagram {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.model-space {
+  position: relative;
+  height: clamp(226px, 32vh, 360px);
+  isolation: isolate;
+  background: radial-gradient(ellipse 54% 91% at 50% 48%, #3a4655, #141a23 70%, #101318);
+  touch-action: none;
+  overflow: hidden;
+  min-height: 160px;
+}
+.model-space:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, #ffffff07 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff07 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(90deg, #111, transparent 44%, #111);
+}
+.model-space canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.model-controls {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  right: 11px;
+  top: 11px;
+  gap: 5px;
+}
+.model-controls button,
+.model-title,
+.orbit-note,
+.model-readout {
+  background: #0d1016c7;
+  backdrop-filter: blur(5px);
+}
+.model-controls button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.model-title,
+.orbit-note,
+.model-readout {
+  position: absolute;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #c3ccdb;
+  pointer-events: none;
+}
+.model-title {
+  top: 11px;
+  left: 11px;
+  max-width: 74%;
+}
+.model-title strong {
+  color: white;
+  display: block;
+  font: 700 18px/1.16 var(--font);
+  letter-spacing: 0.02em;
+}
+.model-title small {
+  font-size: 11px;
+  color: #c6d1df;
+}
+.orbit-note,
+.model-readout {
+  bottom: 11px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.orbit-note {
+  left: 11px;
+}
+.model-readout {
+  right: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #ffc079;
+}
+.model-readout:empty {
+  display: none;
+}
+.motion-tools,
+.car-angles,
+.cycle-steps,
+.gears {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+}
+.motion-tools {
+  border-top: 1px solid #ffffff15;
+  flex-wrap: nowrap;
+}
+.motion-tools input,
+.math-panel input {
+  flex: 1;
+  min-width: 42px;
+  max-width: 100%;
+  width: 100%;
+  accent-color: var(--hot);
+  cursor: pointer;
+}
+.motion-tools select {
+  font-size: 13px;
+  color: #e6e8ed;
+  background: #272c35;
+  padding: 7px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+}
+.cycle-steps,
+.gears {
+  padding-top: 0;
+}
+.gears span {
+  color: #bbc2cb;
+  font-size: 13px;
+}
+.cycle-steps button {
+  flex: 1;
+  min-width: 75px;
+}
+.cycle-steps [aria-pressed='true']:first-child {
+  background: #20769a32;
+  border-color: #34caffb0;
+  color: #74dfff;
+}
+.phase-note {
+  display: flex;
+  font-size: 13px;
+  line-height: 1.52;
+  gap: 10px;
+  padding: 0 15px 14px;
+  color: #c5ccd5;
+  min-height: 53px;
+}
+.phase-note strong {
+  color: #fff;
+}
+.car-angles {
+  justify-content: center;
+}
+.part-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.part-row .option {
+  flex: 1;
+}
+.part-row .peek {
+  flex-direction: column;
+  font-size: 12px;
+  font-weight: 550;
+  min-width: 54px;
+  color: #ced4df;
+}
+.part-row .peek svg {
+  color: #ff7750;
+}
+.tool button.txt {
+  padding: 4px 0;
+  display: flex;
+}
+.inspect-dialog {
+  width: min(1260px, 95vw);
+  max-width: 95vw;
+  height: auto;
+  max-height: 94svh;
+  background: #14171d;
+  overflow: auto;
+}
+.inspect-dialog .modal-head {
+  padding: 14px 22px;
+  background: #14171d;
+}
+.inspect-dialog .modal-head h2 {
+  font-size: 25px;
+}
+.switch-parts {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0 18px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.switch-parts button {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.inspection-content.viz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 28vw, 365px);
+  border: none;
+  border-radius: 0;
+  margin: 0;
+}
+.inspection-content .model-space {
+  flex: 1;
+  height: auto;
+  min-height: clamp(320px, 48vh, 620px);
+}
+.inspection-content .diagram {
+  background: #101318;
+}
+.learn-column {
+  background: #181c23;
+  border-left: 1px solid var(--rule);
+  padding: clamp(16px, 2vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.learn-column .kicker {
+  font-size: 12px;
+}
+.learn-column h3 {
+  font: italic 800 31px/1.1 var(--font);
+  text-transform: uppercase;
+}
+.learn-column p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+  color: #d0d6df;
+}
+.learn-column .fine,
+.math-panel p {
+  font-size: 12px;
+  color: #bac2cd;
+}
+.math-panel {
+  background: #101319;
+  border-radius: 9px;
+  border: 1px solid var(--rule);
+  padding: 15px;
+  display: grid;
+  gap: 12px;
+  margin-top: 5px;
+}
+.math-panel label {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 9px;
+  font-size: 13px;
+}
+.math-panel b {
+  text-align: right;
+  color: #fff;
+}
+.math-panel input {
+  grid-column: 1 / -1;
+}
+.calc-answer {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: #c0cde0;
+}
+.calc-answer strong {
+  font: italic 800 26px var(--font);
+  color: #ff8258;
+}
+.dealer-viz .model-space {
+  height: 248px;
+}
+.dealer-viz.viz {
+  margin: 0 0 15px;
+}
+.dealer-viz .car-angles {
+  padding: 8px;
+  gap: 5px;
+}
+.dealer-viz button {
+  font-size: 12px;
+  padding: 6px 8px;
+}
+@media (max-width: 840px) {
+  .inspection-content.viz {
+    grid-template-columns: 100%;
+  }
+  .learn-column {
+    border-left: 0;
+  }
+  .inspection-content .model-space {
+    min-height: 41svh;
+  }
+  .inspect-dialog .modal-head {
+    position: sticky;
+    z-index: 4;
+    top: 0;
+  }
+  .inspection-content .phase-note {
+    min-height: 68px;
+  }
+}
+@media (max-width: 550px) {
+  .model-title {
+    top: 6px;
+    left: 6px;
+    padding: 4px 6px;
+  }
+  .model-title strong {
+    font-size: 15px;
+  }
+  .model-title small,
+  .orbit-note,
+  .model-readout {
+    font-size: 10px;
+  }
+  .model-controls {
+    gap: 4px;
+    right: 6px;
+    top: 6px;
+  }
+  .model-controls button {
+    width: 29px;
+    height: 29px;
+  }
+  .motion-tools,
+  .cycle-steps,
+  .gears,
+  .car-angles {
+    gap: 4px;
+    padding: 8px;
+  }
+  .cycle-steps button,
+  .gears button,
+  .car-angles button {
+    font-size: 11px;
+    padding: 8px 6px;
+    min-width: 0;
+  }
+  .phase-note {
+    display: block;
+    padding: 4px 8px 11px;
+    font-size: 12px;
+  }
+  .phase-note strong {
+    margin-right: 8px;
+  }
+  .motion-tools button {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .part-row .option {
+    padding: 12px;
+    gap: 8px;
+  }
+  .part-row .optionicon {
+    display: none;
+  }
+  .part-row .peek {
+    padding: 6px;
+    min-width: 42px;
+  }
+  .part-row {
+    gap: 5px;
+  }
+  .part-row .opttext strong {
+    font-size: 14px;
+  }
+  .part-row .optright {
+    font-size: 12px;
+  }
+  .part-row .opttext p {
+    font-size: 12px;
+  }
+  .car-angles button {
+    padding: 7px;
+  }
+}
+
+dialog.inspect-dialog {
+  height: fit-content;
+}
+.inspect-dialog .inspection-content .model-space {
+  min-height: clamp(315px, 54svh, 680px);
+}
+.inspect-dialog .inspection-content {
+  align-items: stretch;
+}
+.inspection-content .pin-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.pin-map button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  box-shadow: 0 3px 9px #000c;
+  border: 1px solid #fff8;
+}
+.pin-map button,
+.pin-list b {
+  font: 700 16px var(--font);
+  background: #fe5a23;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: white;
+  padding: 0;
+}
+.pin-list button {
+  justify-content: flex-start;
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.pin-list b {
+  font-size: 14px;
+  width: 20px;
+  height: 20px;
+}
+.pin-map button:hover,
+.pin-map button:focus-visible {
+  background: #fff;
+  color: #c52a00;
+}
+.viz [hidden] {
+  display: none;
+}
+.model-title,
+.model-controls,
+.orbit-note {
+  z-index: 2;
+}
+.inspect-dialog .modal-head {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+}
+@media (max-width: 840px) {
+  .inspect-dialog .inspection-content .model-space {
+    min-height: 41svh;
+  }
+}
+@media (min-width: 841px) and (max-height: 780px) {
+  .inspect-dialog .inspection-content .model-space {
+    min-height: clamp(240px, 48svh, 420px);
+  }
+  .inspect-dialog .learn-column {
+    padding: 16px;
+    gap: 9px;
+  }
+  .inspect-dialog .math-panel {
+    padding: 12px;
+    gap: 8px;
+  }
+}
+
+.mount-list {
+  padding: 9px 12px;
+}
+.mount-list small {
+  color: #bec6d3;
+  display: block;
+  margin: 2px 0 10px;
+}
+.mount-list .pin-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.pin-map button.empty-mount,
+.pin-list .empty-mount b {
+  border: 1px dashed #ffc19b;
+  background: #352117;
+  color: #ffa87d;
+  font:
+    700 16px 'Inter Variable',
+    Arial;
+}
+.pin-map button.empty-mount:hover {
+  background: #f26229;
+  color: white;
+}
+.schematic {
+  margin: 15px 0 6px;
+  border-bottom: 1px solid #ffffff22;
+}
+.schematic summary {
+  padding: 13px 0;
+  cursor: pointer;
+  font: 700 18px var(--font);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+@media (max-width: 1060px) {
+  .mount-list .pin-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

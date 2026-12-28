@@ -1,0 +1,3 @@
+# Garage imagery
+
+The garage, workshop and showroom render live Three.js models. See [bodywork](bodywork.md) for model sources, visual substitutions and processing details. The [car preview script](../tools/car-previews.mjs) uses the same meshes to make compact WebP thumbnails for lists. The [engine sound](audio.md) combines sample recordings with synthesized combustion and drivetrain sounds. The event cards use Chrome captures of the actual tracks. The [city camera script](../tools/course-previews.mjs) renders 13 WebP images from the same street geometry, landmarks and lighting used for driving.

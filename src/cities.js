@@ -1,0 +1,231 @@
+// Local street sketches in metres, rotated so +z points along the opening straight.
+// Each tuple is [x, z, road leading to the corner, fillet radius]. The grid is at
+// (0,0) between the last and first corners. See docs/cities.md for source maps.
+function city(id, name, state, route, water, corners) {
+  return {
+    id,
+    name,
+    state,
+    route,
+    water,
+    waterline: water ? -20 : null,
+    roads: [...new Set(corners.map(c => c[2]))],
+    corners
+  }
+}
+
+export const cities = [
+  city('la', 'Downtown LA', 'CA', 'Bunker Hill', false, [
+    [0, 470, 'Grand Avenue', 72],
+    [310, 470, '1st Street', 60],
+    [310, 142, 'Hill Street', 52],
+    [452, 142, '3rd Street', 55],
+    [452, -190, 'Broadway', 67],
+    [0, -190, '5th Street', 79]
+  ]),
+  city('santamonica', 'Santa Monica', 'CA', 'Ocean Avenue', true, [
+    [0, 555, 'Ocean Avenue', 95],
+    [542, 555, 'Wilshire Boulevard', 84],
+    [542, 220, '5th Street', 56],
+    [679, 220, 'Arizona Avenue', 50],
+    [679, -28, '6th Street', 75],
+    [405, -28, 'Broadway', 48],
+    [405, -190, '4th Street', 64],
+    [0, -190, 'Colorado Avenue', 83]
+  ]),
+  city('santabarbara', 'Santa Barbara', 'CA', 'Stearns Wharf', true, [
+    [0, 206, 'Cabrillo Boulevard', 190],
+    [51, 456, 'Cabrillo Boulevard', 93],
+    [104, 571, 'Cabrillo Boulevard', 89],
+    [301, 526, 'Castillo Street', 68],
+    [282, 124, 'Yanonali Street', 105],
+    [315, -284, 'Yanonali Street', 71],
+    [0, -284, 'Garden Street', 85]
+  ]),
+  city('sf', 'San Francisco', 'CA', 'Embarcadero', true, [
+    [0, 220, 'The Embarcadero', 125],
+    [77, 422, 'The Embarcadero', 95],
+    [502, 292, 'Howard Street', 72],
+    [419, 18, 'Fremont Street', 110],
+    [558, -292, 'Front Street', 79],
+    [92, -499, 'Washington Street', 94],
+    [0, -238, 'The Embarcadero', 162]
+  ]),
+  city('sandiego', 'San Diego', 'CA', 'Harbor Drive', true, [
+    [0, 478, 'North Harbor Drive', 75],
+    [232, 478, 'Ash Street', 63],
+    [211, 138, 'Pacific Highway', 66],
+    [415, 138, 'Broadway', 81],
+    [395, -224, 'Kettner Boulevard', 68],
+    [0, -224, 'G Street', 91]
+  ]),
+  city('calabasas', 'Calabasas', 'CA', 'Old Town', false, [
+    [0, 171, 'Calabasas Road', 139],
+    [68, 391, 'Calabasas Road', 148],
+    [61, 588, 'Calabasas Road', 70],
+    [271, 546, 'Park Granada', 88],
+    [418, 397, 'Park Sorrento', 132],
+    [477, 119, 'Park Sorrento', 145],
+    [438, -54, 'Park Sorrento', 97],
+    [462, -207, 'Park Sorrento', 66],
+    [199, -263, 'Parkway Calabasas', 131],
+    [0, -210, 'Parkway Calabasas', 74]
+  ]),
+  city('malibu', 'Malibu', 'CA', 'Point Dume', true, [
+    [0, 257, 'Cliffside Drive', 161],
+    [62, 431, 'Birdview Avenue', 122],
+    [204, 551, 'Birdview Avenue', 120],
+    [436, 642, 'Birdview Avenue', 114],
+    [640, 629, 'Birdview Avenue', 78],
+    [697, 483, 'Bluff Link', 106],
+    [586, 295, 'Bluff Link', 121],
+    [623, 87, 'Bluff Link', 89],
+    [409, -78, 'Dume Drive', 112],
+    [337, -240, 'Dume Drive', 132],
+    [106, -337, 'Dume Drive', 85],
+    [0, -190, 'Cliffside Drive', 109]
+  ]),
+  city('orlando', 'Orlando', 'FL', 'Lake Eola', true, [
+    [0, 461, 'Central Boulevard', 68],
+    [376, 461, 'Summerlin Avenue', 68],
+    [376, 166, 'South Street', 62],
+    [222, 166, 'Lake Avenue', 49],
+    [222, -157, 'Church Street', 69],
+    [0, -157, 'Rosalind Avenue', 67]
+  ]),
+  city('miami', 'Miami', 'FL', 'South Beach', true, [
+    [0, 469, 'Ocean Drive', 128],
+    [19, 751, 'Ocean Drive', 65],
+    [153, 751, '5th Street', 52],
+    [153, 526, 'Collins Avenue', 57],
+    [309, 526, '7th Street', 55],
+    [309, -221, 'Washington Avenue', 72],
+    [0, -221, '15th Street', 96]
+  ]),
+  city('houston', 'Houston', 'TX', 'Discovery Green', false, [
+    [0, 235, 'Avenida de las Americas', 85],
+    [249, 235, 'Dallas Street', 58],
+    [249, 371, 'La Branch Street', 47],
+    [537, 371, 'Polk Street', 70],
+    [537, -311, 'Austin Street', 81],
+    [249, -311, 'Walker Street', 58],
+    [249, -180, 'La Branch Street', 52],
+    [0, -180, 'McKinney Street', 63]
+  ]),
+  city('austin', 'Austin', 'TX', 'Lady Bird Lake', true, [
+    [0, 301, 'Cesar Chavez Street', 160],
+    [39, 545, 'Cesar Chavez Street', 82],
+    [280, 545, 'Guadalupe Street', 71],
+    [280, 257, '3rd Street', 60],
+    [574, 257, 'Colorado Street', 75],
+    [574, -198, '5th Street', 85],
+    [0, -198, 'Brazos Street', 89]
+  ]),
+  city('nyc', 'New York', 'NY', 'Midtown', false, [
+    [0, 690, '8th Avenue', 84],
+    [152, 690, 'West 57th Street', 53],
+    [275, 37, 'Broadway', 76],
+    [512, 37, 'West 47th Street', 73],
+    [512, -294, '6th Avenue', 68],
+    [0, -294, 'West 42nd Street', 107]
+  ]),
+  city('boston', 'Boston', 'MA', 'Back Bay', false, [
+    [0, 359, 'Commonwealth Avenue', 64],
+    [228, 359, 'Arlington Street', 71],
+    [228, -351, 'Boylston Street', 73],
+    [-144, -351, 'Exeter Street', 64],
+    [-144, -173, 'Marlborough Street', 54],
+    [0, -173, 'Dartmouth Street', 48]
+  ])
+]
+
+// Trim two adjacent straights at their shared tangent points. Each circular
+// fillet has a signed radius (right positive). Heading is measured from +z.
+function fillets(points) {
+  const count = points.length
+  return points.map(([x, z, road, radius], i) => {
+    const [px, pz] = points[(i + count - 1) % count]
+    const [nx, nz] = points[(i + 1) % count]
+    const yaw = Math.atan2(x - px, z - pz)
+    const delta = Math.atan2(nx - x, nz - z) - yaw
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta))
+    const cut = radius * Math.tan(Math.abs(turn) / 2)
+    return {
+      x: x - cut * Math.sin(yaw),
+      z: z - cut * Math.cos(yaw),
+      road,
+      yaw,
+      r: Math.sign(turn) * radius,
+      arc: radius * Math.abs(turn)
+    }
+  })
+}
+
+export function cityPath(id) {
+  const city = cities.find(c => c.id === id)
+  if (!city) throw new RangeError('Unknown city course: ' + id)
+  const pieces = []
+  let length = 0,
+    end = { x: 0, z: 0 }
+  function add(distance, road, yaw, r = 0) {
+    const { x, z } = end
+    const sn = Math.sin(yaw),
+      cs = Math.cos(yaw)
+    function sample(d, offset = 0) {
+      const angle = yaw + (r ? d / r : 0)
+      const a = Math.sin(angle),
+        b = Math.cos(angle)
+      return {
+        x: x + (r ? r * (cs - b) : d * sn) + offset * b,
+        z: z + (r ? r * (a - sn) : d * cs) - offset * a,
+        yaw: angle
+      }
+    }
+    end = sample(distance)
+    const last = end
+    function project(px, pz) {
+      const forward = (px - x) * sn + (pz - z) * cs
+      if (!r) return Math.max(0, Math.min(distance, forward))
+      const right = (px - x) * cs - (pz - z) * sn
+      const station = r * Math.atan2(forward / r, 1 - right / r)
+      if (station >= 0 && station <= distance) return station
+      return (px - x) ** 2 + (pz - z) ** 2 < (px - last.x) ** 2 + (pz - last.z) ** 2 ? 0 : distance
+    }
+    pieces.push({ start: length, limit: length + distance, road, r, sample, project })
+    length += distance
+  }
+  const corners = fillets(city.corners)
+  for (const [i, c] of corners.entries()) {
+    const distance = (c.x - end.x) * Math.sin(c.yaw) + (c.z - end.z) * Math.cos(c.yaw)
+    if (distance < 1 || c.arc < 1) throw new Error('Overlapping turns on ' + id + ' at ' + c.road)
+    add(distance, c.road, c.yaw)
+    add(c.arc, corners[(i + 1) % corners.length].road, c.yaw, c.r)
+  }
+  if (Math.abs(end.x) > 0.001 || end.z > -1) throw new Error('Open lap in ' + id)
+  add(-end.z, corners[0].road, 0)
+  function at(station, offset = 0) {
+    const d = ((station % length) + length) % length
+    const piece = pieces.find(p => d < p.limit)
+    return piece.sample(d - piece.start, offset)
+  }
+  function nearest(x, z) {
+    let best = Infinity,
+      distance = 0,
+      offset = 0,
+      yaw = 0
+    for (const p of pieces) {
+      const d = p.project(x, z)
+      const point = p.sample(d)
+      const dx = x - point.x,
+        dz = z - point.z
+      const sq = dx * dx + dz * dz
+      if (sq >= best) continue
+      best = sq
+      distance = (p.start + d) % length
+      offset = dx * Math.cos(point.yaw) - dz * Math.sin(point.yaw)
+      yaw = point.yaw
+    }
+    return { distance, offset, yaw }
+  }
+  return { city, length, width: 16, pieces, at, nearest }
+}
