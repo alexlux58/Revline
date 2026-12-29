@@ -4,6 +4,22 @@
 
 Build a car, inspect its moving parts and race across 13 city circuits, an alpine loop or a drag strip. Revline runs on desktop Chrome with WebGL 2. All purchases use play money.
 
+## Learn how it was built
+
+**[Start the illustrated engineering guide](docs/engineering/README.md)** · [Download the interactive lab](https://raw.githubusercontent.com/alexlux58/Revline/main/docs/engineering/lab.html) · [Read the lab source](docs/engineering/lab.html)
+
+What should happen if you press the brake at 90 mph while still holding the accelerator? Open the saved HTML lab in Chrome. Switch **Normal → Fault**, watch both speed curves and follow the file links into the actual physics code. The lab works offline and leaves your garage alone.
+
+| Follow a feature | What you can try |
+| --- | --- |
+| [Garage and workshop](docs/engineering/garage.md) | Fit lighter wheels, inspect a rejected purchase and reproduce tire rub |
+| [Keyboard and race physics](docs/engineering/driving.md) | Follow a keypress through tire forces, steering and a timed finish |
+| [Graphics and sound](docs/engineering/graphics.md) | Trace the 3D body, road, camera and engine sound through one frame |
+| [Money and saves](docs/engineering/saves.md) | Calculate a reward and resolve two competing garage edits |
+| [Build and debug](docs/engineering/build.md) | Change the camera, verify the result and trace the three distribution formats |
+
+This repository holds the editable game. The [AlexFlux demo](https://www.alexflux.com/demos/garage/index.html) serves a static build. The website and standalone file support guest play. The local launcher also supports accounts on your computer.
+
 ## Quick start
 
 Use Node.js 22.13+ and npm. In a terminal at the repository root, run
@@ -135,7 +151,7 @@ Select six chassis systems on the 3D frame, the blueprint or the parts list, the
 
 On the website, guest progress belongs to your browser profile on that site. The standalone file and local launcher each have separate guest saves. Backups transfer cars, setups, designs, tools, balance, records, preferences and Academy progress. Wheel calibration and personal engine recordings stay in the original browser. The optional launcher saves accounts on your computer in `.revline-data/`. Keep that directory private and outside the web root.
 
-Racing uses [adapted vehicle bodies and original geometry](docs/bodywork.md) with a shared racing cockpit. The garage, dealership and racing views share the same vehicle models. Mechanical assemblies use simplified teaching geometry. City geometry is approximate. Real photographs serve as location references and street displays. The rigged spectators stay behind barriers. Engine samples include other years, aftermarket exhausts and related engines. The simulation estimates forces at each axle, with simplified grip, engine output, driver aids and transmissions. Damage is a per-race estimate. The simulation omits component-level mechanical failure, heat and wear. Treat fitment and performance as learning exercises. No calibration files are written to real vehicles.
+Racing uses [adapted vehicle bodies and original geometry](docs/bodywork.md) with a shared racing cockpit. The garage, dealership and racing views share the same vehicle models. Mechanical assemblies use simplified teaching geometry. City geometry is approximate. Real photographs serve as location references and street displays. The rigged spectators stay behind barriers. Engine samples include other years, aftermarket exhausts and related engines. The simulation estimates forces at each axle, with simplified grip, engine output, driver aids and transmissions. Damage is a per-race estimate. The simulation tracks tire wear. It omits component-level mechanical failure, heat and wear on other parts. Treat fitment and performance as learning exercises. No calibration files are written to real vehicles.
 
 - [Crashes, damage and recovery](docs/crashes.md)
 - [Photographs, 3D people and panoramic lighting](docs/media.md)

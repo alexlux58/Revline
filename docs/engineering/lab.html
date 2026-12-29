@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Revline · Engineering lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5f7f9;
+      --sub: #aebcca;
+      --mint: #62e1c6;
+      --hot: #ff723e;
+      --line: #30404c;
+      --base: #101920;
+      --gold: #ffd079;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #090f15;
+      color: var(--ink);
+      font:
+        16px/1.5 -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        Arial,
+        sans-serif;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+    }
+    .bar,
+    main {
+      max-width: 1220px;
+      width: 92%;
+      margin: auto;
+    }
+    .bar,
+    nav,
+    .group,
+    .output,
+    .tagrow,
+    .range,
+    .legend,
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .bar {
+      min-height: 70px;
+    }
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--sub);
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      font-weight: 650;
+    }
+    .brand {
+      font: italic 900 24px/1 Arial;
+      letter-spacing: -1px;
+      color: white;
+    }
+    .mark {
+      width: 26px;
+      height: 20px;
+      background: repeating-linear-gradient(90deg, var(--hot) 0 5px, transparent 5px 9px);
+      transform: skew(-23deg);
+    }
+    a {
+      color: var(--mint);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+    .bar a {
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    nav {
+      margin: 28px 0 32px;
+      justify-content: start;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      font: inherit;
+      color: inherit;
+      background: #182530;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 15px;
+      transition: background 0.14s;
+    }
+    button:hover {
+      background: #263b46;
+    }
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 3px;
+    }
+    button[aria-pressed='true'] {
+      color: #081315;
+      background: var(--mint);
+    }
+    nav button {
+      background: none;
+      color: var(--sub);
+      padding: 10px 17px;
+    }
+    nav button[aria-pressed='true'] {
+      background: var(--hot);
+      color: #17100d;
+    }
+    nav b {
+      font:
+        12px ui-monospace,
+        monospace;
+      margin-right: 8px;
+      opacity: 0.8;
+    }
+    h1 {
+      margin: 6px 0;
+      font-size: clamp(30px, 3.15vw, 47px);
+      letter-spacing: -0.035em;
+      line-height: 1.16;
+    }
+    p {
+      margin: 6px 0 15px;
+      color: var(--sub);
+    }
+    .kicker,
+    small {
+      color: var(--hot);
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      font:
+        700 12px/1.4 ui-monospace,
+        Menlo,
+        monospace;
+    }
+    .tagrow {
+      margin: 14px 0 2px;
+    }
+    .tagrow button {
+      background: none;
+      color: var(--sub);
+      border: 1px solid var(--line);
+      font-weight: 500;
+      padding: 6px 12px;
+    }
+    .tagrow button:hover {
+      color: white;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.9fr) 2.3fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    aside,
+    section {
+      background: var(--base);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 23px;
+      min-width: 0;
+    }
+    aside {
+      display: flex;
+      flex-direction: column;
+      gap: 21px;
+    }
+    .field label,
+    .range label,
+    .cap {
+      display: block;
+      font-size: 14px;
+      color: #d3dce2;
+      font-weight: 600;
+    }
+    .group {
+      margin-top: 8px;
+      gap: 4px;
+      background: #080f15;
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .group button {
+      padding: 9px 5px;
+      background: none;
+      font-size: 14px;
+      flex: 1;
+    }
+    .group button[aria-pressed='true'] {
+      background: #29413f;
+      color: #8bffe5;
+    }
+    .group button:hover {
+      background: #243745;
+    }
+    .group button[aria-pressed='true'][data-fault] {
+      color: #ffae8f;
+      background: #522c21;
+    }
+    output {
+      font:
+        600 16px ui-monospace,
+        Menlo,
+        monospace;
+      color: var(--mint);
+    }
+    input[type='range'] {
+      width: 100%;
+      accent-color: var(--mint);
+      height: 24px;
+      margin: 9px 0 0;
+      cursor: ew-resize;
+    }
+    aside p {
+      margin: 0;
+      font-size: 14px;
+    }
+    .hint {
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      margin-top: auto;
+    }
+    .hint strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+    section {
+      background: linear-gradient(130deg, #13232e, #0f1922);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .output {
+      align-items: start;
+      gap: 14px;
+    }
+    .metric {
+      flex: 1;
+    }
+    .metric small {
+      color: var(--sub);
+      letter-spacing: 1px;
+      font-size: 11px;
+      display: block;
+    }
+    .metric strong {
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(21px, 2.5vw, 35px);
+      line-height: 1.3;
+      letter-spacing: -1px;
+    }
+    .metric span {
+      font-size: 14px;
+      color: var(--sub);
+      margin-left: 4px;
+    }
+    .good {
+      color: var(--mint);
+    }
+    .bad {
+      color: #ff9268;
+    }
+    .warn {
+      color: var(--gold);
+    }
+    .plot {
+      margin: 12px 0 0;
+    }
+    .plot svg {
+      width: 100%;
+      display: block;
+    }
+    .plot text {
+      fill: #b8c8d4;
+      font:
+        14px ui-monospace,
+        Menlo,
+        monospace;
+    }
+    .plot .heavy {
+      font-weight: 700;
+      fill: white;
+      font-size: 17px;
+    }
+    .plot .axis {
+      stroke: #31434e;
+      stroke-dasharray: 3 4;
+    }
+    .legend {
+      font-size: 13px;
+      color: var(--sub);
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+    }
+    .swatch {
+      display: inline-block;
+      width: 19px;
+      border-top: 3px solid currentColor;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+    .dash {
+      border-top-style: dashed;
+    }
+    .flow {
+      display: flex;
+      align-items: stretch;
+      gap: 14px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+    .step {
+      flex: 1;
+      min-width: 130px;
+      background: #101a23;
+      padding: 15px 18px;
+      border-radius: 10px;
+      border-left: 3px solid var(--line);
+      position: relative;
+    }
+    .step:first-child {
+      border-color: var(--hot);
+    }
+    .step:last-child {
+      border-color: var(--mint);
+    }
+    .step small {
+      color: var(--sub);
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+    .step b {
+      font-size: 16px;
+      display: block;
+      margin: 4px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .step a {
+      font:
+        13px ui-monospace,
+        Menlo,
+        monospace;
+    }
+    .foot {
+      align-items: start;
+      gap: 36px;
+      margin: 25px 0 38px;
+    }
+    .foot p {
+      font-size: 14px;
+      margin: 0;
+      max-width: 810px;
+    }
+    .foot a {
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .foot b {
+      color: white;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .actions {
+      display: grid;
+      gap: 10px;
+    }
+    .actions button {
+      padding: 11px;
+    }
+    @media (max-width: 810px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .badge .sub {
+        display: none;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin: 14px 0;
+      }
+      nav button {
+        padding: 9px 3px;
+      }
+      aside,
+      section {
+        padding: 15px;
+      }
+      aside {
+        gap: 14px;
+      }
+      .foot {
+        flex-direction: column;
+        gap: 12px;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .step {
+        padding: 11px;
+      }
+      .step b {
+        font-size: 14px;
+      }
+      .step a {
+        font-size: 12px;
+      }
+      .step small,
+      .metric small {
+        font-size: 10px;
+      }
+      .metric span {
+        font-size: 12px;
+      }
+      .output {
+        gap: 7px;
+      }
+      h1 {
+        font-size: 31px;
+      }
+      .tagrow small {
+        font-size: 11px;
+      }
+      .plot text {
+        font-size: 20px;
+      }
+      .plot .heavy {
+        font-size: 21px;
+      }
+      .legend {
+        font-size: 12px;
+        gap: 5px 12px;
+      }
+      .hint {
+        padding-top: 12px;
+      }
+      .bar {
+        min-height: 58px;
+      }
+      .brand {
+        font-size: 21px;
+      }
+    }
+    @media (max-width: 420px) {
+      .metric strong {
+        font-size: 19px;
+      }
+      .metric span {
+        margin-left: 2px;
+      }
+      .plot text {
+        font-size: 21px;
+      }
+      .step {
+        min-width: 0;
+      }
+      .tagrow {
+        gap: 4px;
+      }
+      .tagrow small {
+        letter-spacing: 0.7px;
+      }
+      .badge {
+        gap: 6px;
+      }
+    }
+  </style>
+  <header>
+    <div class="bar">
+      <div class="badge">
+        <i class="mark"></i><span class="brand">REVLINE</span><span class="sub"> / Engineering lab</span>
+      </div>
+      <a href="https://github.com/alexlux58/Revline/tree/main/docs/engineering" target="_blank" rel="noopener"
+        >Read the guide ↗</a
+      >
+    </div>
+  </header>
+  <main>
+    <nav aria-label="Experiments"></nav>
+    <div class="tagrow"><small id="topic"></small><button id="reset">↺ Reset</button></div>
+    <h1></h1>
+    <p id="question"></p>
+    <div class="grid">
+      <aside id="controls"></aside>
+      <section aria-label="Results">
+        <div class="output" id="metrics" aria-live="polite"></div>
+        <div class="plot" id="plot"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+    </div>
+    <div id="flow" class="flow"></div>
+    <div class="foot">
+      <p id="why"></p>
+      <a id="chapter" target="_blank" rel="noopener"></a>
+    </div>
+    <noscript
+      >Enable JavaScript in Chrome for the interactive readings. The written walkthrough is linked
+      above.</noscript
+    >
+  </main>
+  <script id="readings" type="application/json">{"runs":[[[[90.1,0,6591,3,1,0],[87.9,4,6510,3,0,1],[85.4,7.8,6336,3,0,1],[82.9,11.6,6156,3,0,1],[80.5,15.2,5976,3,0,1],[78.1,18.8,5798,3,0,1],[75.6,22.2,5619,3,0,1],[73.2,25.5,5441,3,0,1],[70.8,28.8,5264,3,0,1],[68.4,31.9,5086,3,0,1],[66,34.9,4909,3,0,1],[63.6,37.8,4733,3,0,1],[61.2,40.5,4556,3,0,1],[58.8,43.2,4380,3,0,1],[56.4,45.8,4204,3,0,1],[54,48.2,4028,3,0,1],[51.6,50.6,3853,3,0,1],[49.2,52.9,3678,3,0,1],[46.8,55,3503,3,0,1],[44.5,57,3328,3,0,1],[42.1,59,3154,3,0,1],[39.7,60.8,2980,3,0,1],[37.4,62.5,2806,3,0,1],[35,64.1,2632,3,0,1],[32.6,65.6,2459,3,0,1],[30.3,67,2285,3,0,1],[27.9,68.3,2112,3,0,1],[25.6,69.5,1939,3,0,1],[23.2,70.6,1767,3,0,1],[20.9,71.6,2261,2,0,1],[18.5,72.5,2052,2,0,1],[16.2,73.2,1803,2,0,1],[13.8,73.9,2405,1,0,1],[11.5,74.5,2290,1,0,1],[9.1,74.9,1856,1,0,1],[6.7,75.3,1410,1,0,1],[4.4,75.5,972,1,0,1],[2.1,75.6,807,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1],[0,75.7,800,1,0,1]],[[90.1,0,6591,3,1,0],[88.7,4,6547,3,1,1],[87.3,7.9,6447,3,1,1],[85.9,11.8,6344,3,1,1],[84.5,15.6,6242,3,1,1],[83.1,19.3,6140,3,1,1],[81.7,23,6039,3,1,1],[80.4,26.6,5938,3,1,1],[79,30.2,5837,3,1,1],[77.6,33.7,5737,3,1,1],[76.3,37.1,5637,3,1,1],[74.9,40.5,5538,3,1,1],[73.6,43.8,5439,3,1,1],[72.2,47.1,5340,3,1,1],[70.9,50.3,5241,3,1,1],[69.5,53.4,5143,3,1,1],[68.2,56.5,5045,3,1,1],[66.9,59.5,4947,3,1,1],[65.6,62.5,4850,3,1,1],[64.2,65.4,4752,3,1,1],[62.9,68.2,4655,3,1,1],[61.6,71,4559,3,1,1],[60.3,73.7,4462,3,1,1],[59,76.4,4366,3,1,1],[57.7,79,4270,3,1,1],[55.6,81.5,5803,2,1,1],[54.2,84,5774,2,1,1],[53.3,86.4,5683,2,1,1],[52.5,88.7,5593,2,1,1],[51.6,91,5503,2,1,1],[50.8,93.3,5413,2,1,1],[49.9,95.6,5324,2,1,1],[49.1,97.8,5235,2,1,1],[48.3,100,5147,2,1,1],[47.4,102.1,5059,2,1,1],[46.6,104.2,4971,2,1,1],[45.8,106.3,4884,2,1,1],[45,108.3,4797,2,1,1],[44.2,110.3,4710,2,1,1],[43.3,112.2,4623,2,1,1],[42.5,114.2,4537,2,1,1],[41.7,116,4451,2,1,1],[40.9,117.9,4366,2,1,1],[40.1,119.7,4280,2,1,1],[39.3,121.5,4195,2,1,1],[38.5,123.2,4110,2,1,1],[37.7,124.9,4025,2,1,1],[36.9,126.6,3941,2,1,1],[36.1,128.2,3856,2,1,1],[35.3,129.8,3772,2,1,1],[34.5,131.4,3688,2,1,1]]],[[[90,0,6587,3,1,0],[88.2,4,6522,3,0,1],[86.3,7.9,6386,3,0,1],[84.4,11.7,6247,3,0,1],[82.5,15.4,6108,3,0,1],[80.6,19.1,5969,3,0,1],[78.7,22.6,5830,3,0,1],[76.8,26.1,5692,3,0,1],[74.9,29.5,5553,3,0,1],[73.1,32.8,5415,3,0,1],[71.2,36,5277,3,0,1],[69.3,39.1,5140,3,0,1],[67.4,42.2,5002,3,0,1],[65.6,45.2,4865,3,0,1],[63.7,48,4727,3,0,1],[61.8,50.8,4590,3,0,1],[60,53.6,4453,3,0,1],[58.1,56.2,4316,3,0,1],[56.2,58.8,4180,3,0,1],[54.4,61.2,4043,3,0,1],[52.5,63.6,3907,3,0,1],[50.7,65.9,3770,3,0,1],[48.8,68.1,3634,3,0,1],[47,70.3,3498,3,0,1],[45.1,72.3,3362,3,0,1],[43.3,74.3,3226,3,0,1],[41.4,76.2,3091,3,0,1],[39.6,78,2955,3,0,1],[37.7,79.7,2820,3,0,1],[35.9,81.4,2684,3,0,1],[34,82.9,2549,3,0,1],[32.2,84.4,2413,3,0,1],[30.4,85.8,2278,3,0,1],[28.5,87.1,2143,3,0,1],[26.7,88.3,2008,3,0,1],[24.8,89.5,1873,3,0,1],[23,90.5,1914,2,0,1],[21.2,91.5,2289,2,0,1],[19.3,92.4,2118,2,0,1],[17.5,93.3,1924,2,0,1],[15.7,94,1730,2,0,1],[13.8,94.7,2637,1,0,1],[12,95.2,2361,1,0,1],[10.2,95.7,2022,1,0,1],[8.3,96.1,1679,1,0,1],[6.5,96.5,1337,1,0,1],[4.7,96.7,995,1,0,1],[2.8,96.9,810,1,0,1],[1,96.9,800,1,0,1],[0,97,800,1,0,1],[0,97,800,1,0,1]],[[90,0,6587,3,1,0],[88.7,4,6550,3,1,1],[87.3,7.9,6450,3,1,1],[85.9,11.8,6347,3,1,1],[84.5,15.6,6245,3,1,1],[83.2,19.3,6143,3,1,1],[81.8,23,6042,3,1,1],[80.4,26.7,5941,3,1,1],[79,30.2,5841,3,1,1],[77.7,33.7,5740,3,1,1],[76.3,37.2,5640,3,1,1],[75,40.5,5541,3,1,1],[73.6,43.9,5442,3,1,1],[72.3,47.1,5343,3,1,1],[70.9,50.3,5244,3,1,1],[69.6,53.4,5146,3,1,1],[68.3,56.5,5048,3,1,1],[66.9,59.5,4950,3,1,1],[65.6,62.5,4853,3,1,1],[64.3,65.4,4756,3,1,1],[63,68.2,4659,3,1,1],[61.6,71,4562,3,1,1],[60.3,73.8,4465,3,1,1],[59,76.4,4369,3,1,1],[57.7,79,4273,3,1,1],[56,81.6,5830,2,1,1],[54.8,84,5835,2,1,1],[53.9,86.5,5747,2,1,1],[53.1,88.9,5656,2,1,1],[52.2,91.2,5565,2,1,1],[51.4,93.5,5475,2,1,1],[50.5,95.8,5386,2,1,1],[49.7,98,5297,2,1,1],[48.9,100.2,5208,2,1,1],[48,102.4,5120,2,1,1],[47.2,104.5,5032,2,1,1],[46.4,106.6,4944,2,1,1],[45.5,108.7,4857,2,1,1],[44.7,110.7,4770,2,1,1],[43.9,112.7,4683,2,1,1],[43.1,114.6,4597,2,1,1],[42.3,116.5,4511,2,1,1],[41.5,118.4,4425,2,1,1],[40.7,120.2,4339,2,1,1],[39.9,122,4254,2,1,1],[39.1,123.8,4169,2,1,1],[38.3,125.5,4084,2,1,1],[37.5,127.2,3999,2,1,1],[36.7,128.8,3915,2,1,1],[35.9,130.5,3830,2,1,1],[35.1,132.1,3746,2,1,1]]]],"bends":[[[[53,0,"approach"],[53,0,"approach"],[53,0,"approach"],[53,0,"approach"],[53,0,"approach"],[53,0,"approach"],[53,0,"approach"],[53,12.7,"approach"],[53,15.9,"approach"],[53,19.1,"approach"],[53,22.4,"approach"],[53,25.9,"approach"],[53,29.4,"approach"],[53,33,"approach"],[53,36.7,"approach"],[53,40.6,"approach"],[53,44.5,"approach"],[53,48.5,"approach"],[53,52.6,"approach"],[53,56.8,"approach"],[53,61.2,"approach"],[53,65.6,"lift"],[53,70.1,"lift"],[53,74.7,"lift"],[53,79.4,"lift"],[53,84.2,"lift"],[53,89.1,"lift"],[53,94.2,"lift"],[53,99.3,"lift"],[53,104.5,"brake"],[53,109.8,"brake"],[53,115.2,"brake"],[53,120.7,"brake"],[53,126.3,"brake"],[53,132,"brake"],[53,137.8,"brake"]],[[48.2,0,"approach"],[48.2,0,"approach"],[48.2,0,"approach"],[48.2,0,"approach"],[48.2,0,"approach"],[48.2,12.9,"approach"],[48.2,16,"approach"],[48.2,19.2,"approach"],[48.2,22.6,"approach"],[48.2,26,"approach"],[48.2,29.6,"approach"],[48.2,33.2,"approach"],[48.2,37,"approach"],[48.2,40.9,"approach"],[48.2,44.9,"approach"],[48.2,49,"approach"],[48.2,53.2,"approach"],[48.2,57.5,"approach"],[48.2,61.9,"approach"],[48.2,66.4,"approach"],[48.2,71,"lift"],[48.2,75.7,"lift"],[48.2,80.6,"lift"],[48.2,85.5,"lift"],[48.2,90.6,"lift"],[48.2,95.7,"lift"],[48.2,101,"brake"],[48.2,106.3,"brake"],[48.2,111.8,"brake"],[48.2,117.4,"brake"],[48.2,123.1,"brake"],[48.2,128.9,"brake"],[48.2,134.8,"brake"],[48.2,140.8,"brake"],[48.2,146.9,"brake"],[48.2,153.1,"brake"]]],[[[46.2,0,"approach"],[46.2,0,"approach"],[46.2,0,"approach"],[46.2,0,"approach"],[46.2,12.6,"approach"],[46.2,15.8,"approach"],[46.2,19.2,"approach"],[46.2,22.7,"approach"],[46.2,26.3,"approach"],[46.2,30.1,"approach"],[46.2,33.9,"approach"],[46.2,37.8,"approach"],[46.2,41.9,"approach"],[46.2,46.1,"approach"],[46.2,50.4,"approach"],[46.2,54.8,"approach"],[46.2,59.4,"approach"],[46.2,64,"approach"],[46.2,68.8,"lift"],[46.2,73.7,"lift"],[46.2,78.7,"lift"],[46.2,83.8,"lift"],[46.2,89,"lift"],[46.2,94.4,"lift"],[46.2,99.8,"lift"],[46.2,105.4,"brake"],[46.2,111.1,"brake"],[46.2,116.9,"brake"],[46.2,122.8,"brake"],[46.2,128.9,"brake"],[46.2,135,"brake"],[46.2,141.3,"brake"],[46.2,147.7,"brake"],[46.2,154.2,"brake"],[46.2,160.8,"brake"],[46.2,167.6,"brake"]],[[42,0,"approach"],[42,0,"approach"],[42,12.2,"approach"],[42,15.8,"approach"],[42,19.5,"approach"],[42,23.3,"approach"],[42,27.3,"approach"],[42,31.5,"approach"],[42,35.7,"approach"],[42,40.1,"approach"],[42,44.7,"approach"],[42,49.4,"approach"],[42,54.2,"approach"],[42,59.2,"approach"],[42,64.3,"approach"],[42,69.5,"approach"],[42,74.9,"lift"],[42,80.4,"lift"],[42,86.1,"lift"],[42,91.9,"lift"],[42,97.9,"lift"],[42,104,"brake"],[42,110.2,"brake"],[42,116.6,"brake"],[42,123.1,"brake"],[42,129.7,"brake"],[42,136.5,"brake"],[42,143.4,"brake"],[42,150.5,"brake"],[42,157.7,"brake"],[42,165,"brake"],[42,172.5,"brake"],[42,180.2,"brake"],[42,187.9,"brake"],[42,195.8,"brake"],[42,203.9,"brake"]]]],"springs":[[[0,19,"Fender lip"],[1.6,17.4,"Fender lip"],[3.2,15.8,"Fender lip"],[4.8,14.1,"Fender lip"],[6.5,12.5,"Fender lip"],[8.1,10.9,"Fender lip"],[9.7,9.3,"Fender lip"],[11.3,7.7,"Fender lip"],[12.9,6.1,"Fender lip"],[14.5,4.4,"Fender lip"],[16.2,2.8,"Fender lip"],[17.8,1.2,"Fender lip"],[19.4,-0.4,"Fender lip"],[21,-2,"Fender lip"],[22.6,-3.6,"Fender lip"],[24.2,-5.3,"Fender lip"],[25.9,-6.9,"Fender lip"],[27.5,-8.5,"Fender lip"],[29.1,-10.1,"Fender lip"],[30.7,-11.7,"Fender lip"],[32.3,-13.3,"Fender lip"],[33.9,-15,"Fender lip"],[35.6,-16.6,"Fender lip"],[37.2,-18.2,"Fender lip"],[38.8,-19.8,"Fender lip"],[40.4,-21.4,"Fender lip"]],[[0,19,"Fender lip"],[1.4,17.6,"Fender lip"],[2.8,16.2,"Fender lip"],[4.2,14.8,"Fender lip"],[5.6,13.4,"Fender lip"],[7,12,"Fender lip"],[8.4,10.6,"Fender lip"],[9.8,9.2,"Fender lip"],[11.2,7.8,"Fender lip"],[12.6,6.4,"Fender lip"],[14,5,"Fender lip"],[15.4,3.6,"Fender lip"],[16.8,2.2,"Fender lip"],[18.2,0.8,"Fender lip"],[19.6,-0.6,"Fender lip"],[21,-2,"Fender lip"],[22.4,-3.4,"Fender lip"],[23.8,-4.8,"Fender lip"],[25.2,-6.2,"Fender lip"],[26.6,-7.6,"Fender lip"],[28,-9,"Fender lip"],[29.4,-10.4,"Fender lip"],[30.8,-11.8,"Fender lip"],[32.2,-13.2,"Fender lip"],[33.6,-14.6,"Fender lip"],[35,-16,"Fender lip"]],[[0,19,"Fender lip"],[1.1,17.9,"Fender lip"],[2.1,16.9,"Fender lip"],[3.2,15.8,"Fender lip"],[4.2,14.8,"Fender lip"],[5.3,13.7,"Fender lip"],[6.3,12.6,"Fender lip"],[7.4,11.6,"Fender lip"],[8.5,10.5,"Fender lip"],[9.5,9.5,"Fender lip"],[10.6,8.4,"Fender lip"],[11.6,7.3,"Fender lip"],[12.7,6.3,"Fender lip"],[13.8,5.2,"Fender lip"],[14.8,4.2,"Fender lip"],[15.9,3.1,"Fender lip"],[16.9,2.1,"Fender lip"],[18,1,"Fender lip"],[19,-0.1,"Fender lip"],[20.1,-1.1,"Fender lip"],[21.2,-2.2,"Fender lip"],[22.2,-3.2,"Fender lip"],[23.3,-4.3,"Fender lip"],[24.3,-5.4,"Fender lip"],[25.4,-6.4,"Fender lip"],[26.5,-7.5,"Fender lip"]]]}</script>
+  <script>
+    const samples = JSON.parse(document.getElementById('readings').textContent)
+    const github = 'https://github.com/alexlux58/Revline/blob/main/'
+    const $ = id => document.getElementById(id)
+    const mint = '#62e1c6',
+      red = '#ff8758',
+      amber = '#ffd079',
+      muted = '#8099ae'
+    const num = x => x.toFixed(1)
+    const point = (x, y, caption, anchor = 'middle', cls = '') =>
+      `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${caption}</text>`
+    const line = (x, y, xx, yy, col, w = 1, dash = '') =>
+      `<line x1="${x}" y1="${y}" x2="${xx}" y2="${yy}" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}"/>`
+    const plot = (description, body) =>
+      ($('plot').innerHTML =
+        `<svg role="img" aria-label="${description}" viewBox="0 0 690 268">${body}</svg>`)
+    const metric = (...rows) =>
+      ($('metrics').innerHTML = rows
+        .map(
+          ([name, value, unit = '', cls = '']) =>
+            `<div class="metric"><small>${name}</small><strong class="${cls}">${value}</strong><span>${unit}</span></div>`
+        )
+        .join(''))
+    const legend = (...rows) =>
+      ($('legend').innerHTML = rows
+        .map(
+          ([name, color, dash]) =>
+            `<span><i class="swatch ${dash ? 'dash' : ''}" style="color:${color}"></i>${name}</span>`
+        )
+        .join(''))
+    const flow = (...rows) =>
+      ($('flow').innerHTML = rows
+        .map(
+          ([name, value, src]) =>
+            `<div class="step"><small>${name}</small><b>${value}</b><a href="${github}${src}" target="_blank" rel="noopener">${src.split('/').pop().split('#')[0]} ↗</a></div>`
+        )
+        .join(''))
+    const choices = (label, key, names) =>
+      `<div class="field"><div class="cap" id="${key}Label">${label}</div><div class="group" role="group" aria-labelledby="${key}Label">${names.map((n, i) => `<button data-key="${key}" data-n="${i}" ${n === 'Fault' ? 'data-fault' : ''}>${n}</button>`).join('')}</div></div>`
+    const range = (label, key, min, max, step) =>
+      `<div><div class="range"><label for="${key}">${label}</label><output id="reading" for="${key}"></output></div><input type="range" id="${key}" min="${min}" max="${max}" step="${step}" value="${s[key]}"></div>`
+    const hint = txt => `<p class="hint"><strong>Try it</strong>${txt}</p>`
+    const surface = choices('Road surface', 'wet', ['Dry', 'Wet'])
+    let tab = 0,
+      s
+    const lessons = [
+      [
+        'Braking',
+        '01 / Straight line · GT-R',
+        'What wins when you hold W and S?',
+        'Watch the first five seconds after braking from 90 mph. Predict the result if the engine keeps pulling.',
+        'driving',
+        'Read the physics'
+      ],
+      [
+        'Turn-in',
+        '02 / Downtown LA · GT-R',
+        'When should you start braking?',
+        'You are 100 m from a right turn with a radius of 72 m. Can you still lift off and coast?',
+        'driving',
+        'Trace the racing line'
+      ],
+      [
+        'Suspension',
+        '03 / Clearance rig · GT-R',
+        'Will the front tire rub?',
+        'The GT-R is lowered 25 mm with −15 mm front offset and full left steering lock. Change the bump and spring rate.',
+        'garage',
+        'Inspect the build'
+      ],
+      [
+        'Save conflict',
+        '04 / Local account · Example',
+        'Which garage survives a second save?',
+        'Two tabs opened the same account at revision 7. Both made edits. Follow the server’s decision one write at a time.',
+        'saves',
+        'Follow a save'
+      ]
+    ]
+    function openTab(id) {
+      tab = id
+      s = { wet: 0, fault: 0, t: 10, v: 96, worn: 0, bump: 32, k: 0, stage: 0 }
+      const [, topic, title, question, chapter, label] = lessons[tab]
+      $('topic').textContent = topic
+      document.querySelector('h1').textContent = title
+      $('question').textContent = question
+      $('chapter').href = github + 'docs/engineering/' + chapter + '.md'
+      $('chapter').textContent = label + ' ↗'
+      $('controls').innerHTML = [
+        surface +
+          choices('Keyboard brake priority', 'fault', ['Normal', 'Fault']) +
+          range('After braking', 't', 0, 50, 1) +
+          hint(
+            'Select Fault to omit the keyboard brake flag. Scrub to 5 seconds, then restore Normal. Compare distance on wet pavement.'
+          ),
+        surface +
+          choices('Tire wear', 'worn', ['Fresh', '70% worn']) +
+          range('Approach speed', 'v', 40, 110, 2) +
+          hint(
+            'At 96 mph, switch to Wet. The brake marker moves toward you. Reduce speed until you can coast again.'
+          ),
+        choices('Front spring rate', 'k', ['75%', '100%', '175%']) +
+          range('Road bump', 'bump', 0, 50, 2) +
+          hint(
+            'Set the bump to zero for the static gap. Return to 32 mm and compare spring rates. Watch the front-left shoulder.'
+          ),
+        '<div class="actions" id="actions"></div>' +
+          hint(
+            'Try both endings. Keeping a local draft after a conflict requires a deliberate choice. These example names never touch your actual garage.'
+          )
+      ][tab]
+      draw()
+    }
+    function draw() {
+      document
+        .querySelectorAll('[data-key]')
+        .forEach(b => b.setAttribute('aria-pressed', s[b.dataset.key] === Number(b.dataset.n)))
+      document.querySelectorAll('nav button').forEach((b, i) => b.setAttribute('aria-pressed', i === tab))
+      ;[brakes, corner, suspension, conflict][tab]()
+    }
+
+    function brakes() {
+      const runs = samples.runs[s.wet]
+      const [speed, metres, rpm, gear, gas, brake] = runs[s.fault][s.t],
+        time = num(s.t / 10)
+      const x = i => 46 + 12.25 * i,
+        y = v => 226 - 2.04 * v
+      $('reading').textContent = time + ' s'
+      metric(
+        ['Speed', num(speed), 'mph', s.fault ? 'bad' : 'good'],
+        ['Travel', num(metres), 'm'],
+        ['Engine', rpm, 'rpm']
+      )
+      let svg = ''
+      for (let mph = 0; mph <= 100; mph += 25)
+        svg += line(46, y(mph), 663, y(mph), '#344657', 1, '3 4') + point(42, y(mph) + 6, mph, 'end')
+      for (let sec = 0; sec <= 5; sec++) svg += point(x(sec * 10), 255, sec + 's')
+      for (const i of [1 - s.fault, s.fault]) {
+        const color = i ? red : mint
+        const path = runs[i].map((a, k) => x(k) + ',' + y(a[0])).join(' ')
+        svg += `<polyline fill="none" points="${path}" stroke="${color}" stroke-width="${i === s.fault ? 5 : 2.5}" stroke-linejoin="round" stroke-dasharray="${i ? '9 6' : 'none'}"/>`
+      }
+      svg += line(x(s.t), 16, x(s.t), 226, '#d8e9ed', 1.5)
+      for (const i of [1 - s.fault, s.fault]) {
+        const b = y(runs[i][s.t][0])
+        svg += `<circle cx="${x(s.t)}" cy="${b}" r="${s.fault === i ? 8 : 5}" stroke="#0a1720" stroke-width="2" fill="${i ? red : mint}"/>`
+      }
+      plot(
+        'Speed in mph against time in seconds. Normal ' +
+          num(runs[0][s.t][0]) +
+          ' mph, fault ' +
+          num(runs[1][s.t][0]) +
+          ' mph.',
+        svg
+      )
+      legend(
+        ['Normal · ' + num(runs[0][s.t][0]) + ' mph', mint],
+        ['Fault · ' + num(runs[1][s.t][0]) + ' mph', red, true]
+      )
+      flow(
+        ['1 / Input', s.t ? 'W + S held' : 'W held', 'src/controls.js#L270-L312'],
+        ['2 / Physics', s.t * 12 + ' brake ticks', 'src/heat.js#L143-L159'],
+        ['3 / Pedals', gas * 100 + '% gas · ' + brake * 100 + '% brake', 'src/physics.js#L178-L201'],
+        ['4 / Dashboard', 'Gear ' + gear + ' · ' + Math.round(speed) + ' mph', 'src/race.js#L276-L307']
+      )
+      $('why').innerHTML =
+        '<b>Why the curves split.</b> A stock GT-R accelerates until it crosses 90 mph. At zero you see the last instant before S. Both trials hold W and S from the next tick. The fault removes only the digitalBrake flag, so the engine continues driving against the brakes. Readings come from 120 physics steps per second, sampled every 12 steps on a straight road.'
+    }
+    function corner() {
+      const [target, d, phase] = samples.bends[s.wet][s.worn][(s.v - 40) / 2]
+      const x = m => 535 - 2.22 * m,
+        where = x(100),
+        mark = x(d)
+      const cue = { lift: 'Lift', brake: 'Brake', approach: 'Approach' }[phase]
+      $('reading').textContent = s.v + ' mph'
+      metric(
+        ['Corner target', num(target), 'mph', 'good'],
+        ['Brake distance', num(d), 'm'],
+        ['Cue', cue, '', phase === 'lift' ? 'warn' : phase === 'brake' ? 'bad' : 'good']
+      )
+      const path = 'M18 134H535Q650 134 650 249'
+      const c = (w, color, dashes = '') =>
+        `<path d="${path}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="${dashes}"/>`
+      let svg = c(65, '#4b6171') + c(59, '#243542') + c(2, '#869baa', '14 12')
+      for (let m = 200; m > 0; m -= 50)
+        svg += line(x(m), 170, x(m), 183, muted, 2) + point(x(m), 211, m + ' m')
+      if (d > 0)
+        svg +=
+          line(mark, 58, mark, 166, red, 4) +
+          point(Math.min(436,mark), 42, 'Brake', 'middle', 'heavy') +
+          line(mark, 100, 535, 100, red, 4)
+      svg +=
+        line(535, 70, 535, 180, mint, 3) +
+        point(562, 53, 'Turn in', 'middle', 'heavy') +
+        point(535, 211, '0 m')
+      svg += `<g transform="translate(${where} 134)"><rect x="-32" y="-17" width="64" height="34" rx="9" fill="${mint}" stroke="#0f252b" stroke-width="3"/><rect x="-17" y="-14" width="31" height="28" rx="6" fill="#183843"/><rect x="-9" y="-12" width="15" height="24" fill="${mint}"/><path d="M39 -9 L51 0 L39 9" fill="none" stroke="#d8ffff" stroke-width="5"/></g>`
+      svg += point(
+        300,
+        254,
+        d > 100
+          ? 'Brake point passed by ' + num(d - 100) + ' m'
+          : d === 0
+            ? 'Below the corner target'
+            : num(100 - d) + ' m to brake point',
+        'middle',
+        'heavy'
+      )
+      plot(
+        'Plan view of the approach. ' + cue + ' at 100 metres from turn-in. Brake distance ' + d + ' metres.',
+        svg
+      )
+      legend(['Vehicle at 100 m', mint], ['Braking zone', red], ['Approach distances to scale', muted])
+      flow(
+        ['1 / Road', s.wet ? 'Wet × 0.76' : 'Dry × 1.00', 'src/events.js#L43-L53'],
+        ['2 / Tires', s.worn ? '30% life' : '100% life', 'src/tireDynamics.js#L102'],
+        ['3 / Guide', num(s.v * 0.44704) + ' m/s in', 'src/drivingGuide.js#L30-L73'],
+        ['4 / Turn display', cue + ' · ' + Math.round(target) + ' mph', 'src/race.js#L276-L294']
+      )
+      $('why').innerHTML =
+        '<b>Why the marker moves.</b> The guide uses the bend radius and remaining grip to estimate a target speed, then budgets deceleration plus 0.47 seconds of travel when slowing is needed. Each reading is a fresh approach at 100 m. The marker is advisory. The drawn bend is schematic and the guide cannot account for traffic.'
+    }
+    function suspension() {
+      const [travel, gap, zone] = samples.springs[s.k][s.bump / 2]
+      const y = 87 - gap * 3.4,
+        col = gap < 0 ? red : mint
+      $('reading').textContent = s.bump + ' mm'
+      metric(
+        ['Tire travel', num(travel), 'mm'],
+        ['Lip gap', (gap > 0 ? '+' : '') + num(gap), 'mm', gap < 0 ? 'bad' : 'good'],
+        ['Result', gap < 0 ? 'Rub' : 'Clear', '', gap < 0 ? 'bad' : 'good']
+      )
+      let svg = `<path d="M22 71 Q75 18 201 18 H300 Q392 18 434 68 V87 H22Z" fill="#36505e" stroke="#668292" stroke-width="2"/>
+ <path d="M22 87H545" stroke="${red}" stroke-width="4"/>
+ <g transform="translate(102 ${y})"><rect width="250" height="240" rx="36" fill="#0a1016" stroke="${col}" stroke-width="3"/>
+ <path d="M48 9V246 M92 9V246 M158 9V246 M202 9V246" stroke="#283740" stroke-width="10"/>`
+      for (let k = 0; k < 10; k++)
+        svg += `<path d="M8 ${k * 25 + 30}l30 -13 M212 ${k * 25 + 17}l30 13" stroke="#526270" stroke-width="3"/>`
+      svg +=
+        '</g>' +
+        point(222, 56, 'Fender lip', 'middle', 'heavy') +
+        point(228, 226, 'Tire', 'middle', 'heavy') +
+        line(358, y, 550, y, col, 3) +
+        line(485, 87, 485, y, col, 4)
+      if (gap < 0)
+        svg += `<rect x="105" y="${y}" width="244" height="${87 - y}" fill="${red}" opacity=".62" rx="6"/>`
+      svg +=
+        point(552, 120, num(Math.abs(gap)) + ' mm', 'start', 'heavy') +
+        point(552, 148, gap < 0 ? 'rub' : 'clearance', 'start') +
+        line(27, 255, 82, 255, mint, 3) +
+        line(54, 255, 54, 188, mint, 3) +
+        `<path d="M41 203L54 188L67 203" fill="none" stroke="${mint}" stroke-width="3"/>`
+      plot(
+        'Front left section. ' +
+          num(Math.abs(gap)) +
+          ' millimetres of ' +
+          (gap < 0 ? 'overlap' : 'clearance') +
+          ' at ' +
+          zone +
+          '.',
+        svg
+      )
+      legend(['Front left · section view', mint], ['Fender edge', red], ['Schematic', muted])
+      flow(
+        ['1 / Ride height', '−25 mm', 'src/fitment.js'],
+        ['2 / Front springs', [75, 100, 175][s.k] + '% of stock', 'src/alignment.js'],
+        ['3 / Compression', num(travel) + ' mm', 'src/tireDynamics.js#L67-L86'],
+        ['4 / Closest point', zone, 'src/clearance.js#L61']
+      )
+      $('why').innerHTML =
+        '<b>Why a parked check can miss rubbing.</b> The diagram magnifies the signed gap between the tire and fender. Negative values mean overlap. More spring stiffness limits compression here, but also changes handling and wear. These are samples from the game’s clearance rig, not measurements for a real vehicle.'
+    }
+
+    function conflict() {
+      const n = s.stage,
+        rev = [7, 8, 8, 8, 9][n],
+        server = ['Base', 'Apex', 'Apex', 'Apex', 'Coast'][n]
+      const done = n >= 3,
+        local = n === 3 ? 'Apex' : 'Coast',
+        bRev = done ? rev : 7
+      const state = ['Ready', 'A saved', 'Conflict', 'Loaded', 'Replaced'][n]
+      const actions = [
+        ['Save tab A', 1],
+        ['Save tab B', 2],
+        ['Load saved garage', 3],
+        ['Replace with tab B', 4],
+        ['Start over', 0]
+      ]
+      $('actions').innerHTML = actions
+        .filter(([name, k]) =>
+          n === 0 ? k === 1 : n === 1 ? k === 2 : n === 2 ? k === 3 || k === 4 : k === 0
+        )
+        .map(([name, k]) => `<button data-stage="${k}">${name}</button>`)
+        .join('')
+      metric(['Server name', server], ['Revision', rev], ['Tab state', state, '', n === 2 ? 'bad' : 'good'])
+      const card = (x, y, title, detail, c) =>
+        `<rect x="${x}" y="${y}" width="238" height="88" rx="12" fill="#172934" stroke="${c}" stroke-width="2"/>${point(x + 119, y + 34, title, 'middle', 'heavy')}${point(x + 119, y + 65, detail)}`
+      const col = n === 2 ? red : done ? mint : muted
+      let body =
+        card(6, 24, 'Tab A · Apex', 'Based on r' + (n === 0 ? 7 : 8), n ? mint : muted) +
+        card(6, 156, 'Tab B · ' + local, 'Based on r' + bRev, col) +
+        card(440, 90, 'SQLite · ' + server, 'Saved r' + rev, mint)
+      body +=
+        line(244, 68, 440, 126, n ? mint : muted, 3) +
+        line(244, 200, 440, 142, col, 3, n === 2 ? '7 6' : '') +
+        point(350, 63, n ? 'Accepted' : 'Pending') +
+        point(350, 212, ['Draft', 'Older copy', '409 conflict', 'Reloaded', 'Accepted'][n])
+      plot('Two browser tabs and a local database at revision ' + rev + '. ' + state, body)
+      legend(['Current save', mint], ['Conflict', red, true], ['Editing locally', muted])
+      flow(
+        ['1 / Client', 'Tab B · r' + bRev, 'src/profiles.js#L124-L156'],
+        ['2 / Server', 'Stored · r' + rev, 'server/accounts.mjs#L143-L149'],
+        [
+          '3 / Decision',
+          n === 2 ? 'Reject stale write' : done ? 'Resolved' : 'Await edits',
+          'server/accounts.mjs#L200-L221'
+        ],
+        [
+          '4 / Recovery',
+          n === 2 ? 'Compare garages' : done ? 'Settled' : 'Draft in tab B',
+          'src/accountPanel.js'
+        ]
+      )
+      $('why').innerHTML =
+        '<b>How the revision protects progress.</b> ' +
+        [
+          'A revision is the number on a saved snapshot. Both tabs began at 7. Tab A wants to name the garage Apex and tab B wants Coast.',
+          'The database accepted tab A and advanced to 8. Tab B still has revision 7. Predict what will happen before saving it.',
+          'The update matched zero rows. The server replies with HTTP 409 and keeps Apex. Tab B can load Apex or explicitly replace it with Coast using the current revision. A full replacement discards the other edits.',
+          'Tab B loads the latest saved garage. No new write is necessary. Tab B gives up its local draft.',
+          'Tab B explicitly submits its garage against revision 8. The server accepts Coast as revision 9. Tab A now has the older copy.'
+        ][n] +
+        ' This is an illustration of the account protocol. No server is contacted.'
+    }
+    document.querySelector('nav').innerHTML = lessons
+      .map(([name], i) => `<button data-tab="${i}"><b>0${i + 1}</b>${name}</button>`)
+      .join('')
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button')
+      if (!button) return
+      const { key, n, tab: id, stage } = button.dataset
+      if (id !== undefined) return openTab(+id)
+      if (button.id === 'reset') return openTab(tab)
+      if (key) s[key] = +n
+      if (stage !== undefined) s.stage = +stage
+      draw()
+      if (stage !== undefined) $('actions').firstElementChild.focus({ preventScroll: true })
+    })
+    $('controls').addEventListener('input', event => {
+      if (event.target.type !== 'range') return
+      s[event.target.id] = +event.target.value
+      draw()
+    })
+    openTab(0)
+  </script>
+</html>
