@@ -32,6 +32,10 @@ export const guides = {
     'Suspension',
     'As the wheel rises, the spring compresses and stores energy. A damper resists motion and dissipates energy to control rebound.'
   ],
+  nitrous: [
+    'Wet nitrous injection',
+    'Blue traces nitrous oxide from the bottle and red traces extra fuel. Both streams meet at the intake nozzle. Heat releases oxygen from nitrous oxide so the engine can burn the additional fuel.'
+  ],
   cooling: [
     'Cooling circuit',
     'Coolant transports heat from the engine to the radiator. Air flowing through the fins carries heat away. A fan helps at low road speeds.'
@@ -141,6 +145,19 @@ export function exercise(key, s, model) {
         'Spring rate × compression. This spring stores ' +
           decimal((0.5 * 35 * x * x) / 1000, 2) +
           ' J. Move the slider to hold the spring in place.'
+      ]
+    ],
+    nitrous: [
+      'Requested power',
+      'hp',
+      0,
+      100,
+      s.nitrous?.shot || 50,
+      5,
+      x => [
+        'Extra crank torque',
+        decimal((x * 7121) / 4500) + ' N·m',
+        'At 4,500 rpm, torque equals horsepower × 7,121 ÷ rpm. Change power to adjust the flow. Actual delivery also depends on bottle pressure.'
       ]
     ],
     cooling: [

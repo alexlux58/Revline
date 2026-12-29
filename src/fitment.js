@@ -178,7 +178,7 @@ export const equipment = {
 }
 export function limits(c, config = {}) {
   const tall = ['truck', 'suv'].includes(c.body)
-  const low = c.mount !== 'front' || ['db11', 'viper'].includes(c.id)
+  const low = c.mount !== 'front' || ['db11', 'viper', 'lfa'].includes(c.id)
   const maxRim = Math.max(...(fitments[c.id] || [19, 19]).slice(0, 2))
   const maxPlus = Math.max(0, Math.min(2, Math.floor((c.radius - 0.062) / 0.0127 - maxRim)))
   const min = tall ? -55 : low ? -30 : -40

@@ -21,6 +21,7 @@ const labels = {
   intake: 'Intake',
   exhaust: 'Exhaust',
   cooling: 'Cooling',
+  nitrous: 'Nitrous',
   boost: 'Boost',
   suspension: 'Suspension',
   wiring: 'Electrical',
@@ -324,7 +325,7 @@ export function mountViewer(host, key, spec, { build, expanded = false, dealer =
     if (!control) return
     const x = control.valueAsNumber
     const example = exercise(key, spec, model)
-    if (['engine', 'gearbox', 'tires', 'intake', 'cooling'].includes(key)) rate = x / example[4]
+    if (['engine', 'gearbox', 'tires', 'intake', 'cooling', 'nitrous'].includes(key)) rate = x / example[4]
     if (model.setBend) model.setBend(x)
     const [label, value, detail] = model.setReading ? model.setReading(x, gear) : example[6](x, gear)
     if (instrument) {

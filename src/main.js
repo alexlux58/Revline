@@ -3,6 +3,9 @@ import '@fontsource/barlow-condensed/latin-700.css'
 import '@fontsource/barlow-condensed/latin-600.css'
 import './style.css'
 import { createProfiles } from './profiles.js'
+import { musicButton } from './radio.js'
+import './requirements.css'
+import { staging } from './grid.js'
 import { showPlayer, playerButton, updateStatus, saveLocation } from './accountPanel.js'
 import { receiveGuest } from './guestTransfer.js'
 import './controls.css'
@@ -34,6 +37,8 @@ import {
   foundation,
   invoice
 } from './economy.js'
+import { resolve as resolveRequirement } from './requirements.js'
+import { refill, refillPrice } from './nitrous.js'
 import { workshop, changeDraft, review, metrics } from './workshop.js'
 import { compare } from './benchmark.js'
 import { steadyCamera } from './chase.js'
@@ -136,7 +141,7 @@ function header() {
     .map(([p, i, t]) => btn('go:' + p, icon(i, 19) + t, 'navbtn' + (page === p ? ' active' : '')))
     .join('')}</nav>
   <div class="utility"><button class="balance" data-do="stats" title="Career stats">${icon('Credits', 22)}${money(state.balance)}</button>
-   <i></i>${playerButton(profiles)}${ibtn('controls', 'Wheel', 'Driving controls') + ibtn('settings', 'Settings', 'Settings')}</div>
+   <i></i>${musicButton(true)}${playerButton(profiles)}${ibtn('controls', 'Wheel', 'Driving controls') + ibtn('settings', 'Settings', 'Settings')}</div>
  </header>`
 }
 function modelCard(u, index) {
@@ -241,9 +246,34 @@ function inventory() {
           (filter === 'All' ||
             (filter === 'New arrivals' && additions[c.id]) ||
             (filter === 'Supercars' &&
-              ['r8', 'svj', '570s', 'one1', 'turboS', 'nsx', 'viper', 'corvette', 'gtr'].includes(c.id)) ||
+              [
+                'r8',
+                'svj',
+                '570s',
+                'one1',
+                'turboS',
+                'nsx',
+                'viper',
+                'corvette',
+                'gtr',
+                'gt3rs',
+                'lfa'
+              ].includes(c.id)) ||
             (filter === 'In budget' && c.price <= state.balance)) &&
-          [carName(c), c.year, c.trim, c.drive, ...c.engines.filter(e => !e.blocked).map(e => e.name)]
+          [
+            carName(c),
+            c.year,
+            c.trim,
+            c.drive,
+            c.make === 'Volkswagen'
+              ? 'VW'
+              : c.id === 'blackwing'
+                ? 'Blackhaw Blackhawk'
+                : c.id === 'crv'
+                  ? 'CRV Sport'
+                  : '',
+            ...c.engines.filter(e => !e.blocked).map(e => e.name)
+          ]
             .join(' ')
             .toLowerCase()
             .includes(search.trim().toLowerCase())
@@ -588,14 +618,16 @@ async function start(loan = null, offset = window.scrollY) {
       )
     : racePlan(selection, driving)
   close()
-  unmount?.()
-  unmount = null
-  for (const id of ['garage', 'inspection', 'bench', 'dealer']) releaseStage(id)
   running = true
+  const grid = staging(plan, carUnit.id ? carById(carUnit.id) : driving, app)
   try {
-    const startButton = app.querySelector('[data-do=start]')
-    if (startButton) startButton.innerText = 'Preparing track…'
+    await grid.phase('Preparing the grid…')
+    unmount?.()
+    unmount = null
+    for (const id of ['garage', 'inspection', 'bench', 'dealer']) releaseStage(id)
+    await grid.phase('Loading scenery and engine audio…')
     await Promise.all([preloadMedia(plan.id), recording(driving)])
+    await grid.phase('Building the course…')
     running = runRace(
       app,
       controls,
@@ -623,8 +655,9 @@ async function start(loan = null, offset = window.scrollY) {
           else inspect(carById(loan.id))
         } else go(dest)
       },
-      wear => {
+      (wear, lb) => {
         if (!loan) {
+          if (lb != null) carUnit.nitrousLb = lb
           recordWear(carUnit, wear)
           save()
         }
@@ -641,6 +674,8 @@ async function start(loan = null, offset = window.scrollY) {
       'Race unavailable',
       '<p>Chrome could not start the 3D renderer. Check that hardware acceleration and WebGL 2 are enabled, then reload.</p>'
     )
+  } finally {
+    grid.close()
   }
 }
 document.addEventListener('click', e => {
@@ -852,7 +887,38 @@ document.addEventListener('click', e => {
       save()
       render()
       if (['pick', 'base', 'part', 'allbase'].includes(cmd))
-        app.querySelector('#part-preview')?.scrollIntoView({ block: 'nearest' })
+        (app.querySelector('.dependencies') || app.querySelector('#part-preview'))?.scrollIntoView({
+          block: 'nearest'
+        })
+      break
+    case 'resolve': {
+      if (page !== 'workshop' || !resolveRequirement(state, unit(), draft, id)) break
+      unit().draft = draft
+      save()
+      render()
+      const target = app.querySelector('.dependencies button, [data-do=review]')
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'nearest' })
+      toast(
+        invoice(state, unit(), draft).issues.length
+          ? 'Draft updated · Nothing charged'
+          : 'Ready to review · Nothing charged'
+      )
+      break
+    }
+    case 'refill':
+      modal(
+        'Refill nitrous',
+        `<p>Top up the installed bottle to 10 lb for ${money(refillPrice(unit()))} of game cash? This service applies immediately to this car.</p>${btn('fillBottle', 'Confirm refill', 'btn primary', state.balance < refillPrice(unit()))}`
+      )
+      break
+    case 'fillBottle':
+      if (refill(state, unit())) {
+        save()
+        close()
+        render()
+        toast('Nitrous refilled')
+      }
       break
     case 'undo':
       draft = structuredClone(unit().build)

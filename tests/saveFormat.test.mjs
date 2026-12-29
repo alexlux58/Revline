@@ -5,7 +5,7 @@ import { initial, carById, factoryCar, emptyShell, foundation, gear, reward, com
 import { setFit } from '../src/fitment.js'
 import { recordWear, setAxle } from '../src/alignment.js'
 import { factoryFinish, fitFinish } from '../src/livery.js'
-import { begin, restoreAcademy, choices, stepCase } from '../src/lessons.js'
+import { begin, byId, restoreAcademy, choices, stepCase } from '../src/lessons.js'
 import { setup } from '../src/events.js'
 import { validateSave } from '../src/saveFormat.js'
 
@@ -84,7 +84,7 @@ test('garage, race settings, records and academy progress are preserved at each 
   begin(a)
   for (let i = 0; i < 5; i++) {
     stepCase(a, 'check', 0)
-    stepCase(a, 'check', 1)
+    stepCase(a, 'check', 1, byId.get(a.run.ids[a.run.index]).trace?.target)
     if (!i) {
       stepCase(
         a,

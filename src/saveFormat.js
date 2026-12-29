@@ -135,7 +135,20 @@ function records(o) {
   )
 }
 function carSave(u) {
-  if (!fields(u, ['id', 'build', 'paid', 'best', 'draft', 'looks', 'preview', 'draftPreview', 'tireWear']))
+  if (
+    !fields(u, [
+      'id',
+      'build',
+      'paid',
+      'best',
+      'draft',
+      'looks',
+      'preview',
+      'draftPreview',
+      'tireWear',
+      'nitrousLb'
+    ])
+  )
     return false
   const car = carById(u.id)
   if (!car) return false
@@ -153,6 +166,7 @@ function carSave(u) {
     list(u.paid, 16384, paid) &&
     records(u.best) &&
     optional(u.tireWear, tires) &&
+    optional(u.nitrousLb, n => range(n, 0, 10)) &&
     optional(u.looks, a => list(a, 4096, livery)) &&
     optional(u.preview, thumbnail) &&
     optional(u.draftPreview, thumbnail)

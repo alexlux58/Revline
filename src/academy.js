@@ -1,6 +1,19 @@
 import './academy.css'
+import { scope, moveProbe } from './signalScope.js'
+import { sample } from './diagnosticLabs.js'
 import { icon, esc } from './ui.js'
-import { subjects, tickets, byId, restoreAcademy, progress, begin, choices, stepCase } from './lessons.js'
+import {
+  coreCount,
+  complete,
+  subjects,
+  tickets,
+  byId,
+  restoreAcademy,
+  progress,
+  begin,
+  choices,
+  stepCase
+} from './lessons.js'
 
 const button = (action, label, cls = 'btn', disabled = false) =>
   `<button type="button" class="${cls}" data-study="${action}" ${disabled ? 'disabled' : ''}>${label}</button>`
@@ -21,26 +34,26 @@ const mechanismNames = {
 }
 const goBack = () => button('home', icon('ArrowLeft', 16) + ' All subjects', 'txt')
 const check = () => icon('CircleCheck', 18)
-const levels = ['Fundamentals', 'Fault tracing', 'Challenge']
+const levels = ['Fundamentals', 'Fault tracing', 'Challenge', 'Signal lab', 'Applied diagnosis']
 function segments(subject, data) {
   return `<span class="ac-bars" aria-hidden="true">${subject.cases.map(c => `<i class="${data.scores[c.id] === 100 ? 'clean' : data.scores[c.id] ? 'done' : ''}"></i>`).join('')}</span>`
 }
 function course(subject, data) {
   const count = subject.cases.filter(c => data.scores[c.id]).length
-  const badge = count === subject.cases.length
+  const badge = coreCount(subject, data) === 3
   return button(
     'topic:' + subject.id,
     `
    <span class="ac-symbol">${icon(subject.icon, 26)}</span><span class="ac-id">${subject.id}</span>
    <span class="ac-course-info"><strong>${subject.title}</strong><span>${subject.summary}</span></span>
    <span class="ac-trail">${icon('ChevronRight', 19)}</span>
-   <span class="ac-course-footer">${segments(subject, data)}${badge ? icon('Trophy', 15) + ' Badge earned' : count + ' / 3 solved'}</span>
+   <span class="ac-course-footer">${segments(subject, data)}${(badge ? icon('Trophy', 15) : '') + (complete(subject, data) ? 'All 5 solved' : count + ' / ' + subject.cases.length + ' solved')}</span>
  `,
     'ac-course' + (badge ? ' ac-earned' : '')
   )
 }
 const intro = `<details class="ac-guide"><summary>${icon('Info', 16)} About ASE and game progress</summary>
- <p>Solve all three cases in a subject for its Revline badge. Each solved case earns 80 experience points (XP), plus 20 for getting both decisions right without a retry. Replay a case to earn any missing points.</p>
+ <p>Finish cases 01–03 in a subject for its Revline badge and all five to complete the subject. Signal labs let you compare measurements on a chart. Each solved case earns 80 experience points (XP), plus 20 for getting both decisions right without a retry. Replay a case to earn any missing points.</p>
  <p>These original exercises give practice with topics from the National Institute for Automotive Service Excellence (ASE). They grant no credential, training credit or work experience. All readings and limits apply only to these simulated vehicles.</p>
  <p>ASE recognizes Master Automobile Technicians with current certifications in A1 through A8. A9 is an optional diesel specialty. A-series certification normally requires two years of relevant full-time repair experience or its equivalent. ASE may credit qualifying training. Certifications renew on a five-year cycle.</p>
  <div class="ac-links"><a href="https://ase.com/tests/a1-a9/" target="_blank" rel="noopener noreferrer">ASE test series ↗</a><a href="https://workexp.ase.com/FormInstr.aspx" target="_blank" rel="noopener noreferrer">Experience requirements ↗</a><a href="https://ase.com/wp-content/uploads/ASE_Automobile_Study_Guide.pdf" target="_blank" rel="noopener noreferrer">Official study guide ↗</a></div></details>`
@@ -57,7 +70,7 @@ function trainingBar(data) {
    <div class="ac-status">
     <div class="ac-numbers">
       <div><strong>${xp.toLocaleString('en-US')}</strong><small>XP</small></div>
-      <div><strong>${count}<em>/27</em></strong><small>Cases solved</small></div>
+      <div><strong>${count}<em>/${tickets.length}</em></strong><small>Cases solved</small></div>
       <div><strong>${clean}</strong><small>Clean runs</small></div>
       <div><strong>${badges}<em>/9</em></strong><small>Badges</small></div>
     </div>
@@ -70,19 +83,43 @@ function trainingBar(data) {
    </div>
  </section>`
 }
-function home(data) {
+function home(data, filter) {
+  const missed = tickets.filter(t => data.scores[t.id] === 80)
+  const pick = filter === 'labs' ? subjects.map(s => s.cases.find(c => c.trace)) : missed
+  const choices = [
+    ['subjects', 'Subjects'],
+    ['labs', 'Signal labs'],
+    ['review', 'Review · ' + missed.length]
+  ]
+  const list =
+    filter === 'subjects'
+      ? subjects.map(s => course(s, data)).join('')
+      : pick
+          .map(t =>
+            button(
+              data.run?.ids.length === 1 && data.run.ids[0] === t.id ? 'resume' : 'case:' + t.id,
+              `<span class="ac-symbol">${icon(t.trace ? 'Activity' : 'RotateCcw', 23)}</span><span class="ac-id">${t.subject}</span>
+    <span class="ac-course-info"><strong>${t.title}</strong><span>${t.trace ? t.trace.input + ' · ' + t.trace.unit : t.complaint}</span></span>
+    <span class="ac-trail">${icon('ChevronRight', 19)}</span>
+    <span class="ac-course-footer">${data.scores[t.id] ? data.scores[t.id] + ' XP · Replay' : 'Open lab'}</span>`,
+              'ac-course'
+            )
+          )
+          .join('')
+
   return `<div class="ac-title"><div>${lead('ASE A1–A9 practice')}<h1>Technician academy</h1></div>
- <p>Read the shop reports, find the fault and verify the repair. <br>Original practice cases. No ASE certification or credit.</p></div>
+ <p>Read reports, measure signals and verify repairs. <br>Original practice cases. No ASE certification or credit.</p></div>
  ${trainingBar(data)}
- <div class="ac-row"><h2>Shop subjects</h2><small>Choose any system</small></div>
- <div class="ac-grid">${subjects.map(s => course(s, data)).join('')}</div>${intro}`
+ <div class="ac-row ac-filters"><h2>Practice bay</h2><div>${choices.map(([id, name]) => `<button type="button" data-study="filter:${id}" aria-pressed="${id === filter}">${name}</button>`).join('')}</div></div>
+ <p class="ac-tip">${filter === 'labs' ? 'Compare traces and find the largest difference. Each signal lab is case 04 in its subject.' : filter === 'subjects' ? 'Cases 01–03 earn a badge. Complete the signal lab and applied diagnosis to finish all five.' : 'Replay an 80 XP case without a retry to earn the remaining 20 XP.'}</p>
+ <div class="ac-grid">${list || '<p>Nothing to review yet. Cases solved with a retry will appear here.</p>'}</div>${intro}`
 }
 function topicPage(subject, data) {
-  const solved = subject.cases.filter(c => data.scores[c.id]).length
+  const solved = coreCount(subject, data)
   return `${goBack()}<div class="ac-topic-heading">${lead(subject.id + ' / ' + (subject.id === 'A9' ? 'Diesel specialty' : 'Automobile practice'))}
  <h1>${subject.title}</h1><p>${subject.summary}</p></div>
  <div class="ac-topic-list"><div class="ac-row"><h2>Shop cases</h2>
- <span class="ac-badge">${icon('Trophy', 17)} ${solved === 3 ? 'Badge earned' : solved + ' / 3 for badge'}</span></div>
+ <span class="ac-badge">${icon('Trophy', 17)} ${complete(subject, data) ? 'Badge earned · All 5 solved' : solved === 3 ? 'Badge earned' : solved + ' / 3 for badge'}</span></div>
  ${subject.cases
    .map((c, i) => {
      const score = data.scores[c.id],
@@ -105,6 +142,7 @@ function evidence(item, run) {
      if (seen)
        return `<div class="ac-report seen" tabindex="-1" data-result="${i}">
      <span class="ac-report-head">${check()} ${label}</span><span>${value}</span></div>`
+     if (item.trace && i === 1) return ''
      return button(
        'check:' + i,
        `<span class="ac-report-head">${icon('Search', 17)} ${label}${icon('Plus', 15)}</span>
@@ -120,7 +158,7 @@ function feedback(item, run, data) {
   const complete = right && run.phase === 1
   const message = run.phase ? item.verifyNote : item.diagnoses[run.pick][1]
   const subject = subjects.find(s => s.id === item.subject)
-  const badge = complete && subject.cases.every(c => data.scores[c.id])
+  const badge = complete && coreCount(subject, data) === 3
   const label = complete
     ? run.miss
       ? 'Case solved'
@@ -138,7 +176,7 @@ function feedback(item, run, data) {
           : 'Next case'
   return `<div class="ac-feedback ${right ? 'good' : 'bad'}" tabindex="-1" role="status">
  <strong>${right ? check() : icon('CircleAlert', 18)}${label}${complete ? ' · ' + (run.gain ? '+' + run.gain + ' XP' : 'Best ' + data.scores[item.id] + ' XP') : ''}</strong>
- <p>${message}</p>${badge ? `<div class="ac-badge">${icon('Trophy', 18)}${subject.id} badge earned</div>` : ''}
+ <p>${message}</p>${badge ? `<div class="ac-badge">${icon('Trophy', 18)}${subject.id} badge earned${subject.cases.every(c => data.scores[c.id]) ? ' · All 5 solved' : ''}</div>` : ''}
  ${right ? button('next', nextLabel + icon('ArrowRight', 17), 'btn primary compact') : button('retry', icon('RotateCcw', 17) + ' Try again', 'btn compact')}
  </div>`
 }
@@ -159,6 +197,7 @@ function casePage(data) {
  <h2>${icon('Wrench', 19)} Service request</h2>
  <p class="ac-complaint">${item.complaint}</p>
  ${evidence(item, run)}
+ ${item.trace ? scope(item, run) : ''}
  ${button('inspect', icon('Boxes', 18) + ' Inspect in 3D · ' + mechanismNames[item.mechanism], 'txt ac-inspect')}
  ${item.subject === 'A9' ? button('diesel', icon('Engine', 18) + ' Explore diesel combustion', 'txt ac-inspect') : ''}
  </section>
@@ -166,9 +205,10 @@ function casePage(data) {
  <div class="ac-steps">${['Read reports', 'Diagnose', 'Verify'].map((name, i) => `<span class="${(!ready ? 0 : run.phase + 1) === i ? 'active' : ''}">${i + 1} ${name}</span>`).join('')}</div>
  ${run.phase ? `<small>Diagnosis · ${item.diagnoses[0][0]}</small>` : ''}
  <h3 tabindex="-1">${question}</h3>
- ${ready ? '' : '<p class="ac-wait">Open both test reports to make your first decision.</p>'}
+ ${ready ? '' : `<p class="ac-wait">${item.trace ? ['Open the shop report and record the largest signal gap.', 'Record the largest gap on the chart.', 'Open the shop report.'][run.seen] : 'Open both test reports to make your first decision.'}</p>`}
  <div class="ac-options">${list.map(({ index, text }, i) => button('answer:' + i, `<span>${String.fromCharCode(65 + i)}</span>${esc(text)}${index === run.pick ? (correct ? check() : icon('X', 18)) : ''}`, 'ac-answer' + (run.pick === index ? (correct ? ' right' : ' wrong') : ''), !ready || run.pick !== null)).join('')}</div>
  ${feedback(item, run, data)}
+ ${item.intro ? `<aside class="ac-theory"><strong>How it works</strong><p>${item.intro}</p></aside>` : ''}
  </section></div>
  <p class="ac-note">Simulated reports only. Use the vehicle’s service information and trained supervision for real repairs.</p>`
 }
@@ -180,11 +220,12 @@ function recap(score, data) {
 
 export function mountAcademy(root, state, save, inspect) {
   const data = (state.academy = restoreAcademy(state.academy))
-  let view = 'home',
+  let filter = 'subjects',
+    view = 'home',
     subject,
     score = 0
   function draw(focus) {
-    root.innerHTML = `<div class="page academy">${view === 'home' ? home(data) : view === 'topic' ? topicPage(subject, data) : view === 'case' ? casePage(data) : recap(score, data)}</div>`
+    root.innerHTML = `<div class="page academy">${view === 'home' ? home(data, filter) : view === 'topic' ? topicPage(subject, data) : view === 'case' ? casePage(data) : recap(score, data)}</div>`
     if (!focus) return
     const target = root.querySelector(focus)
     if (!target) return
@@ -198,7 +239,10 @@ export function mountAcademy(root, state, save, inspect) {
     if (!control || control.disabled || !root.contains(control)) return
     const [action, key] = control.dataset.study.split(':')
     let focus = 'h1'
-    if (action === 'home') view = 'home'
+    if (action === 'filter') {
+      filter = key
+      focus = '[data-study="filter:' + filter + '"]'
+    } else if (action === 'home') view = 'home'
     else if (action === 'topic') {
       subject = subjects.find(s => s.id === key)
       view = 'topic'
@@ -213,7 +257,28 @@ export function mountAcademy(root, state, save, inspect) {
         item = byId.get(run.ids[run.index])
       if (action === 'diesel') return inspect('engine', 'diesel')
       if (action === 'inspect') return inspect(item.mechanism, item.id === 'A1-1' ? 'gasoline' : null)
-      const done = stepCase(data, action, Number(key))
+      if (action === 'repair') {
+        const show = control.getAttribute('aria-pressed') !== 'true'
+        control.setAttribute('aria-pressed', show)
+        control.textContent = show ? 'Show original fault' : 'Simulate repaired trace'
+        return moveProbe(root, item.trace)
+      }
+      const index = Number(root.querySelector('#sample-index')?.value)
+      if (item.trace && action === 'check' && key === '1' && index !== item.trace.target) {
+        const gap = sample(item.trace, index).gap
+        root.querySelector('.ac-try').textContent =
+          `Gap of ${gap} ${item.trace.unit}. Another sample has a larger gap. Compare the vertical distance between the lines.`
+        return
+      }
+      if (item.trace && action === 'check' && key === '0' && !(run.seen & 2)) {
+        stepCase(data, action, 0)
+        save()
+        draw('[data-result="0"]')
+        root.querySelector('#sample-index').value = index
+        moveProbe(root, item.trace)
+        return
+      }
+      const done = stepCase(data, action, Number(key), index)
       if (done) {
         if (run.ids.length === 5) {
           view = 'recap'
@@ -229,7 +294,15 @@ export function mountAcademy(root, state, save, inspect) {
     }
     draw(focus)
   }
+  function input(event) {
+    if (event.target.id === 'sample-index' && data.run)
+      moveProbe(root, byId.get(data.run.ids[data.run.index]).trace)
+  }
+  root.addEventListener('input', input)
   root.addEventListener('click', click)
   draw()
-  return () => root.removeEventListener('click', click)
+  return () => {
+    root.removeEventListener('click', click)
+    root.removeEventListener('input', input)
+  }
 }

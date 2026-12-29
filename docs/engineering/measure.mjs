@@ -10,6 +10,7 @@ import { STEP } from '../../src/heat.js'
 import { drivingGuide } from '../../src/drivingGuide.js'
 import { course } from '../../src/events.js'
 import { poseAt } from '../../src/alignmentChecks.js'
+import { deliver } from '../../src/nitrous.js'
 
 const car = carById('gtr')
 const stock = specFor(car)
@@ -60,10 +61,42 @@ function suspension(stiffness) {
   })
 }
 
+// Clamp RPM and gear on a virtual bench to isolate the controller. One trial
+// holds X throughout. In the other, let go for two seconds at the same load.
+function nitrous(kit, pause) {
+  const garage = initial()
+  const unit = garage.fleet[0]
+  const draft = { ...unit.build, parts: [kit, 'cooling', 'driveline'] }
+  const { issues, spec } = invoice(garage, unit, draft)
+  assert.deepEqual(issues, [])
+  const v = createVehicle(spec)
+  v.rpm = 5000
+  v.gear = 3
+  const rows = []
+  for (let tick = 0; tick <= 13 * 120; tick++) {
+    const release = pause && tick > 4 * 120 && tick <= 6 * 120
+    const input = { nitrous: release ? 0 : 1, brake: 0, handbrake: 0 }
+    const torque = tick ? deliver(v, input, STEP, 1, 0) : 0
+    if (tick % 12 === 0) {
+      const { power, lb, pressure, status } = v.bottle
+      rows.push([tenth(power), Number(lb.toFixed(3)), tenth(pressure * 100), tenth(torque), status])
+    }
+  }
+  return rows
+}
+
 const data = {
   runs: [1, 0.76].map(surface => [braking(surface, true), braking(surface, false)]),
   bends: [1, 0.76].map(surface => [corner(surface, 0), corner(surface, 0.7)]),
-  springs: [75, 100, 175].map(suspension)
+  springs: [75, 100, 175].map(suspension),
+  shots: ['nos50', 'nos100'].map(kit => [nitrous(kit, false), nitrous(kit, true)])
+}
+for (const [held, split] of data.shots) {
+  assert.ok(held[1][0] > 0 && held[1][0] < held[6][0])
+  assert.equal(split[40][1], split[60][1])
+  assert.ok(split[40][2] < split[60][2])
+  assert.equal(held.at(-1)[0], 0)
+  assert.ok(split.at(-1)[0] > 0)
 }
 assert.ok(data.runs[0][0][10][0] < data.runs[0][1][10][0])
 assert.ok(data.runs[0][0][50][1] < data.runs[1][0][50][1])
@@ -78,7 +111,7 @@ const output =
   original.slice(0, start) + JSON.stringify(data).replaceAll('<', '\\u003c') + original.slice(end)
 if (process.argv.includes('--write')) writeFileSync(path, output)
 else assert.ok(output === original, 'Readings differ. Review the model and regenerate with --write.')
-console.log('Brake, corner and suspension samples verified.')
+console.log('Brake, corner, suspension and nitrous samples verified.')
 for (const [surface, [good, fault]] of data.runs.entries()) {
   console.log(
     surface ? 'Wet' : 'Dry',

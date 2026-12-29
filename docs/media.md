@@ -18,7 +18,9 @@ The original photographer retains credit for each photograph. The game uses resi
 
 ## Spectators and garage characters
 
-[Casual Man, Casual Woman, Business Woman and Runner](https://vinish.dev/free-3d-models/people) by vinish.dev, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game uses the glTF models with scale and pose adjustments, idle and walking animation, head tracking and simplified rendering for grandstands. In the garage the four selectable characters use idle, walk and run animations with transitions controlled by the player.
+The two garage crew models in `public/art/crew-1.glb` and `crew-2.glb` use [MakeHuman assets distributed through MPFB 2 and Flemming Funch’s VRM Avatar Maker](https://github.com/ffunch/vrm-avatar-maker/blob/1435345c66da752e0e7a3b6cbae2c09bb1766c98/ASSETS.md), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Each adult body was fitted with the work overalls (`male_worksuit01`), shoes (`shoes01`), eyes (`low-poly`), brows (`eyebrow001`), lashes (`eyelashes01`) and hair (`short01` or `ponytail01`). The game files retain the visible surfaces, embedded textures, a 55-joint skeleton and eyelid motion. Revline adds four uniform finishes, the headset geometry and the [movement solver](../src/crew.js).
+
+[Casual Man, Casual Woman, Business Woman and Runner](https://vinish.dev/free-3d-models/people) by vinish.dev, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game uses the glTF models with scale and pose adjustments, idle and walking animation, head tracking and simplified rendering for grandstands. These models also provide a fallback if a garage crew file fails to load.
 
 ## Lighting and reflection maps
 

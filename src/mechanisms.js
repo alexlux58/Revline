@@ -620,7 +620,47 @@ function shop(crane) {
   return k.finish()
 }
 
+function nitrous() {
+  const k = kit(),
+    { group, cyl, ring, box, ball, tube, flow, part } = k
+  const bottle = part(group, -1.4, -0.22, 0)
+  const blue = 0x136bdf
+  cyl(bottle, blue, 0, 0, 0, 0.46, 1.74, 'y')
+  for (const sign of [-1, 1]) {
+    ball(bottle, blue, 0, sign * 0.87, 0, 0.46).scale.y = 0.52
+    cyl(bottle, alloy, 0, sign * 0.64, 0, 0.47, 0.106, 'y')
+    ring(bottle, black, 0, sign * 0.64, 0, 0.47, 0.014, 'y')
+  }
+  cyl(bottle, brass, 0, 1.2, 0, 0.13, 0.34, 'y')
+  ring(bottle, red, 0, 1.39, 0, 0.2, 0.036, 'y')
+  for (let i = 0; i < 3; i++) box(bottle, red, 0, 1.39, 0, 0.38, 0.04, 0.036).rotation.y = (i * pi) / 3
+  cyl(bottle, iron, 0, 1.06, 0.22, 0.16, 0.11, 'z')
+  cyl(bottle, alloy, 0, 1.06, 0.28, 0.135, 0.02, 'z')
+  box(bottle, red, 0.027, 1.1, 0.3, 0.014, 0.117, 0.01).rotation.z = -0.56
+  const intake = part(group, 1.18, -0.76, 0)
+  cyl(intake, iron, 0, 0, 0, 0.34, 2.1, 'x')
+  for (const x of [-1, -0.72, 0.68, 1]) ring(intake, alloy, x, 0, 0, 0.347, 0.035, 'x')
+  cyl(intake, brass, 0, 0.4, 0, 0.094, 0.52, 'y')
+  for (const [color, z] of [
+    [cyan, 0.14],
+    [red, -0.14]
+  ]) {
+    const x = color === cyan ? -0.28 : 0.64
+    cyl(group, iron, x, 0.78, z, 0.16, 0.48, 'y')
+    for (const y of [0.55, 0.99]) cyl(group, brass, x, y, z, 0.19, 0.062, 'y')
+    const path = tube(group, black, 0.056, [
+      [color === cyan ? -1.34 : 1.97, 0.94, z],
+      [x, 1.22, z],
+      [x, 0.36, z],
+      [1.17, 0.16, z],
+      [1.18, -0.23, 0]
+    ])
+    flow(group, color, path, 11, 3, 0.076)
+  }
+  return k.finish()
+}
 const factories = {
+  nitrous,
   engine: engineModel,
   gearbox,
   brakes,

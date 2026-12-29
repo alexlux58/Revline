@@ -7,6 +7,7 @@ const labels = {
   brake: 'Brake',
   clutch: 'Clutch',
   handbrake: 'Handbrake',
+  nitrous: 'Nitrous',
   down: 'Downshift',
   up: 'Upshift',
   g1: '1st',
@@ -44,7 +45,7 @@ export function measure(pad, binding, dead = 0.03) {
 
 export function learn(name, pad) {
   const steering = name === 'steer'
-  const latch = isGate(name) || name === 'up' || name === 'down' || name === 'handbrake'
+  const latch = isGate(name) || name === 'up' || name === 'down' || name === 'handbrake' || name === 'nitrous'
   const inputs = channels(pad).filter(key => !steering || key[0] === 'A')
   const baseline = Object.fromEntries(inputs.map(key => [key, raw(pad, key)]))
   let key, max, min, started
@@ -110,6 +111,7 @@ const driveKeys = {
   KeyS: 'brake',
   ArrowDown: 'brake',
   Space: 'handbrake',
+  KeyX: 'nitrous',
   KeyQ: 'down',
   KeyE: 'up',
   ShiftLeft: 'clutch',
@@ -257,6 +259,7 @@ export function createControls() {
         throttle: 0,
         brake: 0,
         handbrake: 0,
+        nitrous: 0,
         clutch: 0,
         shift: 0,
         gear: 0,
@@ -308,6 +311,7 @@ export function createControls() {
       throttle: pedal('throttle'),
       brake: pedal('brake'),
       handbrake: pedal('handbrake'),
+      nitrous: pedal('nitrous'),
       clutch: pedal('clutch'),
       shift: prefs.mode === 'sequential' ? shift : 0,
       gear: prefs.mode === 'h' ? gear : 0,
@@ -332,6 +336,7 @@ export function createControls() {
     overlay.className = 'drv-touch'
     overlay.innerHTML =
       group(
+        el.dataset.nitrous === 'on' ? row(button('nitrous', 'NOS')) : '',
         row(h ? button('clutch', 'Clutch') : '', button('handbrake', 'Handbrake')),
         row(button('left', '←'), button('right', '→'))
       ) +
@@ -498,7 +503,7 @@ export function createControls() {
           <label>Dead zone <input type="range" min="0" max="15" step="1" value="${current.dead}"><output>${current.dead}%</output></label>
         </div>
         <p>Press and release each pedal once. Start each mapping with the wheel centered, pedals released and shifter in neutral. Check that the bars return to zero.</p>
-        <div class="drv-grid">${renderBindings(['steer', 'throttle', 'brake', 'clutch', 'handbrake', 'down', 'up'])}</div>
+        <div class="drv-grid">${renderBindings(['steer', 'throttle', 'brake', 'clutch', 'handbrake', 'nitrous', 'down', 'up'])}</div>
         <h3>Six-speed shifter</h3>
         <div class="drv-grid">${renderBindings(gates)}</div>
         <details class="drv-raw"><summary>Raw signals · ${pad.axes.length} axes / ${pad.buttons.length} buttons</summary>

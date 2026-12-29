@@ -8,7 +8,7 @@ Crossing the finish line changes two things. The game can pay you for the event,
 
 ## 1. Follow the money
 
-[`finish`](../../src/heat.js#L122-L142) calculates the result. [`endScreen`](../../src/race.js) passes the final time and win flag to the [callback in `main.js`](../../src/main.js#L604-L632). The callback skips rewards on a loan car. For an owned car it calls [`reward`](../../src/economy.js#L190-L206) and asks the current profile to save.
+[`finish`](../../src/heat.js#L126-L146) calculates the result. [`endScreen`](../../src/race.js) passes the final time and win flag to the [callback in `main.js`](../../src/main.js#L636-L665). The callback skips rewards on a loan car. For an owned car it calls [`reward`](../../src/economy.js#L206-L222) and asks the current profile to save.
 
 A personal best belongs to a car and an event key. The same car can keep different bests for a wet time trial and a dry race. [`racePlan`](../../src/events.js#L30-L79) chooses the key and the prizes, including the difficulty multiplier. The model uses simulated dollars.
 
@@ -42,7 +42,20 @@ true
 false
 ```
 
-Each win adds $3,300 to the initial $38,500 balance. The personal best stays at 11.4 seconds. The final line deliberately selects an index just beyond the last car. [`validateSave`](../../src/saveFormat.js#L171) rejects that snapshot. Run the snippet again for a fresh garage. This validation checks the shape and permitted values of a save. It does not prove a lap was driven.
+Each win adds $3,300 to the initial $38,500 balance. The personal best stays at 11.4 seconds. The final line deliberately selects an index just beyond the last car. [`validateSave`](../../src/saveFormat.js#L185) rejects that snapshot. Run the snippet again for a fresh garage. This validation checks the shape and permitted values of a save. It does not prove a lap was driven.
+
+### Which numbers survive a race?
+
+Finishing and saving consumables are separate operations. An owned car can return with less tread and less nitrous even when you quit before the finish. Pause, finish and exit all check for changes. The [race handler](../../src/race.js#L184-L199) skips unchanged readings and loan cars.
+
+| In memory | What goes into the garage | Check it |
+| --- | --- | --- |
+| Four tire wear values | Per-car wear for the installed compound | [`recordWear`](../../src/alignment.js) |
+| Bottle charge in pounds | `nitrousLb` on the car, from 0 to 10 | [Save validation](../../src/saveFormat.js#L137-L171) |
+| Pressure, current flow and burst timer | Recreated for each new race | [`bottle`](../../src/nitrous.js#L26-L32) |
+| Diagnostic reports and case answers | Case IDs, best scores and current attempt | [Academy restore logic](../../src/lessons.js) |
+
+**An empty bottle is meaningful.** The controller reads `unit?.nitrousLb ?? capacity`. The double question mark supplies a full bottle when the field is absent, which handles an older garage. A saved zero stays zero. Refitting an owned kit preserves the car’s inventory. In the workshop, **Refill installed bottle** quotes $9 per missing pound, rounded up to the next whole game dollar. The confirmed [service](../../src/nitrous.js#L84-L91) spends immediately. Editing an ordinary parts draft leaves the wallet alone.
 
 ## 2. Find the copy that owns your progress
 
@@ -62,6 +75,8 @@ An **origin** combines protocol, host and port. A different port can explain why
 flowchart TD
   X["Owned race ends"] --> R["reward updates state"]
   R --> Q["profiles.save"]
+  W["Pause, finish or exit"] -->|Owned car and readings changed| U["Record tire wear and bottle charge"]
+  U --> Q
   Q -->|Guest| G{"Stored text changed since loading?"}
   G -->|No| L["localStorage / revline-v1"]
   G -->|Yes| H["Keep the edit in this tab and warn"]
@@ -77,7 +92,7 @@ flowchart TD
 
 [`guest` and `writeGuest`](../../src/profiles.js#L38-L91) read and compare `revline-v1`. On an ordinary write the code compares the browser’s current text with the last version the tab saw. An unexpected change warns about another writer. This is a check followed by a write, so avoid simultaneous edits. A corrupt existing save is preserved instead of immediately being overwritten by a fresh garage.
 
-Use **Guest → Download backup** to keep a separate JSON snapshot. **Restore backup** [checks it and offers a preview](../../src/accountPanel.js#L55-L72) before replacing a garage. A replacement takes the whole snapshot. Wheel mappings and personal engine recordings have separate browser storage. Credentials and an active login are outside a garage backup.
+Use **Guest → Download backup** to keep a separate JSON snapshot. **Restore backup** [checks it and offers a preview](../../src/accountPanel.js#L55-L72) before replacing a garage. A replacement takes the whole snapshot. Wheel mappings and personal engine recordings have separate browser storage. [Radio settings](../../src/radio.js#L16-L41) use the browser key `revline.radio.v1` for the station, track index, volume and playback preference. These settings stay with the browser profile and origin. Credentials and an active login are outside a garage backup.
 
 ### Local account path
 
@@ -121,7 +136,7 @@ The key is the [database update condition](../../server/accounts.mjs#L143-L150) 
 
 | Observation | Start here | Healthy signal |
 | --- | --- | --- |
-| Finish screen pays nothing | [Owned versus loan callback](../../src/main.js#L604-L632) | An owned race returns a reward. A test drive leaves records and balance alone |
+| Finish screen pays nothing | [Owned versus loan callback](../../src/main.js#L636-L665) | An owned race returns a reward. A test drive leaves records and balance alone |
 | Correct balance until reload | [Profile status](../../src/profiles.js) and launch address | Same guest location or same signed-in account, with no pending error |
 | HTTP 401 | [Session check](../../server/accounts.mjs#L197-L222) | Sign back in to the original account before retrying |
 | HTTP 409 | [Compare and choose](../../src/accountPanel.js#L210-L244) | Confirm the account first, then compare revisions if two saves diverged |

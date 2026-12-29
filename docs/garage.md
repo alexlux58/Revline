@@ -20,7 +20,11 @@ See the [tool lab](tool-lab.md) for the dyno, pressure gauge, torque wrench, inf
 
 Select **Turntable** for a continuous orbit or drag across the vehicle and scroll to zoom. The camera button opens a separate 3D photo studio. Use its Front, Side and Rear controls or drag, scroll and press the left and right arrow keys to frame the car. **Save PNG** exports the current rendering without the buttons. Press Escape to restore your garage view. Raise the lift and choose **Body off** to find the subframes, axle shafts, springs and exhaust. The lift is a viewing aid. The game omits real lifting points and shop safety procedures.
 
-Choose **Walk garage** to step onto the floor. Use WASD or the arrow keys to move relative to your view. Hold Shift to run. Drag to turn. V cycles four characters. Escape returns to the garage overview. You can also use the touch controls or choose a destination from **Walk to**. The character walks around cars and furniture. Press E or click the prompt when you arrive.
+Choose **Walk garage** to step onto the floor. Use WASD or the arrow keys to move relative to your view. Hold Shift to run. Drag to turn. **V** cycles four crew looks, including two with a pit headset. Escape returns to the garage overview. You can also use the touch controls or choose a destination from **Walk to**. The character walks around cars and furniture. Press E or click the prompt when you arrive.
+
+![Garage crew in the four selectable uniforms, with the two pit headsets on the right](previews/crew.jpg)
+
+Try walking toward a car and holding the key when you reach it. The mechanic stops stepping once the car blocks movement. The [animation](../src/crew.js) uses the distance traveled after collision checks to decide where each boot belongs. It then solves the hip and knee angles to reach that spot, a technique called *inverse kinematics*. Shift into a run to see the longer stride, higher heels, bent elbows and forward lean. At rest, look for weight shifts, breathing and blinking.
 
 | Destination | What to try |
 |---|---|

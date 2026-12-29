@@ -35,7 +35,7 @@ function rounded(points, r = 0.012) {
   }
   return result
 }
-function surface(point, sign = 1) {
+export function surface(point, sign = 1) {
   const at = (x, y, offset = 0) => point(sign * x, y, offset)
   function fill(mat, c, outline, z = 0, r = 0.015) {
     const ring = rounded(outline, r)

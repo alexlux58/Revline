@@ -1,14 +1,33 @@
 # Revline
 
-[Play Revline on AlexFlux](https://www.alexflux.com/demos/garage/index.html) · [Browse all 31 vehicles](docs/catalog.md)
+[Play Revline on AlexFlux](https://www.alexflux.com/demos/garage/index.html) · [Browse all 38 vehicles](docs/catalog.md)
 
 Build a car, inspect its moving parts and race across 13 city circuits, an alpine loop or a drag strip. Revline runs on desktop Chrome with WebGL 2. All purchases use play money.
+
+## Revline 0.12
+
+**Try a gearbox change.** Pick a BMW M3 in the garage and open **Build & tune → Engine**. Select the Competition package. In **Build requirements**, choose the matching automatic and check how the total changes. The button updates the draft. Review the tool costs and install only when you’re ready to pay.
+
+| Where to go | What to try |
+| --- | --- |
+| [Dealership](docs/lineup12.md) | Compare both Hondas, the CR-V Sport Hybrid and Civic Type R, with the VW Golf GTI. Test the Porsche 911 GT3 RS, Lexus LFA, Cadillac CT5-V Blackwing and Jeep Grand Cherokee Trackhawk for free. |
+| [Workshop](docs/race12.md) | Select required parts directly from a warning. Preview a 50 or 100 hp nitrous kit and see which supporting upgrades and gearbox capacity your car needs. |
+| [Race](docs/race12.md) | Watch the route outline and starting lights as the course loads. With a kit installed, hold **X** under full throttle from second gear. See how remaining charge and rpm change the power. |
+| [Revline Radio](docs/audio.md#revline-radio) | Pick a station and set the music volume. While racing, **M** toggles music and **]** skips a track. |
+| [Walk garage](docs/garage.md) | Press **V** to cycle through four animated crew looks. Walk up to the workbench and press **E**. |
+| [Academy](docs/academy.md) | Solve 45 cases across A1–A9, including nine signal labs. Move the probe on a diagnostic trace and explain which reading points to the fault. |
+
+| [Civic Type R](docs/lineup12.md) | [911 GT3 RS](docs/lineup12.md) | [Grand Cherokee Trackhawk](docs/lineup12.md) |
+| --- | --- | --- |
+| ![White Civic Type R with a vented hood](public/art/bay-civicR.webp) | ![Lime 911 with a high rear wing](public/art/bay-gt3rs.webp) | ![Silver Trackhawk with a seven-slot grille](public/art/bay-trackhawk.webp) |
 
 ## Learn how it was built
 
 **[Start the illustrated engineering guide](docs/engineering/README.md)** · [Download the interactive lab](https://raw.githubusercontent.com/alexlux58/Revline/main/docs/engineering/lab.html) · [Read the lab source](docs/engineering/lab.html)
 
 What should happen if you press the brake at 90 mph while still holding the accelerator? Open the saved HTML lab in Chrome. Switch **Normal → Fault**, watch both speed curves and follow the file links into the actual physics code. The lab works offline and leaves your garage alone.
+
+The five experiments cover **Braking**, **Turn-in**, **Suspension**, **Save conflict** and **Nitrous**. Try the last one at 5,000 rpm in third gear. Compare one long request with two short bursts and watch the controller status when power drops. [Follow the inputs through the model](docs/physics.md#nitrous-on-the-virtual-bench).
 
 | Follow a feature | What you can try |
 | --- | --- |
@@ -35,7 +54,7 @@ This independent educational project has no affiliation with vehicle manufacture
 
 ![McLaren 570S, Lamborghini Aventador SVJ and Porsche 911 Turbo S with custom paint](docs/previews/super-lineup.jpg)
 
-## New in Revline 0.11
+## Your first lap
 
 ![GT-R approaching the first corner in Downtown LA](docs/previews/keyboard-zone.png)
 
@@ -43,22 +62,22 @@ Choose a GT-R and start a solo lap in Downtown LA. Hold **W** to accelerate. Lif
 
 [Try the first turn](docs/keyboard.md) · [Corner exit](docs/previews/keyboard-exit.png) · [Updated chase camera](docs/previews/keyboard-fast.png)
 
-### Garage and driver updates since 0.7
+### Garage and driver profiles
 
 - **Driver profiles (0.10)**. [AlexFlux](https://www.alexflux.com/demos/garage/index.html) saves your guest garage in the current browser. Use **Guest → Download backup** before switching devices. Select **Restore backup** to preview the saved garage before replacing the current one. For accounts on your own computer, build the game and run `npm start` or use the [Mac](Start%20Revline.command) or [Windows](Start%20Revline.cmd) launcher. See [driver profiles and recovery](docs/accounts.md).
 - **Alignment and tire wear (0.9)**. Adjust each axle, simulate a bump and inspect wheel clearance. A test drive lets you try a setup without wearing the tires on your saved car. See the [alignment experiment](docs/alignment.md).
-- **Body and wheels (0.8)**. All 31 cars support rims, ride height, body kits and aero changes. Test your draft, compare it with the installed setup and review the full cost before paying. See [Body & wheels](docs/fitment.md).
+- **Body and wheels (0.8)**. All 38 cars support rims, ride height, body kits and aero changes. Test your draft, compare it with the installed setup and review the full cost before paying. See [Body & wheels](docs/fitment.md).
 
 ![GT-R with a widebody kit and forged wheels](docs/previews/fit-hero.png)
 
-## New in Revline 0.7
+## Dealership, paint and tools
 
-[All 31 cars and prices](docs/catalog.md) · [Model credits and differences](docs/bodywork.md)
+[All 38 cars and prices](docs/catalog.md) · [Model credits and differences](docs/bodywork.md)
 
-- **Dealership → New arrivals** includes the Aventador SVJ, 570S, DB11 V12, R8 V10 plus, 911 Turbo S, One:1, Miata, 86, NSX and 370Z. Sort by power, price or year. Try **Free test drive** on the last course selected under **Race**. Test drives have no entry fee, traffic, rewards or records.
+- **Dealership → New arrivals** groups the [seven latest builds](docs/lineup12.md) with ten earlier additions. Sort by power, price or year. Try **Free test drive** on the last course selected under **Race**. Test drives have no entry fee, traffic, rewards or records.
 - **Garage → Paint & wraps** offers 36 swatches, custom colors, five finishes, eleven vinyl designs and separate rim and brake-caliper colors. Hold the eye button to compare. Save a picture or apply the design to the active car. Reusing purchased finishes on that car is free. **My looks** stores applied combinations.
 - **Dealership → a car → Paint & wraps** previews any design without a purchase. Choose **Free test drive with this look** to take the preview onto the track.
-- **Workshop → Garage tools** offers six new interactive instruments with free demos. See the [tool lab](docs/tool-lab.md) for an experiment comparing a stock Supra with a modified intake.
+- **Workshop → Garage tools** offers six interactive instruments with free demos. See the [tool lab](docs/tool-lab.md) for an experiment comparing a stock Supra with a modified intake.
 
 [New arrivals](docs/previews/paint-dealer.png) · [Paint](docs/previews/paint-color.png) · [Wraps](docs/previews/paint-svj.png) · [Wheels](docs/previews/paint-wheel.png) · [On track](docs/previews/paint-drive.png) · [Dyno](docs/previews/tool-tuned.png) · [Garage guide](docs/garage.md)
 
@@ -80,13 +99,15 @@ Use **Turntable** to orbit the active car. Drag to take over or click the reset 
 
 ## Walk the garage
 
-Select **Walk garage**. Use WASD to move, hold Shift to run, drag to look and press E at a car or station. V changes your character. Choose **Walk to** for automatic navigation. Escape returns to car view. Select **Lift**, **Body off** or **3D inspection → Underneath** to see the chassis. Numbers on the exposed chassis open individual systems.
+Select **Walk garage**. Use WASD to move, hold Shift to run, drag to look and press E at a car or station. **V** changes your character. Choose **Walk to** for automatic navigation. Escape returns to car view. Select **Lift**, **Body off** or **3D inspection → Underneath** to see the chassis. Numbers on the exposed chassis open individual systems.
 
 In **Workshop → Engine**, choose a stroke, separate the head or scrub the timeline. Expand the model to experiment with engine speed. The 3D icon beside any part previews it without changing your draft. See the [garage controls and engineering examples](docs/garage.md).
 
-In **Academy**, solve 27 fictional cases across A1 to A9. Begin with **One weak cylinder**. Read two reports, decide what failed and choose how to verify the repair. Three solved cases unlock a mixed challenge. The [academy guide](docs/academy.md) explains XP, badges and ASE requirements. This is independent practice and awards no ASE credit.
+![Crew member in the 3D garage](docs/previews/crew.jpg)
 
-[Garage](docs/previews/garage.png) · [Walk view](docs/previews/walk.png) · [Engine cutaway](docs/previews/pistons.png) · [Assembly](docs/previews/assembly.png) · [Technician academy](docs/previews/school.png)
+In **Academy**, solve 45 fictional cases across A1 to A9. Begin with **One weak cylinder**. Read two reports, decide what failed and choose how to verify the repair. Three solved cases unlock a mixed challenge. Complete the first three cases of any subject for its badge. Cases 04 and 05 add a signal lab and another diagnosis. The [academy guide](docs/academy.md) explains XP, badges and ASE requirements. This is independent practice and awards no ASE credit.
+
+[Garage](docs/previews/garage.png) · [Walk view](docs/previews/crew.jpg) · [Engine cutaway](docs/previews/pistons.png) · [Assembly](docs/previews/assembly.png) · [Technician academy](docs/previews/school.png)
 
 ## Driving views and sound
 
@@ -119,7 +140,7 @@ The [city guide and sources](docs/cities.md) cover Downtown Los Angeles, Santa M
 ## First drive
 
 1. The starting garage has a GT-R Premium, BMW M3, GR Supra 3.0 and Challenger SXT, plus $38,500 in play money. Select the GT-R, then **Race now → Quarter mile → AI race → Normal → Start race**. Hold **W** through the countdown. You should see about 11.4 seconds with the stock GT-R in automatic mode. Your clock starts on green. The single computer opponent drives the stock trim with a 0.34 s reaction delay on Normal.
-2. In **Build & tune → Tuning**, try **Custom** at +8% output. The preview requires more cooling. Choose **Parts → Cooling package**, then **Test setup before installing**. Compare the time spent at the grip limit, speed and stopping distance. The test uses a full-throttle launch and an independent braking run.
+2. In **Build & tune → Tuning**, try **Custom** at +8% output. The preview requires more cooling. Choose **Fit Cooling package** under **Build requirements**, then **Test setup before installing**. Compare the time spent at the grip limit, speed and stopping distance. The test uses a full-throttle launch and an independent braking run.
 3. Check **Review build** for added costs, including the laptop and software. **Install build** spends the displayed amount. **Reset** returns the draft to the installed setup. Tools are shared. Previously purchased parts stay with their car.
 4. Try **Alpine circuit → Solo time trial → Normal**. Brake before the first right, roughly 140 m down the straight. Aim for about 56 mph through it and use short steering inputs with a keyboard. Watch the map and corner cues. Finish the 1.43 km lap under 75 seconds to win.
 
@@ -137,6 +158,7 @@ With the game tab focused, press a wheel button, then click the steering wheel i
 
 - **W / S** or **↑ / ↓** control throttle and brake. **A / D** or **← / →** steer. The brake key takes priority. In automatic, release the brake after stopping and hold it again for reverse.
 - **Space** applies the handbrake. **Q / E** shift down and up in paddle mode. **Shift** is the clutch and **1–6** select gears in a six-speed manual. **N** selects neutral and **Z** selects reverse in H-pattern mode.
+- Hold **X** to request nitrous with a kit installed. Check the bottle status when it does not engage. **L** toggles the racing line. **M** toggles the radio and **]** skips to the next track.
 - **C** cycles between chase, forward, raised chase and cockpit. Hold **B** to look back. Press **G** in the cockpit to show or hide the driver’s hands. **F** opens photo mode. **R** recovers. **Esc** or **P** pauses. The game pauses on loss of focus or an active controller disconnect.
 
 Chrome can only map axes and buttons exposed by the operating system. Wheel support remains hardware-dependent, especially on macOS. There is no steering force feedback or PS5 version.
@@ -151,7 +173,7 @@ Select six chassis systems on the 3D frame, the blueprint or the parts list, the
 
 On the website, guest progress belongs to your browser profile on that site. The standalone file and local launcher each have separate guest saves. Backups transfer cars, setups, designs, tools, balance, records, preferences and Academy progress. Wheel calibration and personal engine recordings stay in the original browser. The optional launcher saves accounts on your computer in `.revline-data/`. Keep that directory private and outside the web root.
 
-Racing uses [adapted vehicle bodies and original geometry](docs/bodywork.md) with a shared racing cockpit. The garage, dealership and racing views share the same vehicle models. Mechanical assemblies use simplified teaching geometry. City geometry is approximate. Real photographs serve as location references and street displays. The rigged spectators stay behind barriers. Engine samples include other years, aftermarket exhausts and related engines. The simulation estimates forces at each axle, with simplified grip, engine output, driver aids and transmissions. Damage is a per-race estimate. The simulation tracks tire wear. It omits component-level mechanical failure, heat and wear on other parts. Treat fitment and performance as learning exercises. No calibration files are written to real vehicles.
+Racing uses [adapted vehicle bodies and original geometry](docs/bodywork.md) with a shared racing cockpit. The garage, dealership and racing views share the same vehicle models. Mechanical assemblies use simplified teaching geometry. City geometry is approximate. Real photographs serve as location references and street displays. The rigged spectators stay behind barriers. Engine samples include other years, aftermarket exhausts and related engines. The CR-V uses a simplified hybrid power curve and virtual shifts. The GT3 RS uses the existing Turbo S body with new aero. See the [model notes](docs/lineup12.md) before comparing trims. The simulation estimates forces at each axle, with simplified grip, engine output, driver aids and transmissions. Damage is a per-race estimate. The simulation tracks tire wear. It omits component-level mechanical failure, heat and wear on other parts. Treat fitment and performance as learning exercises. No calibration files are written to real vehicles.
 
 - [Crashes, damage and recovery](docs/crashes.md)
 - [Photographs, 3D people and panoramic lighting](docs/media.md)
@@ -169,6 +191,8 @@ After the quick start above, run the checks below in the repository root. The br
 npm test
 npm run build
 npm run check:accounts
+npm run check:release
+npm run check:academy
 npm run check
 npm run check:garage
 npm run check:studio
@@ -187,6 +211,8 @@ npm run check:audio
 
 The build writes `Revline.html`, a static web version under `dist/` and the local account server in `server/revline.mjs`. Run `npm start` to play with accounts. The Vite development server and static preview support guest mode. The account browser test uses a disposable local database and clean Chrome profiles. The rendering library is included in the single JavaScript entry, so Vite may warn about its size. The browser check starts a fresh headless Google Chrome profile and exercises the standalone file. It expects desktop Chrome to be installed. Screenshots go to the OS temporary directory. The optional simulated hardware check is `TEST_CONTROLS_CHROME=1 npm test` on macOS. An actual G29 remains necessary for physical verification.
 
+Use `npm run check:release` to exercise the new game flows in Chrome and `npm run check:academy` to verify the diagnostic activities. Run `node --test tests/lineup12.test.mjs` to check the new trim ratings, preview files, paint and brake lamps. Run `node docs/engineering/check-lab.mjs` to check the standalone engineering lab.
+
 Run `npm run check:alignment` for the dedicated clearance, per-axle setup, test drive, wear, service and LA crossing checks. Run `npm run check:fit` to check the offline studio, clearance errors, free test drive, checkout, saved draft and free refits in a fresh Chrome profile. The geometry tests sample 23 steering positions at the lowest permitted ride height for both flare styles on each car. They check added mesh vertices against the tire envelope at rest. Suspension compression and factory body tolerances remain outside that test. Run `node tools/fit-tour.mjs` to reproduce the four examples in a temporary directory.
 
 The city drive test replays a stock GT-R through the standalone game with simulated wheel and pedal input, then verifies placement, earnings and the saved time after reloading. It accelerates frame delivery while retaining every physics step.
@@ -202,4 +228,4 @@ Run `npm run dev` for editing on [localhost](http://127.0.0.1:5173/), or `npm ru
 
 ## Regenerate previews
 
-Use `EXPANSION=1 node tools/garage-tour.mjs` for the ten new models, `node tools/garage-tour.mjs` for a garage tour or `SHOWCASE=1 node tools/garage-tour.mjs` for a vehicle showcase. These commands use the offline build and require Chrome and FFmpeg. To record a driving clip or refresh the showroom thumbnails, start `npm run dev` and then run `node tools/gameplay.mjs` or `node tools/car-previews.mjs` in a second terminal. Keep the asset credits with any shared recordings.
+Use `EXPANSION=1 node tools/garage-tour.mjs` for the ten 0.7 models, `node tools/garage-tour.mjs` for a garage tour or `SHOWCASE=1 node tools/garage-tour.mjs` for a vehicle showcase. These commands use the offline build and require Chrome and FFmpeg. To record a driving clip or refresh the showroom thumbnails, start `npm run dev` and then run `node tools/gameplay.mjs` or `node tools/car-previews.mjs` in a second terminal. Keep the asset credits with any shared recordings.

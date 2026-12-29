@@ -8,6 +8,13 @@ import * as T from 'three'
 const challenger = [17, 240, 234, 227, 19, 247, 29, 75, 75, 95, 96]
 const hellcat = [16, 241, 234, 221, 18, 247, 28, 74, 74, 102, 102]
 const templates = {
+  crv: [21, 232, 228, 214, 21, 232, 21, 81, 81, 93, 93],
+  civicR: [14, 227, 223, 208, 14, 227, 14, 71, 71, 95, 95],
+  gti: [14, 212, 207, 192, 14, 212, 14, 68, 68, 89, 89],
+  gt3rs: [12, 226, 217, 195, 12, 225, 18, 69, 72, 93, 95],
+  lfa: [11, 222, 218, 203, 11, 222, 11, 73, 73, 95, 95],
+  blackwing: [14, 247, 243, 228, 14, 247, 14, 73, 73, 94, 94],
+  trackhawk: [21, 240, 236, 221, 21, 240, 21, 82, 82, 98, 98],
   gtr: [21, 242, 237, 226, 19, 233, 14, 75, 75, 93, 96],
   m3: [19, 231, 225, 211, 16, 250, 28, 70, 69, 94, 96],
   supra: [15, 220, 208, 194, 17, 217, 23, 68, 69, 91, 93],
@@ -366,7 +373,10 @@ export function fitBodyKit(body, spec, color, Batch, { W, wheels }) {
         const end = extremity > 0 ? offEnd : skirt
         // The front tire sweeps back toward the upper inside lip at full
         // steering lock. Recess the liner and blend into the outer panel.
-        const clearance = isFront && !truck && !suv ? 0.021 * (1 - smooth(rad, 0, 0.95)) : 0
+        const clearance =
+          isFront && !truck && (!suv || spec.id === 'crv' || spec.id === 'trackhawk')
+            ? 0.021 * (1 - smooth(rad, 0, 0.95))
+            : 0
         const y = height + (crown - height + half * rad + clearance) * h
         const factor = clamp(Math.min(t, 1 - t) / 0.117, 0, 1)
         // The outward shoulder thins as it wraps behind the bumper.

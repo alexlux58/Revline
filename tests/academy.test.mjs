@@ -18,7 +18,7 @@ const answer = (data, index) =>
   )
 const restore = data => restoreAcademy(JSON.parse(JSON.stringify(data)))
 function solve(data, miss = false) {
-  stepCase(data, 'check', 1)
+  stepCase(data, 'check', 1, byId.get(data.run.ids[data.run.index]).trace?.target)
   stepCase(data, 'check', 0)
   if (miss) {
     answer(data, 2)
@@ -30,7 +30,7 @@ function solve(data, miss = false) {
   return stepCase(data, 'next')
 }
 
-test('Each A-series subject has three distinct cases with feedback and supported 3D views', () => {
+test('Each A-series subject has five distinct cases with feedback and supported 3D views', () => {
   const keys = new Set([
     'engine',
     'gearbox',
@@ -49,10 +49,10 @@ test('Each A-series subject has three distinct cases with feedback and supported
     subjects.map(s => s.id),
     Array.from({ length: 9 }, (_, i) => 'A' + (i + 1))
   )
-  assert.equal(byId.size, 27)
-  assert.equal(new Set(tickets.map(t => t.title)).size, 27)
+  assert.equal(byId.size, 45)
+  assert.equal(new Set(tickets.map(t => t.title)).size, 45)
   for (const subject of subjects) {
-    assert.equal(subject.cases.length, 3)
+    assert.equal(subject.cases.length, 5)
     for (const item of subject.cases) {
       assert.equal(item.subject, subject.id)
       assert.ok(keys.has(item.mechanism))
@@ -104,13 +104,13 @@ test('Clean replays improve case scores once and award one badge per completed s
     begin(data, item.id)
     assert.equal(solve(data, true), 'done')
   }
-  assert.deepEqual(progress(data), { count: 27, xp: 2160, clean: 0, badges: 9 })
+  assert.deepEqual(progress(data), { count: 45, xp: 3600, clean: 0, badges: 9 })
   for (const misses of [false, false, true]) {
     for (const item of tickets) {
       begin(data, item.id)
       solve(data, misses)
     }
-    assert.deepEqual(progress(restore(data)), { count: 27, xp: 2700, clean: 27, badges: 9 })
+    assert.deepEqual(progress(restore(data)), { count: 45, xp: 4500, clean: 45, badges: 9 })
   }
 })
 test('Challenge selects five different subjects and prioritizes unresolved cases', () => {
@@ -121,7 +121,7 @@ test('Challenge selects five different subjects and prioritizes unresolved cases
   }
   begin(data)
   assert.equal(new Set(data.run.ids.map(id => byId.get(id).subject)).size, 5)
-  assert.ok(data.run.ids.every(id => id.endsWith('-3')))
+  assert.ok(data.run.ids.every(id => !data.scores[id]))
   for (let i = 0; i < 5; i++) {
     assert.equal(data.run.index, i)
     assert.equal(data.run.seen, 0)
@@ -150,4 +150,50 @@ test('Old saves and invalid records cannot invent scores or inject case content'
     choices(restored.run).map(c => c.index),
     [0, 1, 2]
   )
+})
+
+test('Old badges, points and pending mixed cases survive the expanded library', () => {
+  const old = restoreAcademy()
+  old.run = {
+    ids: ['A1-1', 'A3-2', 'A5-2', 'A7-3', 'A8-1'],
+    index: 3,
+    seed: 2,
+    seen: 3,
+    phase: 1,
+    pick: null,
+    miss: false,
+    clean: 2,
+    gain: 0
+  }
+  for (const subject of subjects) for (const item of subject.cases.slice(0, 3)) old.scores[item.id] = 100
+  const restored = restore(old)
+  assert.deepEqual(restored, old)
+  assert.deepEqual(progress(restored), { count: 27, xp: 2700, clean: 27, badges: 9 })
+  begin(restored)
+  assert.ok(restored.run.ids.every(id => /-(4|5)$/.test(id)))
+})
+test('Every scope requires the unique largest difference before it records a report', () => {
+  for (const subject of subjects) {
+    const item = subject.cases[3],
+      t = item.trace
+    const gaps = t.actual.map((a, i) => Math.abs(a - t.reference[i]))
+    assert.equal(t.actual.length, t.reference.length)
+    assert.equal(t.inputs.length, t.actual.length)
+    assert.equal(gaps.indexOf(Math.max(...gaps)), t.target)
+    assert.equal(gaps.filter(g => g === gaps[t.target]).length, 1)
+    const data = restoreAcademy()
+    begin(data, item.id)
+    stepCase(data, 'check', 0)
+    for (const i of [...gaps.keys(), undefined, -1, NaN, 100]) {
+      if (i === t.target) continue
+      stepCase(data, 'check', 1, i)
+      assert.equal(data.run.seen, 1)
+      answer(data, 0)
+      assert.equal(data.run.pick, null)
+    }
+    stepCase(data, 'check', 1, t.target)
+    assert.equal(restore(data).run.seen, 3)
+    assert.equal(solve(data), 'done')
+    assert.equal(restore(data).scores[item.id], 100)
+  }
 })

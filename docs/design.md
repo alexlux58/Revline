@@ -15,12 +15,20 @@ Build an offline, single-player racing and car-building game for desktop Google 
 - Teach diagnosis with original A1–A9 practice cases. Ask players to gather evidence, diagnose a fault and verify a repair. Save progress, reward mastery and distinguish game badges from ASE certification.
 - Deliver a portable playable file, editable source, input setup guide, price references and automated checks. Keep progress in the player's local Chrome profile. Avoid external services and purchases.
 
+## What 0.12 adds
+
+- Keep the active engine visible while the player selects a required gearbox. [Build requirements](race12.md) quotes the change including tools and updates the draft before checkout.
+- Show a course outline, start lights and a phase label on the first frame after a race request. Reserve the actual clock for the green light.
+- Connect a wet nitrous kit to [gearbox demand, a finite bottle and tire grip](physics.md#nitrous-on-the-virtual-bench). Make a blocked request explain itself in the dashboard.
+- Compare the [seven new builds](lineup12.md) using rendered previews and historical prices. The CR-V and Civic show two different Honda powertrains. The GT3 RS shows where an existing shell is reused.
+- Walk the garage with [animated crew](garage.md). Train on [45 original cases and nine signal labs](academy.md). Keep [music controls](audio.md#revline-radio) separate from vehicle sound.
+
 ## Suggestions and next priorities
 
 1. **Test the physical rig before expanding the car list.** Record which axes Chrome exposes on each computer. Check for independent pedals, reversed brake travel, a steady center, neutral and all seven shifter positions. If Chrome cannot see a channel, the game cannot calibrate it. Try Windows first. Evaluate an optional native helper only if hardware testing establishes a need for more inputs or steering torque.
 2. **Validate one configuration deeply.** Start with a six-speed Supra. Match the exact trim, tires and mass to a documented test, compare acceleration and stopping distance, and gather cornering data. Adjust the model against held-out runs before copying changes across the lineup.
 3. **Expand the build lessons.** Add oil and coolant temperature, tire temperature, transient boost, clutch slip, fade and part wear. Make the consequences measurable in repeated laps. Add real component dimensions and approved donor packages before expanding fabrication options.
-4. **Keep the economy offline while iterating.** A portable save export would help drivers moving between PC and Mac. A timed ghost replay would help isolate setup gains from steering differences. Public distribution, brand permissions, multiplayer, and real payments are outside this local build.
+4. **Keep saves portable.** Guest drivers can already [export and restore backups](accounts.md) across browsers. Keep the public build guest-only and store local accounts outside the web root. A timed ghost replay could help isolate setup gains from steering differences. All purchases remain fictional.
 
 
 ## Next realism milestones

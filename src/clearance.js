@@ -4,6 +4,13 @@
 // The original track follows the hub stations used by the renderer. Wheel
 // well clearances are estimates, not measurements of production vehicles.
 const stations = {
+  crv: [1606, 1606, 235, 235, 82, 90],
+  civicR: [1599, 1599, 265, 265, 51, 55],
+  gti: [1538, 1538, 225, 225, 51, 55],
+  gt3rs: [1599, 1539, 275, 335, 45, 47],
+  lfa: [1604, 1564, 265, 305, 50, 52],
+  blackwing: [1581, 1551, 275, 305, 53, 55],
+  trackhawk: [1633, 1633, 295, 295, 82, 89],
   gtr: [1619, 1589, 255, 285, 52, 55],
   m3: [1609, 1599, 275, 285, 51, 54],
   supra: [1579, 1559, 255, 275, 50, 53],

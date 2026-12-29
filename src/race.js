@@ -8,6 +8,7 @@ import { createView } from './view.js'
 import { engineAudio } from './engineAudio.js'
 import { currentLoop } from './recordings.js'
 import './race.css'
+import { musicButton, radioKey } from './radio.js'
 
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 const modeName = p => (p.rivals ? 'AI race' : 'Time trial')
@@ -96,7 +97,7 @@ function hud(plan, metric, cars) {
     <div class="corner-action"><b></b><span></span></div><div class="corner-speed"><strong></strong>${metric ? 'km/h' : 'mph'}</div>
    </div>
  <div id="gap"></div><div id="signal"></div><div id="advice"></div>${mapMarkup(plan, cars)}
- <div class="telemetry"><div id="damage" hidden></div><div class="rpmrow"><span id="rpm"></span><span id="assist"></span></div>
+ <div class="telemetry"><div id="nos-meter" hidden></div><div id="damage" hidden></div><div class="rpmrow"><span id="rpm"></span><span id="assist"></span></div>
  <div class="revbar"><i></i></div><div class="hudspeed"><strong id="gear"></strong><div id="speed"></div><span>${metric ? 'km/h' : 'mph'}</span></div>
  <div class="pedals"><div id="brake-pedal"><span>Brake</span><i></i></div><div id="gas-pedal"><span>Gas</span><i></i></div></div>
  <div id="tire-status"><div>Tire life <span id="rub" role="status"></span></div>
@@ -180,11 +181,20 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
     ),
     audio = engineAudio(s, state.audio, currentLoop(s))
   const updateTires = tireDisplay(root, heat)
-  let savedWear = player.wear.slice()
+  let savedWear = player.wear.slice(),
+    savedLb = player.bottle?.lb
+  const meter = $('#nos-meter')
+  $('#touch').dataset.nitrous = player.bottle ? 'on' : 'off'
   function saveTires() {
-    if (!onWear || plan.loan || player.wear.every((w, i) => w === savedWear[i])) return
+    if (
+      !onWear ||
+      plan.loan ||
+      (savedLb === player.bottle?.lb && player.wear.every((w, i) => w === savedWear[i]))
+    )
+      return
     savedWear = player.wear.slice()
-    onWear(savedWear.slice())
+    savedLb = player.bottle?.lb
+    onWear(savedWear.slice(), savedLb)
   }
   const field = Object.fromEntries(
     ['time', 'signal', 'advice', 'rpm', 'speed', 'gear', 'assist', 'gap', 'rank', 'damage'].map(k => [
@@ -236,12 +246,13 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
     showModal(`<div class="kicker">${esc(plan.location.name)} &nbsp; / &nbsp; ${plan.tier.name}${plan.wet ? ' · Wet' : ''}</div><h1>${msg}</h1>
    <p>${plan.loan ? esc(plan.loan) + (plan.fitPreview ? ' · Draft' : ' · Stock') : modeName(plan) + ' · ' + rivals.length + ' AI · ' + plan.traffic + ' civilian cars'}</p>
    ${tireReport(heat, plan.loan)}
+   ${s.nitrous ? `<p><b>Hold X</b> for NOS at full throttle in 2nd gear or higher, ${s.nitrous.low}–${s.redline - 300} rpm. Release after each 12-second burst.</p>` : ''}
    <p><b>W</b> gas · <b>S</b> brake · <b>A / D</b> steer · <b>Space</b> handbrake. In automatic, stop, release S and hold it again for reverse. Press W to drive forward.</p>
    <p>C cycles cameras. Hold B to look back. G toggles cockpit hands. R recovers (+2 s). Body damage resets each race.</p>
    <div class="camera-options">${drag ? '' : btn('line', 'Racing line (L) · ' + (preferences.line ? 'On' : 'Off'), 'btn compact')}${btn('motion', 'Camera · ' + (preferences.steady ? 'Steady' : 'Dynamic'), 'btn compact')}</div>
    ${drag ? '' : '<div class="line-key"><span>Follow</span><span>Lift</span><span>Brake</span></div>'}
    <p>Q and E shift sequentially. For H-pattern use Shift for clutch, 1–9 and 0 for gears, N for neutral and Z for reverse.</p>
-   <div class="stack">${btn('resume', icon('Play', 18) + 'Resume', 'btn primary') + btn('cameraMode', icon('Camera', 16) + 'Photo mode (F)') + btn('retry', plan.loan ? 'Restart test drive' : 'Restart race') + btn('race', plan.fitPreview ? 'Back to build' : plan.loan ? 'Back to dealership' : 'Leave event')}</div>`)
+   <div class="stack">${btn('resume', icon('Play', 18) + 'Resume', 'btn primary') + musicButton() + btn('cameraMode', icon('Camera', 16) + 'Photo mode (F)') + btn('retry', plan.loan ? 'Restart test drive' : 'Restart race') + btn('race', plan.fitPreview ? 'Back to build' : plan.loan ? 'Back to dealership' : 'Leave event')}</div>`)
   }
   function toggleCamera() {
     if (ended || done) return
@@ -305,6 +316,13 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
     }
     brakeBar.classList.toggle('locked', !!input.handbrake)
     brakeBar.firstElementChild.textContent = input.handbrake ? 'Handbrake' : 'Brake'
+    if (player.bottle) {
+      const { lb, power, status } = player.bottle
+      meter.hidden = false
+      meter.classList.toggle('live', power > 0)
+      meter.style.setProperty('--lb', lb * 10 + '%')
+      meter.textContent = `NOS · ${metric ? (lb * 0.453592).toFixed(2) + ' kg' : lb.toFixed(2) + ' lb'}   ${power > 0 ? '+' + Math.round(power) + ' hp' : status === 'Ready' ? 'Hold X' : status}`
+    }
     field.damage.hidden = player.damage < 0.005
     if (!field.damage.hidden)
       field.damage.textContent =
@@ -405,7 +423,7 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
     else if (cmd === 'recover') heat.recover()
   }
   const key = e => {
-    if (e.repeat) return
+    if (e.repeat || radioKey(e)) return
     if (e.code === 'KeyF' && !e.metaKey && !e.ctrlKey) {
       toggleCamera()
       return

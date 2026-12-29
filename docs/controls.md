@@ -9,7 +9,8 @@
 3. Map steering by turning fully right, then fully left, then returning to center. The meter should read **+100% right**, **−100% left**, and **0% at center**. Enable **Full wheel travel** for the G29. Turning it off applies speed-sensitive steering assistance for a thumbstick.
 4. Map throttle, brake and clutch separately by pressing each through its useful travel and releasing. The game learns the resting value and direction, including reversed axes. The meters should go from **0% to 100%** independently. If a meter jitters near zero, increase **Dead zone** just enough to stop the jitter.
 5. Map the paddles, handbrake button and gear positions by engaging each until its meter responds. Return to neutral between gears. The [Driving Force Shifter](https://www.logitechg.com/en-us/shop/p/driving-force-shifter) has six forward positions and push-down reverse. A selected gear should light one meter. All gear meters should read zero in neutral.
-6. Choose a shift mode. Start with **Automatic** to check steering and pedals independently. Use **Paddles** for more than six gears. For a manual gearbox in **H-pattern**, depress the clutch, select first and ease off the clutch as you apply the throttle. Selecting a gear above the installed gearbox's range is blocked.
+6. To use [nitrous](race12.md), map **Nitrous** to a spare button and hold it to check the meter. Release the button and verify that the meter returns to zero. A mapped button can request power only on a car with a kit installed.
+7. Choose a shift mode. Start with **Automatic** to check steering and pedals independently. Use **Paddles** for more than six gears. For a manual gearbox in **H-pattern**, depress the clutch, select first and ease off the clutch as you apply the throttle. Selecting a gear above the installed gearbox's range is blocked.
 
 Settings stay in local storage for this browser and origin, grouped by controller identity and layout. **×** clears an individual binding. Choosing **Keyboard** disables wheel input while preserving calibration. Keyboard and touch can supplement the selected controller.
 
@@ -21,6 +22,9 @@ Settings stay in local storage for this browser and origin, grouped by controlle
 | Throttle | W or ↑ |
 | Brake | S or ↓ |
 | Handbrake | Space |
+| Nitrous request | Hold X when equipped |
+| Racing line | L |
+| Race music | M toggles music. ] skips to the next track. |
 | Chase, forward, raised chase, cockpit | C cycles through views |
 | Look behind | Hold B |
 | Toggle cockpit hands | G |
@@ -30,9 +34,9 @@ Settings stay in local storage for this browser and origin, grouped by controlle
 | Paddles | Q down, E up |
 | H-pattern | Shift for clutch, 1–9 for forward gears, 0 for tenth, N neutral, Z reverse |
 
-In automatic mode, hold brake at rest for reverse. Apply throttle to stop reversing and drive forward again. In paddle mode, downshift twice from first to reach reverse.
+In automatic mode, brake to a stop, release the brake and press it again for about 0.4 seconds to reverse. Apply throttle to stop reversing and drive forward again. In paddle mode, downshift twice from first to reach reverse.
 
-Touch controls appear on devices with a coarse pointer. Choose **Always** to display them on desktop or **Off** to hide them. Hold steering and throttle together with separate fingers. The on-screen H-pattern covers the six forward gates and reverse. Touch buttons and keys are digital, so use the physical pedals for progressive clutch and brake input.
+Touch controls appear on devices with a coarse pointer. Choose **Always** to display them on desktop or **Off** to hide them. Hold steering and throttle together with separate fingers. An equipped car adds an **NOS** touch button. Try the [keyboard walkthrough](keyboard.md#watch-a-nitrous-request) using that button in place of **X**. The on-screen H-pattern covers the six forward gates and reverse. Touch buttons and keys are digital, so use the physical pedals for progressive clutch and brake input.
 
 ## Hardware limits and troubleshooting
 

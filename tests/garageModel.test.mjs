@@ -34,12 +34,12 @@ test('Each car exposes an intact body, a fitted chassis and a bare shell', () =>
 test('Engine layout, firing frequency and intake events match every catalog engine', () => {
   const layouts = {
     F4: ['fa20'],
-    F6: ['ma238'],
+    F6: ['ma238', 'rs40'],
     V12: ['ae31', 'l539'],
-    I4: ['b48', 'b6ze'],
+    I4: ['b48', 'b6ze', 'honda2m', 'k20c1', 'ea888'],
     I6: ['b58', 's58', 's58m2', 's58c', 'rb26'],
     V6: ['c30a', 'vq37', 'vr38', 'vr38n', 'pentastar', 'ecoboost'],
-    V10: ['v10', 'fsi52'],
+    V10: ['v10', 'fsi52', '1lr'],
     V8: [
       'm838te',
       'k50',
@@ -56,7 +56,9 @@ test('Engine layout, firing frequency and intake events match every catalog engi
       'coyote',
       'whipple',
       'lt1',
-      'lt2'
+      'lt2',
+      'lt4',
+      'hemiTH'
     ]
   }
   const seen = new Set()

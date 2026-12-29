@@ -1,3 +1,4 @@
+import { bottle, deliver } from './nitrous.js'
 import { stepTires, tireState } from './tireDynamics.js'
 
 // SI units, positive yaw and steering to the right. Integrate at 120 Hz.
@@ -37,6 +38,7 @@ export function createVehicle(spec) {
   return {
     spec,
     ...tireState(spec),
+    bottle: bottle(spec),
     wheelbase: spec.wheelbase || base,
     heightCG: spec.heightCG || height,
     x: 0,
@@ -124,16 +126,17 @@ function gearbox(v, input, dt, gas, brake, clutch) {
   }
 }
 
-function engine(v, dt, gas, clutch) {
+function engine(v, dt, gas, clutch, input) {
   const s = v.spec
   const drive = ratio(s, v.gear)
   const coupled = (Math.abs(v.speed * drive) * RPM) / s.radius
   const launch = IDLE + gas * (v.gear === 1 || v.gear === -1 ? 0.31 : 0.09) * s.redline
   const target = mix(Math.max(launch, coupled), IDLE + gas * (s.redline - IDLE), drive ? clutch : 1)
   v.rpm = ease(v.rpm, Math.min(target, s.redline), drive && !clutch ? 32 : 8, dt)
+  const addedNm = deliver(v, input, dt, gas, clutch)
   if (v.driveCut || !drive) return 0
   const limiter = clamp((s.redline - coupled) / 70)
-  const driveNm = gas * limiter * torqueAt(s, v.rpm)
+  const driveNm = limiter * (gas * torqueAt(s, v.rpm) + addedNm)
   const resistance =
     (0.025 + (0.095 * coupled) / s.redline) *
     s.torque *
@@ -204,7 +207,7 @@ export function stepVehicle(v, input, dt, surface = 1, adhesion = 1, bumpMM = 0)
     s.fitment?.hood === 'scoop' && gas > 0.5 && u > 0
       ? Math.min(0.021, (0.5 * 1.225 * u * u * 0.46) / 101325)
       : 0
-  const force = engine(v, dt, gas, clutch) * (1 + ram)
+  const force = engine(v, dt, gas, clutch, input) * (1 + ram)
 
   v.steer = steering(v, input, dt, speed)
   const cs = Math.cos(v.steer),

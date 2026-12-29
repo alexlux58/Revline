@@ -1,6 +1,8 @@
 import * as T from 'three'
+import { createCrew } from './crew.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { preloadMedia, personModels } from './media.js'
+import { preloadMedia, personModels, mediaURL } from './media.js'
 import { photoBay } from './photoBay.js'
 import { wetFloor } from './showroom.js'
 import { softShade } from './garageGraphics.js'
@@ -26,10 +28,26 @@ const flags = {
 }
 const isOpen = () => !!document.querySelector('dialog[open]') || document.hidden
 const camColor = { gold: 0xffac55, blue: 0x64adff, violet: 0xaa75ff, studio: 0xf7fbff }
+const crewFiles = ['crew-1.glb', 'crew-2.glb']
+const crewModels = []
+let crewReady
+function loadCrew() {
+  const loader = new GLTFLoader()
+  return (crewReady ??= Promise.all(
+    crewFiles.map(async (file, index) => {
+      try {
+        crewModels[index] = await loader.loadAsync(mediaURL(file))
+      } catch (error) {
+        console.warn('Crew model unavailable. Using a spectator.', file, error)
+        await preloadMedia('spectators')
+      }
+    })
+  ))
+}
 export function mountGarage(root, state, action, preview = false) {
   let disposed = false,
     end
-  preloadMedia('garage')
+  Promise.all([preloadMedia('garage'), preview ? null : loadCrew()])
     .then(() => {
       if (disposed) return
       end = launch(root, state, action, preview)
@@ -135,13 +153,25 @@ function launch(root, state, action, preview) {
   )
   contact.rotation.x = -Math.PI / 2
   scene.add(contact)
-  let mixer, clips, motion
+  let mixer, clips, motion, crew
   function changeActor() {
+    mixer?.stopAllAction()
+    mixer = null
+    if (crew) crew.dispose()
+    else actor.traverse(m => m.skeleton?.dispose())
+    actor.clear()
+    crew = null
+    const rig = crewModels[v.skin % 2]
+    if (rig) {
+      crew = createCrew(rig, v.skin % 4)
+      actor.add(crew.skin)
+      root.dataset.mechanic = 'crew-' + ((v.skin % 4) + 1)
+      return
+    }
+    root.dataset.mechanic = 'fallback'
     const models = personModels().filter(Boolean)
     if (!models.length) return
     const asset = models[v.skin % models.length]
-    actor.traverse(m => m.skeleton?.dispose())
-    actor.clear()
     const skin = clone(asset.scene)
     skin.traverse(m => {
       m.userData.reused = true
@@ -159,7 +189,7 @@ function launch(root, state, action, preview) {
     motion = 0
     clips[0].play()
   }
-  changeActor()
+  if (!preview) changeActor()
   actor.rotation.y = v.yaw
   const keys = new Set()
   let photo = false,
@@ -488,13 +518,18 @@ function launch(root, state, action, preview) {
       const diff = Math.atan2(dx, dz) - v.yaw
       v.yaw += Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-dt * 6))
     }
+    const oldX = v.x,
+      oldZ = v.z
     const run = Math.hypot(dx, dz)
     if (run > 0.001) {
       const target = Math.atan2(dx, dz) - actor.rotation.y
       actor.rotation.y += Math.atan2(Math.sin(target), Math.cos(target)) * (1 - Math.exp(-dt * 16))
       slide(v, (dx * speed * dt) / run, (dz * speed * dt) / run, blocks)
     }
-    const pose = run < 0.001 ? 0 : speed > 2 ? 2 : 1
+    const travelled = Math.hypot(v.x - oldX, v.z - oldZ)
+    const look = v.yaw - actor.rotation.y
+    crew?.update(dt, travelled, Math.sin(look))
+    const pose = travelled < 0.001 ? 0 : speed > 2 ? 2 : 1
     if (pose !== motion && mixer) {
       clips[motion].fadeOut(0.17)
       clips[pose].reset().fadeIn(0.17).play()
@@ -653,6 +688,10 @@ function launch(root, state, action, preview) {
     cancelAnimationFrame(frame)
     stopView()
     mixer?.stopAllAction()
+    if (crew) {
+      crew.dispose()
+      actor.clear()
+    }
     reflection?.material.uniforms.wear.value?.dispose()
     reflection?.getRenderTarget().dispose()
     releaseScene(scene)

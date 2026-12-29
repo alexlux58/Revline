@@ -108,7 +108,11 @@ export function createHeat(spec, plan, metric, manualStart = false) {
       }
     }
     const pos = track.at(race.progress, lane ?? 0)
-    Object.assign(player, createVehicle(spec), pos, { wear: player.wear, road: [0, 0, 0, 0] })
+    Object.assign(player, createVehicle(spec), pos, {
+      bottle: player.bottle,
+      wear: player.wear,
+      road: [0, 0, 0, 0]
+    })
     race.penalty += 2
     race.location = track.nearest(player.x, player.z)
     alert(msg + ' · +2 s', 1.6)

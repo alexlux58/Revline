@@ -1,5 +1,8 @@
 import {
   UserRound,
+  Radio,
+  SkipBack,
+  SkipForward,
   Download,
   Upload,
   LogOut,
@@ -82,6 +85,9 @@ import {
 } from 'lucide'
 const icons = {
   UserRound,
+  Radio,
+  SkipBack,
+  SkipForward,
   Download,
   Upload,
   LogOut,

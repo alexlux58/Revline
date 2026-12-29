@@ -4,6 +4,8 @@ The garage uses US dollars as play money. Car prices use historical US model-yea
 
 See [Body & wheels](fitment.md) for the rim, ride height, body kit, widebody, spoiler and hood options, simulated costs and fitment limits.
 
+[Seven new cars](lineup12.md) includes the launch prices, drivetrain comparison, in-game renders and simulation limits for both Hondas, the Golf GTI, GT3 RS, LFA, Blackwing and Trackhawk.
+
 ## Three experiments
 
 1. **Build a Supra.** Choose a 3.0L inline six and the six-speed manual. Switch to the automatic and compare the first gear and final drive. The axle ratio alone can be misleading. First gear multiplies engine torque by 4.11 × 3.46 = 14.22 in the manual and 5.25 × 3.15 = 16.54 in the automatic before losses. A wheel can still run out of grip. Try both over the same distance.
@@ -22,7 +24,7 @@ A car starts from a specific year and trim. Engine and transmission choices repr
 
 ## Vehicle references
 
-Power is US mechanical horsepower at the crankshaft. Torque is in newton-meters, converted from pound-feet where needed. For a published rpm range the model takes one point on the plateau. MT means manual, AT means automatic and DCT means dual-clutch transmission. The listed values describe the stock vehicle.
+Power is US mechanical horsepower at the crankshaft for conventional engines. The CR-V uses Honda’s combined system rating. Torque is in newton-meters, converted from pound-feet where needed. For a published rpm range the model takes one point on the plateau. MT means manual, AT means automatic and DCT means dual-clutch transmission. The listed values describe the stock vehicle.
 
 | Model year and trim | Game price | hp | Source |
 |---|---:|---:|---|
@@ -53,6 +55,13 @@ Power is US mechanical horsepower at the crankshaft. Torque is in newton-meters,
 | 2017 Aston Martin DB11 V12 | $214,820 | 600 | [Aston Martin references](euro07.md) |
 | 2020 Lamborghini Aventador SVJ | $525,465 | 759 | [Lamborghini references](euro07.md) |
 | 2015 Koenigsegg One:1 | $2,850,000 | 1,341 | [Koenigsegg references](exotic07.md) |
+| 2025 Honda CR-V Sport Hybrid 2WD | $34,350 | 204 combined | [Honda pricing and hybrid specifications](lineup12.md) |
+| 2025 Honda Civic Type R | $45,595 | 315 | [Honda pricing and specifications](lineup12.md) |
+| 2025 Volkswagen Golf GTI S | $32,445 | 241 | [Volkswagen order guide](lineup12.md) |
+| 2023 Porsche 911 GT3 RS | $223,800 | 518 | [Porsche launch sheet](lineup12.md) |
+| 2012 Lexus LFA | $375,000 | 552 | [Lexus launch](lineup12.md) |
+| 2022 Cadillac CT5-V Blackwing | $84,990 | 668 | [Cadillac data sheet](lineup12.md) |
+| 2018 Jeep Grand Cherokee Trackhawk | $85,900 | 707 | [Jeep pricing and specifications](lineup12.md) |
 
 Curb mass, weight distribution, wheelbase and ratios use available specification sheets, with estimates for missing or conflicting values. Effective tire radius, center-of-gravity height, drag area and peak grip are estimates. No individual car has a measured dyno curve in the simulation. See [the dynamics notes](physics.md).
 
@@ -66,6 +75,7 @@ These US examples set the scale of the economy. The game rounds prices and appli
 
 | Category | Price basis |
 |---|---|
+| Wet nitrous kit | $1,099 for 50 hp or $1,499 for 100 hp, including the first 10 lb charge. Top up at $9 per lb with the total rounded up to whole dollars. See the [controller and kit guide](race12.md#wet-nitrous-injection). |
 | Intake and exhaust | [K&N Challenger 3.6L intake](https://www.knfilters.com/cold-air-intakes/dodge/challenger/3.6l-v6-gas/2023) at $367.99 regular and [Borla 140650](https://www.borla.com/products/dodge-challenger-sxt-cat-back-exhaust-system-140650) at $1,699.99 |
 | Summer and track tires | [Pilot Sport 4S in 275/40ZR20](https://www.tirerack.com/tires/tires.jsp?partnum=74YR0PS4SXL&tireMake=Michelin&tireModel=Pilot+Sport+4s) at $1,499.96 per set and [Cup 2 in 285/35ZR20](https://www.tirerack.com/tires/tires.jsp?partnum=835YR0PSC2C2XL&tireMake=Michelin&tireModel=Pilot+Sport+Cup+2+%28240%29) at $2,383.96 |
 | Brakes and suspension | Prior-generation Mustang examples from Ford, [M-2300-V six-piston front brakes](https://performanceparts.ford.com/part/M-2300-BUL) at $2,020 in related products and [M-FR3A-M8A handling pack](https://performanceparts.ford.com/part/M-FR3A-M8A) at $2,055 |

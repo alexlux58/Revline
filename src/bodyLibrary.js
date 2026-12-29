@@ -2,8 +2,8 @@
 // of the engine code, while Node tests and the development server import the source.
 async function loadBodies() {
   if (globalThis.revlineBodies) return globalThis.revlineBodies
-  if (!import.meta.env?.PROD)
-    return (await import('./bodyData.json', { with: { type: 'json' } })).default
+  if (import.meta.env?.DEV) return (await import('./bodyData.json')).default
+  if (!import.meta.env?.PROD) return (await import('./bodyData.json', { with: { type: 'json' } })).default
   try {
     const response = await fetch(new URL('./bodyData.json', import.meta.url))
     if (!response.ok) throw new Error('Vehicle data unavailable')

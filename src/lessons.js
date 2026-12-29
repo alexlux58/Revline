@@ -1,3 +1,5 @@
+import { extensions } from './diagnosticLabs.js'
+
 // Original fictional service records. All values and limits belong to the described simulator case.
 // Each case contains two test reports, three diagnostic interpretations and two verification checks.
 // Keep verification specific to the failure mode, including when the player chooses a shortcut.
@@ -68,7 +70,11 @@ function subject(id, title, icon, summary, cases) {
     title,
     icon,
     summary,
-    cases: cases.map((item, index) => ({ ...item, id: id + '-' + (index + 1), subject: id }))
+    cases: [...cases, ...extensions[id]].map((item, index) => ({
+      ...item,
+      id: id + '-' + (index + 1),
+      subject: id
+    }))
   }
 }
 export const subjects = [
@@ -749,7 +755,12 @@ export const subjects = [
   )
 ]
 export const tickets = subjects.flatMap(subject => subject.cases)
-for (const item of tickets) item.verifyNote = verificationNotes[item.id]
+for (const item of tickets) item.verifyNote ??= verificationNotes[item.id]
+
+// The original three cases still award the original badge on an older save.
+// The trace and transfer cases add a separate distinction without taking anything away.
+export const coreCount = (subject, data) => subject.cases.slice(0, 3).filter(c => data.scores[c.id]).length
+export const complete = (subject, data) => subject.cases.every(c => data.scores[c.id])
 
 // The saved state contains only IDs, scores and the current step. Explanations always come from the case bank.
 export const byId = new Map(tickets.map(item => [item.id, item]))
@@ -793,7 +804,7 @@ export function progress(data) {
     count: scores.length,
     xp: scores.reduce((x, y) => x + y, 0),
     clean: scores.filter(x => x === 100).length,
-    badges: subjects.filter(s => s.cases.every(t => data.scores[t.id])).length
+    badges: subjects.filter(s => coreCount(s, data) === 3).length
   }
 }
 function shuffle(items) {
@@ -842,10 +853,14 @@ export function choices(run) {
   return orders[order].map(index => ({ text: ticket.diagnoses[index][0], index }))
 }
 // A missed check stays missed for this attempt. Replaying can improve an 80 to 100, never farm XP.
-export function stepCase(data, action, value) {
+export function stepCase(data, action, value, sampleIndex) {
   const r = data.run
   if (!r) return
-  if (action === 'check' && (value === 0 || value === 1)) r.seen |= 1 << value
+  if (action === 'check' && (value === 0 || value === 1)) {
+    const trace = byId.get(r.ids[r.index]).trace
+    if (trace && value === 1 && sampleIndex !== trace.target) return
+    r.seen |= 1 << value
+  }
   if (r.seen !== 3) return
   const id = r.ids[r.index]
   if (action === 'answer' && r.pick === null && choices(r)[value]) {

@@ -83,7 +83,7 @@ for (const wet of [false, true]) {
 JS
 ```
 
-| Expected in 0.11 | Start | After 120 ticks | Gas | Brake | Anti-lock braking (ABS) at final tick |
+| Expected in 0.12 | Start | After 120 ticks | Gas | Brake | Anti-lock braking (ABS) at final tick |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Dry | 90.1 mph | 66.0 mph | 0 | 1 | Active |
 | Wet | 90.0 mph | 71.2 mph | 0 | 1 | Active |
@@ -114,6 +114,36 @@ The second line estimates straight-line grip on level dry asphalt with fresh sto
 
 **How do four tires feed two axles?** [`roadProfile`](../../src/heat.js) measures the road under each wheel. [`stepTires`](../../src/tireDynamics.js) combines those heights with estimated pitch and roll, checks [clearance](../../src/clearance.js) and updates wear separately at each corner. A negative gap means rubbing. It adds resistance and wear and reduces grip. The game combines left and right grip for each axle, then solves for forward motion, sideways motion and yaw, the rotation of the whole car about its vertical axis. Wear is accelerated for short races. The baseline distance scale is 80 km per set.
 
+### Follow a nitrous request
+
+Install a [compatible wet kit](garage.md#how-a-warning-becomes-a-button) and start a run. A wet kit represents extra fuel delivered with nitrous oxide. In the game, hold **X** at full throttle in second gear or higher, use the **NOS** touch control or bind **Nitrous** on a wheel. Check the dashboard before assuming a key failed.
+
+```mermaid
+flowchart TD
+  Key["controls.js · nitrous input"] --> Gate{"Can the controller spray?"}
+  Gate -->|No| Lock["Show the reason and set flow to zero"]
+  Gate -->|Yes| Flow["Ramp flow and account for bottle pressure"]
+  Flow --> Use["Consume charge and report added hp"]
+  Use --> Engine["Convert hp to crankshaft torque"]
+  Engine --> Wheels["Apply gearing, efficiency and tire limits"]
+  Use --> Display["Show remaining charge and added power"]
+  Lock --> Display
+```
+
+The [controller](../../src/nitrous.js#L33-L83) checks brake, handbrake, gear, clutch, shift state, applied throttle, damage, bottle condition and engine speed. The 50 hp kit starts at 3,200 rpm, the 100 hp kit at 3,600 rpm. Both cut off when the engine comes within 300 rpm of its redline. A continuous burst is limited to 12 seconds. Release X before requesting another.
+
+In [the engine calculation](../../src/physics.js#L129-L148), added torque in N·m is `7,121 × added hp ÷ rpm`. At 5,000 rpm, an ideal 100 hp would give about 142.4 N·m. The game takes 0.55 seconds to reach full flow, then models a pressure drop as the bottle cools. Grip still limits wheel force. These thresholds and estimates describe game behavior only.
+
+**Run the experiment.** Open [the offline lab](lab.html) and choose **Nitrous**. The virtual bench fixes engine speed at 5,000 rpm in third gear. [The sampler](measure.mjs) calls the game controller 120 times per second, recording every twelfth result. Compare the 100 hp kit at these times.
+
+| Time | Hold X | Release X from 4 to 6 s | What changed? |
+| ---: | ---: | ---: | --- |
+| 0.1 s | +18.2 hp | +18.2 hp | Both valves are opening |
+| 5.0 s | +97.0 hp | +0.0 hp | Only the second request stopped |
+| 13.0 s | +0.0 hp | +94.4 hp | The first controller asks for a release |
+
+At 13 seconds, the first bottle still has 8.87 lb. The second one has 8.99 lb. [The save chapter](saves.md#which-numbers-survive-a-race) explains what carries into another race.
+
 ## 4. Read the first right turn
 
 ![At 104 mph on Grand Avenue the guide recommends braking for a 53 mph right turn 354 feet ahead](../previews/keyboard-zone.png)
@@ -136,7 +166,7 @@ The guide budgets 0.47 seconds for response and asks you to lift before braking.
 1. **Find the car.** `track.nearest(x, z)` converts world position to metres along the route and a sideways offset. [`progressDelta`](../../src/events.js) wraps signed travel at the lap seam. On a 2,000 m example loop, going from 1,998 m to 3 m adds 5 m. Backing across the same line subtracts 5 m.
 2. **Move other drivers.** [`traffic.js`](../../src/traffic.js) projects allowable speed backward from upcoming turns. Rivals check gaps and reserve space while passing. Civilian drivers follow lanes and never count toward rank. City levels allow 0, 4, 10 or 18 civilian cars when traffic is enabled. A drag rival uses a separate stock vehicle simulation.
 3. **Resolve contact.** [`impacts.js`](../../src/impacts.js) checks rotated vehicle rectangles for overlap. A push at the contact point changes velocity and can spin the car. Damage depends on the resulting change in velocity. The next tick reduces available throttle and grip. [Panel dents](../../src/crashVisuals.js) are a visual approximation. This planar model cannot predict real crash damage.
-4. **Score the event.** [`finish`](../../src/heat.js) adds penalties, including two seconds per recovery. First place wins against rivals. Solo time must be strictly below the target. [`main.js`](../../src/main.js) calls [`reward`](../../src/economy.js) for an owned car and saves the result. Test drives skip rewards and permanent tire wear.
+4. **Score the event.** [`finish`](../../src/heat.js) adds penalties, including two seconds per recovery. First place wins against rivals. Solo time must be strictly below the target. [`main.js`](../../src/main.js) calls [`reward`](../../src/economy.js) for an owned car and saves the result. Test drives leave your balance, tires and bottle unchanged.
 
 To inspect a specific failure, start with the closest test. [Keyboard timing](../../tests/keyboard.test.mjs), [guide and camera](../../tests/drivingGuide.test.mjs), [tire wear](../../tests/heat-wear.test.mjs), [traffic](../../tests/traffic.test.mjs) and [impacts](../../tests/impacts.test.mjs) run without a physical wheel. For the equations and calibration limits, continue with [vehicle physics](../physics.md), [alignment](../alignment.md) and [crashes](../crashes.md).
 

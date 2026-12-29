@@ -54,6 +54,7 @@ function load(file) {
 }
 let models
 export function preloadMedia(id) {
+  if (id === 'garage') return Promise.all([load('street-wear.webp'), load('street-concrete.webp')])
   const loader = new GLTFLoader()
   models ??= Promise.all(
     ['casual-man', 'casual-woman', 'business-woman', 'runner-woman'].map(async (name, i) => {
@@ -64,7 +65,7 @@ export function preloadMedia(id) {
       }
     })
   )
-  if (id === 'garage') return Promise.all([models, load('street-wear.webp'), load('street-concrete.webp')])
+  if (id === 'spectators') return models
   const skies = ['clear', 'sunset', 'dusk', 'mist', 'city', 'night', 'day'].map(
     name => 'sky-' + name + '.jpg'
   )

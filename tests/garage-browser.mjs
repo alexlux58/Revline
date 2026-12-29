@@ -122,7 +122,7 @@ try {
   await grab('gears')
   await cmd('tab:Parts')
   await click('.part-row .peek')
-  assert.equal(await page.locator('[data-model]').count(), 16)
+  assert.equal(await page.locator('[data-model]').count(), 17)
   for (const k of await page.locator('[data-model]').evaluateAll(els => els.map(e => e.dataset.model))) {
     await model(k)
     await loc('.inspect-dialog canvas').waitFor()
@@ -219,7 +219,7 @@ try {
   await grab('diesel')
   await shut()
   assert.deepEqual(errors, [])
-  console.log('PASS garage, all 16 views, walk to workshop, live preview, academy, reload, mobile')
+  console.log('PASS garage, all 17 views, walk to workshop, live preview, academy, reload, mobile')
 } catch (err) {
   console.log((await page.locator('body').innerText()).slice(0, 550))
   await grab('stopped')

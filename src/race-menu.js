@@ -2,10 +2,11 @@ import { icon, asset, art, btn, ibtn, esc, money, carName, clock } from './ui.js
 import { remaining } from './alignment.js'
 import { levels, locations, course, mapProjection } from './events.js'
 import './race-menu.css'
+import { musicButton } from './radio.js'
 
 const states = { CA: 'California', TX: 'Texas', FL: 'Florida', NY: 'New York', MA: 'Massachusetts' }
 const distance = (m, metric) => (m / (metric ? 1000 : 1609.344)).toFixed(2) + (metric ? ' km' : ' mi')
-function coursePhoto(id) {
+export function coursePhoto(id) {
   return `background-image:url('${asset(id + (['circuit', 'drag'].includes(id) ? '.png' : '.webp'))}')`
 }
 function choice(action, content, on, css = '') {
@@ -88,8 +89,8 @@ export function events(state, unit, s, plan, status) {
   const shell = unit.build.base
   return `<main class="page lineup">
   <div class="line lineup-head"><h1>Race day</h1>
-   <div class="keymap"><span><kbd>W</kbd> Gas</span><span><kbd>S</kbd> Brake</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span>${plan.drag ? '' : '<span><kbd>L</kbd> Racing line</span>'}</div>
-   ${btn('controls', icon('Wheel', 19) + esc(status) + ' ' + icon('ChevronRight', 15), 'btn compact')}</div>
+   <div class="keymap">${s.nitrous ? `<span><kbd>X</kbd> NOS · ${s.nitrous.lb.toFixed(1)} lb</span>` : ''}<span><kbd>W</kbd> Gas</span><span><kbd>S</kbd> Brake</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span>${plan.drag ? '' : '<span><kbd>L</kbd> Racing line</span>'}</div>
+   ${musicButton()}${btn('controls', icon('Wheel', 19) + esc(status) + ' ' + icon('ChevronRight', 15), 'btn compact')}</div>
   <div class="setup-grid">
    ${rail(plan, state.metric)}
    <section class="stage">${hero(plan, state.metric)}${raceSetup(plan, unit)}</section>

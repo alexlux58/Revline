@@ -17,7 +17,7 @@ export function benchmark(spec, metric = false) {
   for (; v.z < 402.336 && n < 120 * 35; ) {
     n++
     const gear = v.gear
-    stepVehicle(v, { mode: 'auto', throttle: 1 }, step)
+    stepVehicle(v, { mode: 'auto', throttle: 1, nitrous: !!spec.nitrous }, step)
     if (gear !== v.gear) shifts++
     if (!launch && v.traction) grip += step
     if (!launch && v.speed >= target) launch = n * step
@@ -58,7 +58,7 @@ export function compare(state, unit, d) {
         ? 'The tires hit their grip limit during the launch. More engine torque alone can’t get through the contact patches at that point. Compare a different tire compound.'
         : 'This launch spends little time at the grip limit. Test a shorter final drive to increase force at the wheels, then watch the shift count.'
   return `<div class="line"><h3>${carName(s)}</h3><small>Dry asphalt · Automatic shifts</small></div>
- <p>Full throttle from rest, then a separate stop from ${target}. This free test leaves the car and your balance unchanged.</p>
+ <p>Full throttle from rest${s.nitrous || stock.nitrous ? ' with NOS requested where fitted, using current bottle levels' : ''}, then a separate stop from ${target}. This free test leaves the car and your balance unchanged.</p>
  <div class="comparison"><div class="line"><small>Speed over time</small><small>${name} &nbsp; / &nbsp; <b>Preview</b></small></div>
  <svg viewBox="0 0 400 124" aria-label="Simulated speed from launch to the quarter mile"><path d="M0 5H400 M0 43H400 M0 81H400 M0 120H400" stroke="#ffffff1f"/>${trace(a, '#d1d6df')}${trace(b, '#ff5828')}</svg>
  <div class="line"><small>0 s</small><small>${tmax.toFixed(2)} s</small></div></div>

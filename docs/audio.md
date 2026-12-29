@@ -2,6 +2,12 @@
 
 The engine tracks the installed engine, RPM and throttle. Short field recordings supply texture. The combustion rhythm, resonances, intake, boost, shifts, tire noise, passing traffic and impacts are modeled. The portfolio edition omits 18 recordings that had pending license reviews. The GT-R, Skyline, inline-four and flat-four models use the procedural engine alone. The V12 blends an Audi R8 and a Supra dynamometer excerpt. The flat-six uses V6 and Supra clips. These sounds approximate each vehicle. Other engines mix that synthesis with the credited sounds below. Exact trim, year, microphone location and exhaust system vary.
 
+## Revline Radio
+
+Open **Revline Radio** and select a station or **Mix**. Set a low music level first so the shift and tire cues remain easy to hear. During a race, **M** toggles music and **]** selects the next track. Changing the station leaves the installed engine and personal recordings untouched.
+
+The [radio module](../src/radio.js) stores the station, track, level and playback preference in the current browser. It pauses playback when the tab is hidden. After reloading, click inside the game to allow audio to resume. The [track list and credits](race12.md) are separate from the engine recording credits below.
+
 ## Recordings and attribution
 
 The 11 local loops in `public/art` each use a short excerpt of a recording below, converted to mono, resampled to 24 kHz, adjusted for level and pitch drift and crossfaded at the loop seam. The game further changes pitch, filtering and level during playback. Keep the attribution, changes and license links with any redistribution.

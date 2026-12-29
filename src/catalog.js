@@ -1,4 +1,6 @@
+import { nitrousKits, injectionSpec } from './nitrous.js'
 import { configure } from './fitment.js'
+import { lineupCars } from './lineupCars.js'
 import { euroCars } from './euroCars.js'
 import { japanCars } from './japanCars.js'
 import { exoticCars } from './exoticCars.js'
@@ -913,10 +915,12 @@ export const cars = [
   ),
   ...euroCars(car, engine, box),
   ...japanCars(car, engine, box),
-  ...exoticCars(car, engine, box)
+  ...exoticCars(car, engine, box),
+  ...lineupCars(car, engine, box)
 ]
 
 export const parts = [
+  ...nitrousKits,
   {
     id: 'intake',
     slot: 'intake',
@@ -998,6 +1002,16 @@ export const parts = [
 
 export function specFor(car, build = {}, unit) {
   const issues = []
+  const remedies = []
+  // A repair is a draft edit, never a purchase. IDs come from the owning rules.
+  const issue = (reason, ...actions) => {
+    issues.push(reason)
+    remedies.push({ reason, actions })
+  }
+  const remove = id => ({ kind: 'remove', id })
+  const fit = id => ({ kind: 'fit', id })
+  const factory = { kind: 'engine', id: car.engines[0].id }
+  const standardTune = { kind: 'stock' }
   const select = (items, id, label) => {
     const item = items.find(it => it.id === id)
     if (id != null && !item) issues.push('Choose a supported ' + label + ' for this chassis.')
@@ -1030,32 +1044,52 @@ export function specFor(car, build = {}, unit) {
     issues.push('Reset the tune to its supported range.')
     power = gearing = bias = 0
   }
-  if (engine.blocked) issues.push(engine.blocked)
-  if (engine.matches && engine.matches !== gearbox.id) {
-    issues.push(
-      'This engine package requires the ' + car.gearboxes.find(g => g.id === engine.matches).name + '.'
-    )
+  if (engine.blocked) issue(engine.blocked, factory)
+  if ((!build.base || build.engine) && engine.matches && engine.matches !== gearbox.id) {
+    issue('This engine package requires the ' + car.gearboxes.find(g => g.id === engine.matches).name + '.', {
+      kind: 'gearbox',
+      id: engine.matches
+    })
   }
   const required = new Set(engine.requires || [])
   if (power > 5) required.add('cooling')
   if (fitted.has('boost')) {
     if (engine.induction === 'na')
-      issues.push('Boost needs a turbo or supercharger. This engine is naturally aspirated.')
+      issue('Boost needs a turbo or supercharger. This engine is naturally aspirated.', remove('boost'))
     else {
       required.add('cooling')
       required.add('driveline')
     }
   }
   if (engine.fixed && (power || fitted.has('boost') || fitted.has('intake') || fitted.has('exhaust'))) {
-    issues.push(
-      'Keep the Whipple kit’s matched calibration, intake and stock exhaust. Remove extra power upgrades.'
+    issue(
+      'Keep the Whipple kit’s matched calibration, intake and stock exhaust. Remove extra power upgrades.',
+      ...['boost', 'intake', 'exhaust'].filter(id => fitted.has(id)).map(remove),
+      ...(power ? [standardTune] : [])
     )
   }
   if (fitted.get('tires')?.id === 'track' && ['truck', 'suv'].includes(car.body)) {
-    issues.push('This track tire set lacks the required load rating. Choose the summer set.')
+    issue(
+      'This track tire set lacks the required load rating. Choose the summer set.',
+      fit('tires'),
+      remove('track')
+    )
+  }
+  const nitrous = injectionSpec(fitted.get('nitrous'), unit)
+  if (nitrous) {
+    const clear = remove(fitted.get('nitrous').id)
+    if (car.id === 'crv' || engine.fixed || engine.blocked || engine.fuel === 'diesel')
+      issue('This powertrain has no matching nitrous calibration.', clear)
+    else if (nitrous.shot > 50 && !/[68]$|1[02]$/.test(engine.layout || ''))
+      issue('The high-flow package needs a supported six-cylinder or larger engine.', fit('nos50'), clear)
+    else {
+      required.add('cooling')
+      if (nitrous.shot > 50) required.add('driveline')
+    }
   }
   for (const slot of required) {
-    if (!fitted.has(slot)) issues.push('Required upgrade · ' + parts.find(p => p.slot === slot).name)
+    const need = parts.find(p => p.slot === slot)
+    if (!fitted.has(slot)) issue('Required upgrade · ' + need.name, fit(need.id))
   }
   let axle = gearbox.finalDrive
   if (car.id === 'rt' && !gearbox.manual && engine.id === 'hemi57') {
@@ -1066,14 +1100,29 @@ export function specFor(car, build = {}, unit) {
   const multiplier = 1 + sum('hp') + power / 100
   const torque = Math.round(engine.torque * multiplier)
   const maxTorque = Math.round(gearbox.maxTorque * (fitted.has('driveline') ? 1.45 : 1))
-  if (!engine.blocked && torque > maxTorque)
-    issues.push(
-      torque +
+  // Conservative envelope combines peak base torque and maximum extra torque.
+  const peakLoad = torque + (nitrous ? Math.ceil((7121 * nitrous.shot) / nitrous.low) : 0)
+  if (
+    !engine.blocked &&
+    peakLoad > maxTorque &&
+    !(required.has('driveline') && !fitted.has('driveline')) &&
+    !remedies.some(r =>
+      r.actions.some(a => a.kind === 'gearbox' || (a.kind === 'remove' && a.id?.startsWith('nos')))
+    )
+  ) {
+    const stronger = !fitted.has('driveline') && peakLoad <= Math.round(gearbox.maxTorque * 1.45)
+    issue(
+      peakLoad +
         ' N·m exceeds the ' +
         maxTorque +
         ' N·m game limit. ' +
-        (fitted.has('driveline') ? 'Reduce power.' : 'Reinforce the driveline or reduce power.')
+        (stronger ? 'Reinforce the driveline or reduce power.' : 'Reduce power.'),
+      ...(stronger ? [fit('driveline')] : []),
+      ...(nitrous ? [remove(fitted.get('nitrous').id)] : []),
+      ...(power ? [standardTune] : []),
+      ...['boost', 'exhaust', 'intake'].filter(id => fitted.has(id)).map(remove)
     )
+  }
   return configure(
     {
       ...car,
@@ -1083,6 +1132,9 @@ export function specFor(car, build = {}, unit) {
       upgrades: Object.fromEntries(fitted),
       tune,
       issues,
+      remedies,
+      nitrous,
+      peakLoad,
       torque,
       maxTorque,
       peakTorqueRpm: engine.peakTorqueRpm,

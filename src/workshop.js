@@ -1,3 +1,5 @@
+import { suggestions } from './requirements.js'
+import { refillPrice, capacity } from './nitrous.js'
 import { readAlignment, remaining } from './alignment.js'
 import { fitWarning, axleSummary, responseStats } from './alignmentChecks.js'
 import { predictions, meterRows, legend } from './performance.js'
@@ -42,6 +44,7 @@ export function changeDraft(c, d, cmd, id, tab) {
   }
 }
 const pictos = {
+  nitrous: 'Zap',
   tires: 'Disc3',
   brakes: 'Gauge',
   cooling: 'Thermometer',
@@ -148,18 +151,30 @@ function tuning(state, unit, d) {
 export function metrics(state, unit, d) {
   const c = carById(unit.id),
     stock = specFor(c, unit.build, unit)
-  const { spec: s, issues, total, tools } = invoice(state, unit, d)
+  const bill = invoice(state, unit, d)
+  const { spec: s, issues, total, tools } = bill
   const before = predictions(stock, state.metric),
     after = predictions(s, state.metric)
   const rub = fitWarning(s)
   const bars = mode => meterRows(before, after, state.metric, mode)
   return `<div class="line"><h3>${unit.build.base ? 'Projected build' : 'Build preview'}</h3>${btn('undo', icon('RotateCcw', 14) + 'Reset', 'txt')}</div>
+ ${suggestions(state, unit, d, bill)}
+ ${
+   s.nitrous
+     ? `<div class="bottle-info">
+ <div class="line"><strong>N₂O · +${s.nitrous.shot} hp max</strong><b>${s.nitrous.lb.toFixed(2)} / ${capacity} lb</b></div>
+ <meter value="${s.nitrous.lb}" max="10">${s.nitrous.lb} lb</meter>
+ <small>Hold X at full throttle in 2nd gear or higher, ${s.nitrous.low}–${s.redline - 300} rpm. Peak gearbox load up to ${s.peakLoad} N·m. Dyno shows base power.</small>
+ ${stock.nitrous && refillPrice(unit) ? btn('refill', 'Refill installed bottle · ' + money(refillPrice(unit)), 'btn compact') : ''}
+ </div>`
+     : ''
+ }
  ${legend(unit.build.base ? 'Factory' : 'Installed')}
  <div class="bench-meters">${bars('bench')}</div>
- <details class="more-stats"><summary>More stats · ${s.finalDrive.toFixed(2)} final drive · ${Math.round((s.torque / s.maxTorque) * 100)}% gearbox load</summary>
+ <details class="more-stats"><summary>More stats · ${s.finalDrive.toFixed(2)} final drive · ${Math.round((s.peakLoad / s.maxTorque) * 100)}% gearbox load</summary>
  <div class="bench-meters">${bars('more')}${meterRows(responseStats(stock), responseStats(s), false, 'alignment')}</div>
  <p class="fine">Dry simulation. Braking, drag and added downforce at ${state.metric ? '100 km/h' : '60 mph'}. CG is center of gravity.</p></details>
- ${issues.length ? `<div class="warnings">${issues.map(i => `<div>${icon('CircleAlert', 16)}${i}</div>`).join('')}</div>` : rub || `<div class="ok">${icon('CircleCheck', 17)}Compatible setup</div>`}
+ ${issues.length ? '' : rub || `<div class="ok">${icon('CircleCheck', 17)}Compatible setup</div>`}
  ${rub || s.wear.some(w => w > 0) ? btn('alignment', icon('SlidersVertical', 15) + 'Tire life · ' + remaining(Math.max(...s.wear)) + '% minimum · Inspect', 'txt compare-link') : ''}
  ${tools.length ? '<p class="fine">Tools included · ' + tools.map(g => g.name).join(', ') + '</p>' : ''}
  ${btn('review', 'Review build &nbsp; ' + money(total) + icon('ArrowRight', 17), 'btn primary full', !!issues.length)}
@@ -198,7 +213,7 @@ export function workshop(state, unit, d, tab) {
 }
 export function review(state, unit, d) {
   const { spec: s, items, tools, total } = invoice(state, unit, d)
-  return `<h3>${carName(s)}</h3><p>${s.engine.name} · ${gearName(s)} · ${s.hp} hp</p>
+  return `<h3>${carName(s)}</h3><p>${s.engine.name} · ${gearName(s)} · ${s.hp} hp${s.nitrous ? ' · NOS +' + s.nitrous.shot + ' hp on demand' : ''}</p>
  <div class="fit-summary">${axleSummary(s)}</div><p>Camber · Toe per wheel · Offset change · Spring rate</p>${fitWarning(s)}
  <div class="statlist">${[...items, ...tools].map(i => `<div class="line"><span>${i.name}${tools.includes(i) ? ' · Tool' : ''}</span><b>${money(i.price)}</b></div>`).join('') || '<p>All required parts are already owned.</p>'}
  <div class="line">Total<b>${money(total)}</b></div>

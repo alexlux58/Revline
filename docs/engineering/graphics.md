@@ -31,11 +31,11 @@ sequenceDiagram
     R->>B: Update instruments and request next frame
 ```
 
-[The race loop](../../src/race.js#L348-L374) adds up elapsed time and carries the unused fraction forward. It caps any one frame's contribution at 220 ms to bound the amount of catch-up work. A long stall can therefore cost simulated time. [The physics step](../../src/heat.js#L10) stays at 1/120 s. The renderer reads the most recent state. The audio mixer smooths parameter changes against its own clock. The speedometer and map are [HTML and SVG overlays](../../src/race.js#L328-L346), which keeps the text out of the camera blur.
+[The race loop](../../src/race.js#L366-L392) adds up elapsed time and carries the unused fraction forward. It caps any one frame's contribution at 220 ms to bound the amount of catch-up work. A long stall can therefore cost simulated time. [The physics step](../../src/heat.js#L10) stays at 1/120 s. The renderer reads the most recent state. The audio mixer smooths parameter changes against its own clock. The speedometer and map are [HTML and SVG overlays](../../src/race.js#L346-L364), which keeps the text out of the camera blur.
 
 ## Build the scene once, move its parts every frame
 
-[Race setup](../../src/race.js#L159-L181) creates a Three.js **scene**, a tree of visible objects and lights, plus a perspective camera and a WebGL renderer. [The view constructor](../../src/view.js#L27-L65) builds the street and cars up front. During the race it changes their pose, lights and material settings.
+[Race setup](../../src/race.js#L160-L182) creates a Three.js **scene**, a tree of visible objects and lights, plus a perspective camera and a WebGL renderer. [The view constructor](../../src/view.js#L27-L65) builds the street and cars up front. During the race it changes their pose, lights and material settings.
 
 ### From a packed file to a painted car
 
@@ -44,12 +44,23 @@ A **mesh** is a shape made of triangles with a **material** describing how light
 | Stage | What the code does | What you can see |
 | --- | --- | --- |
 | [Load the library](../../src/bodyLibrary.js) | The portable file includes the body data. Development and Node tests import the JSON. The hosted build fetches the data relative to the JavaScript module. | A missing hosted library produces a vehicle load message before a race can start. |
-| [Unpack once](../../src/bodywork.js#L34-L60) | Decode the text into bytes, decompress it and accumulate differences to recover coordinates, surface directions and triangle indices. Cache those arrays per body. | Several cars can start from the same shape. The reverse process is in [the packing tool](../../tools/pack-bodies.mjs#L115-L127). |
-| [Construct each instance](../../src/bodywork.js#L126-L176) | Divide coordinates by 9,000 to get metres, add tire radius to height and restore surface directions, called normals. Each body gets its own position and color buffers. | A dent in one car can leave an identical car untouched. |
-| [Assign finishes](../../src/bodywork.js#L62-L124) | The paint material uses a clear coat and a roughness of 0.182. Trim, lenses and glass get other finishes. | A storefront reflection can look sharp on glass and diffuse on plastic. |
-| [Attach moving parts](../../src/car.js#L253-L282) | The body and suspension have separate places in the vehicle's object tree. Lowering the body leaves the wheels grounded. | Steering, body roll, ride height and wheel rotation can change independently. |
+| [Unpack once](../../src/bodywork.js#L39-L65) | Decode the text into bytes, decompress it and accumulate differences to recover coordinates, surface directions and triangle indices. Cache those arrays per body. | Several cars can start from the same shape. The reverse process is in [the packing tool](../../tools/pack-bodies.mjs#L115-L127). |
+| [Construct each instance](../../src/bodywork.js#L131-L181) | Divide coordinates by 9,000 to get metres, add tire radius to height and restore surface directions, called normals. Each body gets its own position and color buffers. | A dent in one car can leave an identical car untouched. |
+| [Assign finishes](../../src/bodywork.js#L67-L129) | The paint material uses a clear coat and a roughness of 0.182. Trim, lenses and glass get other finishes. | A storefront reflection can look sharp on glass and diffuse on plastic. |
+| [Attach moving parts](../../src/car.js#L255-L287) | The body and suspension have separate places in the vehicle's object tree. Lowering the body leaves the wheels grounded. | Steering, body roll, ride height and wheel rotation can change independently. |
 
-There are other construction paths. The [Durango](../../src/durango.js), [TRX](../../src/trx.js) and [Raptor](../../src/raptor.js) use dedicated geometry builders. [Model notes and credits](../bodywork.md) explain the donor shapes and which trim details are approximations.
+There are other construction paths. The [Durango](../../src/durango.js), [TRX](../../src/trx.js) and [Raptor](../../src/raptor.js) use dedicated geometry builders. [`fitLineup`](../../src/lineupBodies.js) builds the CR-V, Civic, GTI, LFA, Blackwing and Trackhawk from sections running from nose to tail. Each car’s wheelbase locates its wheel arches. For the GT3 RS, the builder takes a different branch and adds a wing, vents and trim to a donor body. [Model notes and credits](../bodywork.md) explain the donor shapes and which trim details are approximations.
+
+### How a mechanic takes a step
+
+Choose **Walk garage**, press **V** to switch uniforms, then walk toward a parked car. Keep holding the key against the obstacle. The boots settle as the mechanic stops. Hold Shift on a clear path to compare a run.
+
+![Four Revline garage crew looks with fitted work clothes, individual fingers and optional headsets](../previews/crew.jpg)
+
+1. [The garage](../../src/garage.js) loads two [credited 3D models](../media.md) with a 55-joint skeleton each. A skeleton is a tree of movable joints. Each point on the visible surface follows a weighted combination of joints. Rotating a knee therefore bends the trouser leg.
+2. [`createCrew`](../../src/crew.js#L304-L325) clones the chosen skeleton, gives it its own materials and fits a headset to the head on two looks. The sleeve stripes use coordinates from the unposed uniform, so they bend with the cloth.
+3. [Movement](../../src/garage.js#L505-L532) resolves collisions before the animation measures travel. [`gaitSample`](../../src/crew.js#L14-L39) moves the planted foot backward relative to the hips as the body travels forward. The two feet run half a cycle apart.
+4. The leg solver uses the hip position, ankle target and lengths of both leg segments to calculate where the knee belongs. This is **inverse kinematics**. At rest the rib cage, head and eyelids keep moving independently. The [crew tests](../../tests/crew.test.mjs) check foot placement, higher heel lift while running, blinking and the return to idle.
 
 ### Put the car in the right place
 
@@ -70,7 +81,7 @@ Top view of the simulation                 Corresponding scene positions
 
 [The road builder](../../src/cityscape.js#L166-L178) applies the same sign change to the asphalt. If the course looks mirrored, compare those two transformations first.
 
-At a constant 90 mph, the car covers about **0.671 m** in 1/60 s. With the [stock GT-R radius](../../src/catalog.js#L211-L228) of 0.343 m and straight rolling wheels, the visible tire turns through about **0.671 / 0.343 = 1.95 radians**, or 112°. In a turn, [the wheel animator](../../src/car.js#L1585-L1599) projects each hub's velocity onto its own rolling direction. The inner wheels travel a shorter path. This is a visual rotation estimate. The same file [fits the body to four suspension samples](../../src/car.js#L1600-L1641), damps pitch and roll, then updates the brake lights.
+At a constant 90 mph, the car covers about **0.671 m** in 1/60 s. With the [stock GT-R radius](../../src/catalog.js#L213-L230) of 0.343 m and straight rolling wheels, the visible tire turns through about **0.671 / 0.343 = 1.95 radians**, or 112°. In a turn, [the wheel animator](../../src/car.js#L1590-L1604) projects each hub's velocity onto its own rolling direction. The inner wheels travel a shorter path. This is a visual rotation estimate. The same file [fits the body to four suspension samples](../../src/car.js#L1605-L1646), damps pitch and roll, then updates the brake lights.
 
 ## Turn a street plan into a city
 
@@ -143,7 +154,11 @@ flowchart LR
     Cars["Nearby vehicles"] --> Mix
     Mix --> Filters["Bass cut and cabin filter"]
     Filters --> Peaks["Compressor"]
-    Peaks --> Master["Master volume"]
+    Peaks --> Master["Driving audio level"]
+    Master --> Output["Browser output"]
+    Station["Radio station"] --> Track["Audio element"]
+    Track --> Volume["Music level"]
+    Volume --> Output
 ```
 
 **RPM explains the engine rhythm.** A four-stroke cylinder fires once every two revolutions. At 4,800 revolutions per minute, a V6 averages `4,800 × 6 / 120 = 240` firing events per second across both banks. The [pulse generator](../../src/engineAudio.js#L44-L74) starts from 24 cycles at 2,400 RPM and varies playback rate. The cadence is only one ingredient in the sound. The exhaust filter and throttle change its tone and loudness.
@@ -151,6 +166,12 @@ flowchart LR
 **Road speed explains the rush.** [Road and wind levels](../../src/engineAudio.js#L332-L348) use speed. Tire slip and brake or traction intervention add rubber noise. [Passing traffic](../../src/engineAudio.js#L255-L290) uses the nearest two audible vehicles within 48 m. Sideways position moves the sound between speakers, while approach or recession shifts pitch. [The mixer](../../src/engineAudio.js#L296-L319) changes the cabin filter cutoff from 14,800 Hz outside to 2,780 Hz in the cockpit, reducing high frequencies.
 
 **Which sounds are recordings?** In this repository's portfolio edition, the [GT-R and Skyline engine profiles](../../src/engineAudio.js#L15-L42) have zero built-in sample bands. Their engine voices are synthesized unless a player supplies a loop. Other engines can blend [credited recordings](../audio.md) with synthesis. Pulse spacing and resonance are artistic approximations. The output is unsuitable for diagnosing a real engine.
+
+### Follow a song through the radio
+
+Open **Radio** from the header, race menu or pause screen. Synthwave, Drum & bass, Rock and Classical each have two selections. **Mix** rotates through all eight, taking one from each station before returning for the second. [`radio.js`](../../src/radio.js#L90-L123) uses a single browser audio element. Its `ended` event chooses the next track, and `timeupdate` moves the progress bar.
+
+Try **M** during a race. The music pauses or resumes while the engine keeps responding to throttle. Press **]** to skip. Engine filters and pitch respond to the car, while the radio uses its own volume slider. Hiding the page pauses playback. The selected channel and volume live in [browser preferences](saves.md#guest-path).
 
 ## Try two controlled experiments
 

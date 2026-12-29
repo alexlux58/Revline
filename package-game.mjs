@@ -8,7 +8,7 @@ const html = file('index.html').toString()
 const logo = data('revline.svg', 'image/svg+xml')
 const images = Object.fromEntries(
   readdirSync(new URL('art/', dir))
-    .filter(name => /\.(png|webp|jpg|glb|wav)$/.test(name))
+    .filter(name => /\.(png|webp|jpg|glb|wav|mp3)$/.test(name))
     .map(name => [name, file('art/' + name).toString('base64')])
 )
 const entry = html.match(/<script [^>]*src="([^"]+)"><\/script>/)
@@ -23,7 +23,7 @@ const init = `globalThis.revlineBodies=${readFileSync(new URL('./src/bodyData.js
 for (const [name,encoded] of Object.entries(${JSON.stringify(images)})) {
  const ext=name.split('.').pop()
  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(encoded):Uint8Array.from(atob(encoded), c=>c.charCodeAt(0));
- const type=({jpg:'image/jpeg',glb:'model/gltf-binary',wav:'audio/wav'})[ext]||'image/'+ext
+ const type=({jpg:'image/jpeg',glb:'model/gltf-binary',mp3:'audio/mpeg',wav:'audio/wav'})[ext]||'image/'+ext
  globalThis.revlineAssets[name]=URL.createObjectURL(new Blob([bytes],{type}));
 }`
 const notices = ['three', 'lucide', '@fontsource/barlow-condensed', '@fontsource-variable/inter']
@@ -32,8 +32,7 @@ const notices = ['three', 'lucide', '@fontsource/barlow-condensed', '@fontsource
     return pkg + '\n' + license
   })
   .concat(
-    'fflate 0.8.4 via Three.js\n' +
-      readFileSync(new URL('./docs/fflate.LICENSE', import.meta.url), 'utf8'),
+    'fflate 0.8.4 via Three.js\n' + readFileSync(new URL('./docs/fflate.LICENSE', import.meta.url), 'utf8'),
     [
       'bodywork',
       'durango-notes',
@@ -49,6 +48,9 @@ const notices = ['three', 'lucide', '@fontsource/barlow-condensed', '@fontsource
       'keyboard',
       'accounts',
       'media',
+      'lineup12',
+      'race12',
+      'flight',
       'audio',
       'surfaces',
       'academy',

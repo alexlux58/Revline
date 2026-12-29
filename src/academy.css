@@ -112,7 +112,7 @@
   border-radius: 1px;
   background: #3c3e46;
 }
-.ac-progress i:nth-child(3n):not(:last-child) {
+.ac-progress i:nth-child(5n):not(:last-child) {
   margin-right: 4px;
 }
 .ac-progress i.done {
@@ -597,5 +597,184 @@ button.ac-report:hover,
   }
   .ac-feedback .btn {
     white-space: normal;
+  }
+}
+
+.ac-filters {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ac-filters > div {
+  display: flex;
+  gap: 3px;
+  background: #ffffff0a;
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 9px;
+  flex-wrap: wrap;
+}
+.ac-filters button {
+  font-size: 13px;
+  color: #bdc4cb;
+  font-weight: 600;
+  border-radius: 5px;
+  padding: 9px 14px;
+}
+.ac-filters button:hover {
+  background: #ffffff10;
+}
+.ac-filters button[aria-pressed='true'] {
+  color: white;
+  background: #91391c;
+}
+.ac-tip {
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.ac-scope {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  background: #0c1319;
+  border-radius: 8px;
+  border: 1px solid #32424d;
+  padding: 16px 18px;
+}
+.ac-scope-title,
+.ac-measurements,
+.ac-scope label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ac-scope-title {
+  font: 700 19px var(--font);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.ac-scope-title small {
+  font:
+    500 12px Inter,
+    Arial,
+    sans-serif;
+  text-transform: none;
+  color: #c6cfda;
+  letter-spacing: 0;
+}
+.ac-measurements {
+  margin-top: 4px;
+}
+.ac-measurements > div {
+  min-width: 26%;
+}
+.ac-measurements small {
+  display: block;
+  font-size: 12px;
+  color: #bfccd5;
+}
+.ac-measurements strong {
+  font: 700 24px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.ac-measurements strong span {
+  font-size: 15px;
+}
+.ac-measurements .ac-reference {
+  color: var(--pass);
+}
+.ac-measurements .ac-actual {
+  color: #ff9668;
+}
+.ac-trace {
+  width: 100%;
+  display: block;
+  max-height: 204px;
+}
+.ac-trace text {
+  font:
+    10px ui-monospace,
+    monospace;
+  fill: #a3b6c5;
+}
+.ac-trace .ac-selected {
+  font-weight: 800;
+  fill: white;
+}
+.ac-gridline {
+  stroke: #30434c;
+  stroke-width: 0.8;
+}
+.ac-scope input[type='range'] {
+  padding: 0;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  height: 20px;
+  cursor: ew-resize;
+}
+.ac-scope label {
+  font-size: 13px;
+  color: #bbcedb;
+}
+.ac-scope label strong {
+  font-weight: 700;
+  color: white;
+}
+.ac-scope p,
+.ac-theory p,
+.ac-try {
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.5;
+}
+.ac-scope p,
+.ac-theory p {
+  color: #bbc9d5;
+}
+.ac-try {
+  color: #ffc28a;
+}
+.ac-try:empty {
+  display: none;
+}
+.ac-theory {
+  margin-top: 16px;
+  background: #132028;
+  border-left: 3px solid #5ecebe;
+  padding: 14px 16px;
+  border-radius: 4px;
+}
+.ac-theory strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  color: var(--pass);
+}
+@media (max-width: 660px) {
+  .ac-filters > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .ac-filters button {
+    font-size: 12px;
+    padding: 9px 5px;
+    flex: 1 1 auto;
+  }
+  .ac-scope {
+    padding: 13px;
+  }
+  .ac-measurements strong {
+    font-size: 21px;
+  }
+  .ac-measurements small,
+  .ac-scope-title small {
+    font-size: 11px;
+  }
+  .ac-progress {
+    gap: 2px;
+  }
+  .ac-tip {
+    font-size: 12px;
   }
 }

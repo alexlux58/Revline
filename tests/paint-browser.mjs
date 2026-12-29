@@ -1,3 +1,4 @@
+import { additions } from '../src/additions.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
@@ -107,7 +108,7 @@ try {
   assert.equal((await state()).balance, balance)
   await go('go:dealer')
   await go('make:New arrivals')
-  assert.equal(await page.locator('.lot').count(), 10)
+  assert.equal(await page.locator('.lot').count(), Object.keys(additions).length)
   await page.selectOption('#dealer-make', 'Audi')
   assert.equal(await page.locator('.lot').count(), 1)
   await page.selectOption('#dealer-make', '')

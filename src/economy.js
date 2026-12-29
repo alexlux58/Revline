@@ -110,7 +110,8 @@ export function emptyShell(c) {
 export function invoice(state, unit, b) {
   const c = carById(unit.id)
   const spec = specFor(c, b, unit)
-  const issues = [...spec.issues]
+  const issues = [...spec.issues],
+    remedies = [...spec.remedies]
   const items = [],
     tools = []
   const add = p => {
@@ -124,10 +125,25 @@ export function invoice(state, unit, b) {
   hardware(next).forEach(add)
   alignmentItems(spec.alignment).forEach(add)
   if (b.newTires === true && wearFor(unit, b).some(w => w > 0)) items.push(tireService(b))
-  if (!b.engine) issues.push('Choose an engine.')
-  if (!b.gearbox) issues.push('Choose a transmission.')
+  function need(reason, actions) {
+    issues.push(reason)
+    remedies.push({ reason, actions })
+  }
+  if (!b.engine)
+    need(
+      'Choose an engine.',
+      c.engines.filter(e => !e.blocked).map(e => ({ kind: 'engine', id: e.id }))
+    )
+  if (!b.gearbox && !spec.remedies.some(r => r.actions.some(a => a.kind === 'gearbox')))
+    need(
+      'Choose a transmission.',
+      c.gearboxes
+        .filter(g => !b.engine || !spec.engine.matches || spec.engine.matches === g.id)
+        .map(g => ({ kind: 'gearbox', id: g.id }))
+    )
   if (unit.build.base) {
-    if (!foundation.every(p => b.base?.includes(p.id))) issues.push('Fit all six chassis systems.')
+    if (!foundation.every(p => b.base?.includes(p.id)))
+      need('Fit all six chassis systems.', [{ kind: 'base' }])
     foundation.filter(p => b.base?.includes(p.id)).forEach(add)
   }
   if (b.engine !== unit.build.engine || b.gearbox !== unit.build.gearbox) tool('crane')
@@ -156,7 +172,7 @@ export function invoice(state, unit, b) {
     if (b.tune.finalDrive) add({ id: 'diff', name: 'Alternative final drive set', price: 1290 })
   }
   const total = [...items, ...tools].reduce((sum, p) => sum + p.price, 0)
-  return { issues, items, tools, total, spec }
+  return { issues, remedies, items, tools, total, spec }
 }
 export function commit(state, unit, draft) {
   const bill = invoice(state, unit, draft)

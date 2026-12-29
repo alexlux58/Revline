@@ -19,7 +19,7 @@ The race clock starts on green. The game adds recovery penalties to the player's
 [The vehicle model](../src/physics.js) runs at 120 steps per simulated second. Internally it uses metres, seconds, kilograms, radians and newton-metres. Engine speed is in revolutions per minute (rpm). One output horsepower is approximately 745.70 watts.
 
 1. **Engine.** A smooth estimated torque curve passes through rated peak torque and the torque implied by rated peak power. The curve falls beyond that speed. The published peak numbers alone cannot tell us the shape between them.
-2. **Gearing.** Wheel force before tire limits equals engine torque × gear ratio × final drive × driveline efficiency ÷ tire radius. With 400 N·m, 3.0 first gear, 3.5 final drive, 89% efficiency and a 0.34 m radius, the result is about 11,000 N. An all-wheel-drive car uses an estimated 84% efficiency and shares torque according to axle loads. A rear-drive car applies the entire drive demand at the back.
+2. **Gearing.** Wheel force before tire limits equals engine torque × gear ratio × final drive × driveline efficiency ÷ tire radius. With 400 N·m, 3.0 first gear, 3.5 final drive, 89% efficiency and a 0.34 m radius, the result is about 11,000 N. An all-wheel-drive car uses an estimated 84% efficiency and shares torque according to axle loads. A rear-drive car applies the entire drive demand at the back. A front-drive car applies it at the front. In a Civic Type R, for example, the front tires must share their available grip between turning and acceleration. The CR-V uses an [equivalent hybrid curve](lineup12.md#what-the-models-represent) and virtual ratios.
 3. **Weight transfer.** Acceleration moves load rearward by approximately mass × acceleration × center-of-gravity height ÷ wheelbase. Braking reverses that change. The model smooths the load response and places bounds on it. It keeps both axles on the ground.
 4. **Tires.** The front tires turn together. The angle between a tire's heading and the velocity of its contact patch is its slip angle. Lateral force builds with slip and flattens near the estimated friction limit. Steering and acceleration or braking share that limit at each axle. The model uses up to 11% extra longitudinal grip on performance rear-drive tires under power. This is an empirical calibration. The underlying approach follows [Stanford's discussion of single-track vehicle models and combined tire forces](https://ddl.stanford.edu/sites/g/files/sbiybj25996/files/media/file/marty_avec2018_fullpaper_0.pdf).
 5. **Motion.** The forces change forward and lateral velocity. Their moments about the center of gravity rotate the car. The code rotates velocity into the new vehicle frame each step. Air resistance uses [NASA's drag equation](https://www1.grc.nasa.gov/wp-content/uploads/drag-equation.slide_.pdf) with estimated drag area and air density of 1.225 kg/m³. Rough surfaces reduce grip and add rolling resistance.
@@ -31,6 +31,26 @@ The race clock starts on green. The game adds recovery penalties to the player's
 - H-pattern mode reads a held gear. A manual gearbox requires at least 65% clutch travel to engage another gear. Neutral is always available. An automatic gearbox takes care of the clutch itself. Selecting H-pattern for an automatic is a game convenience.
 - A calibrated wheel maps its full travel to about ±31° of front tire steering. Steering keys have a speed-dependent limit and faster turn-in, countersteering and return to center. Pressing the brake key cancels keyboard throttle. Braking and turning with keys preserves additional lateral grip for direction changes. See [Keyboard driving](keyboard.md).
 - Traction control and anti-lock braking limit tire forces directly. A simplified stability aid trades front cornering force for braking when rear slip builds. Pulling the handbrake reduces rear lateral grip and disables that aid. Real electronic stability control can brake individual wheels, as [NHTSA explains in its stability control rule](https://www.nhtsa.gov/sites/nhtsa.gov/files/fmvss/ESC_FR_03_2007.pdf#page=37).
+
+## Nitrous on the virtual bench
+
+A wet kit meters both additional fuel and nitrous oxide. Revline assumes the fuel side is matched and models the extra power separately. The stock dyno curve remains visible with a kit installed. Use the [interactive engineering lab](engineering/README.md) to compare the two kits under the same conditions or follow the [in-game controls](race12.md).
+
+```text
+Driver requests power ──→ gear, throttle, rpm and damage checks
+                                     │
+                                 allowed?
+                       no ↙                     ↘ yes
+          status explains the cut       ramp flow over 0.55 s
+                                                 │
+                                   pressure and charge limit hp
+                                                 │
+                         subtract charge, add torque before gearing
+```
+
+At 5,000 rpm a nominal 50 hp contribution would add about 71 N·m before the transmission. The calculation is `7,121 × 50 ÷ 5,000`. The [controller](../src/nitrous.js) subtracts `delivered hp × elapsed seconds ÷ 1,000` pounds. At a constant 50 hp that would use 0.05 lb per second. The actual trace ramps, fades as pressure drops and can cut out early. Release the request after a 12-second burst to reset its timer. The [engine step](../src/physics.js) adds only delivered torque. Tire grip can still cap acceleration.
+
+The workshop estimates gearbox demand conservatively. It adds the nominal shot's torque at the lowest permitted rpm to the configured peak engine torque. These peaks can occur at different speeds. Bottle pressure is a dimensionless game value that recovers toward one. The simulation omits individual cylinder conditions, measured bottle temperature, knock and fuel pressure. Treat the thresholds as game rules.
 
 ## What the tests establish
 

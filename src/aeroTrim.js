@@ -9,6 +9,13 @@ const dark = 0x090b0e,
 const challenger = [1.19, 2.22, 0.704, 0.642, 2.37]
 const charger = [1.24, 2.22, 0.712, 0.614, 2.38]
 const anchors = {
+  crv: [1.047, 2.098, 0.66, 0.52, 1.655],
+  civicR: [1.01, 2.024, 0.67, 0.53, 2.014],
+  gti: [0.947, 1.88, 0.628, 0.475, 1.454],
+  gt3rs: [1.02, 1.932, 0.615, 0.481, 1.859],
+  lfa: [0.856, 1.93, 0.648, 0.486, 1.995],
+  blackwing: [1.104, 2.216, 0.68, 0.54, 2.245],
+  trackhawk: [1.052, 2.188, 0.722, 0.583, 1.686],
   sxt: challenger,
   rt: challenger,
   scat: challenger,
@@ -174,7 +181,7 @@ function composite(batch) {
 
 function hoodParts(kind, anchors, height, carbon, paint, trim, color, id) {
   const [rear, front, wide, narrow] = anchors
-  const high = ['trx', 'raptor', 'durango'].includes(id)
+  const high = ['trx', 'raptor', 'durango', 'crv', 'trackhawk'].includes(id)
   const width = t => lerp(narrow, wide, t)
   const zAt = t => lerp(-front, -rear, t)
   // Close gaps in stamped air intakes with a local surface envelope.

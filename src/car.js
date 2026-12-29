@@ -1,3 +1,5 @@
+import { lineupDetails } from './lineupDetails.js'
+import { fitLineup } from './lineupBodies.js'
 import { fitBodyKit } from './aeroBody.js'
 import { fitAeroTrim } from './aeroTrim.js'
 import { paintPanels } from './livery.js'
@@ -277,10 +279,13 @@ export function makeCar(spec, color = spec.color) {
   const wheels = suspension(spec, group, W, wide || gtr || vette, truck, true)
   const R = r + (truck ? 0.081 : 0.046)
   if (spec.livery) color = '#ffffff'
-  const bindLights =
-    id === 'durango' ? fitDurango(body, spec, color, Batch, plate) : fitBody(body, spec, color)
+  const bindLights = lineupDetails[id]
+    ? fitLineup(body, spec, color, Batch, plate)
+    : id === 'durango'
+      ? fitDurango(body, spec, color, Batch, plate)
+      : fitBody(body, spec, color)
   if (bindLights) {
-    fitTrim(body, spec, color, Batch, plate)
+    if (!lineupDetails[id]) fitTrim(body, spec, color, Batch, plate)
     if (gtr || muscleCar) {
       // Dark trim seen through the tinted side windows and windshield.
       // This insert lifts off with the body, independently of the rolling frame.

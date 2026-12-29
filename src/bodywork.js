@@ -1,3 +1,4 @@
+import { lineupDetails } from './lineupDetails.js'
 import { additions } from './additions.js'
 import * as T from 'three'
 import { fitTRX } from './trx.js'
@@ -10,7 +11,11 @@ import data from './bodyLibrary.js'
 // Source meshes have been adapted into local metre coordinates. Every
 // instance needs its own position and colour buffers for collision damage.
 export const bodyNames = {
-  ...Object.fromEntries(Object.keys(additions).map(id => [id, id])),
+  ...Object.fromEntries(
+    Object.keys(additions)
+      .filter(id => !lineupDetails[id] || lineupDetails[id].donor)
+      .map(id => [id, lineupDetails[id]?.donor || id])
+  ),
   sxt: 'challenger',
   rt: 'challenger',
   scat: 'challenger',

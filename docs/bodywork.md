@@ -31,10 +31,16 @@ Retrieved through [Objaverse 1.0](https://huggingface.co/datasets/allenai/objave
 
 ## Model years and trims
 
-Revline uses 24 adapted artist models and three original bodies for 31 catalog entries. Four Challenger trims share one shell and two Chargers share another. The year and trim describe the car the build represents. Small details, badges, wheel designs, materials and interiors are approximate. A workshop engine swap keeps the host vehicle's panels. The racing cockpit and mechanical teaching assemblies are separate models. Do not measure a rendering for parts compatibility.
+Revline uses 24 adapted artist models and nine original bodies for 38 catalog entries. Four Challenger trims share one shell, two Chargers share another, and the GT3 RS uses the Turbo S as a starting point. The year and trim describe the car the build represents. Small details, badges, wheel designs, materials and interiors are approximate. A workshop engine swap keeps the host vehicle's panels. The racing cockpit and mechanical teaching assemblies are separate models. Do not measure a rendering for parts compatibility.
 
 | Catalog build | Exterior and remaining differences |
 | --- | --- |
+| [2025 Honda CR-V Sport Hybrid and Civic Type R](lineup12.md) | Original SUV and five-door bodies. Look for the vertical lamps on the CR-V and the raised wing and triple exhaust on the Civic. |
+| [2025 Volkswagen Golf GTI S](lineup12.md) | Original hatchback with a red grille accent and twin outlets. |
+| [2023 Porsche 911 GT3 RS](lineup12.md) | Adapted [Turbo S shell](exotic07.md) with a fixed two-plane wing and vents. The fasciae retain donor details. |
+| [2012 Lexus LFA](lineup12.md) | Original coupe with sculpted side intakes and a triangular exhaust cluster. |
+| [2022 Cadillac CT5-V Blackwing](lineup12.md) | Original sedan with a shield grille and vertical lights. Both transmissions share the same body. |
+| [2018 Jeep Grand Cherokee Trackhawk](lineup12.md) | Original SUV with seven grille slots and two hood vents. |
 | [2023 Dodge Durango SRT Hellcat](durango-notes.md) | Original SUV with a vented hood, black grille, roof rails and full-width rear lamp. |
 | [2023 Ram 1500 TRX](trx-notes.md) | Original Crew Cab, flared arches, steps, short open bed and optional graphics. |
 | [2024 Ford F-150 Raptor](raptor-notes.md) | Original SuperCrew 3.5 L V6 on the standard 35-inch tire package. |

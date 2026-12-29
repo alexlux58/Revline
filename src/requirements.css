@@ -1,0 +1,117 @@
+.dependencies,
+.bottle-info {
+  margin: 14px 0;
+  display: grid;
+  gap: 12px;
+  background: #221f1f;
+  border: 1px solid #fd925846;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 14px;
+}
+.dependencies .line,
+.dependencies p,
+.bottle-info p {
+  margin: 0;
+}
+.dependencies strong,
+.dependencies button b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dependencies strong {
+  color: #ffad7e;
+}
+.dependencies small,
+.bottle-info small {
+  color: #bbc2cd;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dependencies button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 8px;
+  padding: 9px 11px;
+  width: 100%;
+  color: white;
+  line-height: 1.4;
+  border: 1px solid #ffffff21;
+  background: #353437;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dependencies button:hover,
+.dependencies button:focus-visible {
+  background: #583527;
+  border-color: var(--hot);
+}
+.dependencies button b {
+  font-size: 12px;
+  white-space: nowrap;
+  color: #ffb38c;
+}
+.dependencies button[data-do='resolve:all'] {
+  background: #753621;
+}
+.need {
+  display: grid;
+  gap: 6px;
+}
+.need p {
+  font-size: 13px;
+  color: #f4d8c8;
+}
+.bottle-info {
+  background: #102535;
+  border-color: #3ccaff55;
+  gap: 8px;
+}
+.bottle-info strong {
+  color: #83dfff;
+}
+#metrics .bottle-info button {
+  margin: 0;
+}
+.bottle-info meter {
+  width: 100%;
+  accent-color: #33b5f7;
+}
+@media (max-width: 960px) {
+  .bench:has(.dependencies) #metrics {
+    position: relative;
+    top: auto;
+  }
+  .bench:has(.dependencies) .dependencies {
+    scroll-margin-top: 80px;
+  }
+}
+
+.dependencies.warnings > .need {
+  display: grid;
+}
+.dependencies.warnings > .line {
+  justify-content: space-between;
+}
+#nos-meter {
+  border-radius: 4px;
+  background: linear-gradient(to right, #16647c var(--lb), #101a26 var(--lb));
+  color: white;
+  font:
+    700 13px/1.4 'Inter Variable',
+    sans-serif;
+  padding: 5px 9px;
+  text-align: center;
+  white-space: pre;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+#nos-meter.live {
+  color: #061116;
+  background: #66f5ff;
+  box-shadow: 0 0 16px #4ad9ef61;
+}

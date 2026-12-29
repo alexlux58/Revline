@@ -1,0 +1,207 @@
+[data-radio='open'][aria-pressed='true'] {
+  color: var(--hot);
+  background: #f9642314;
+}
+#radio {
+  width: min(528px, 96vw);
+  background: #111318;
+}
+.radio-panel {
+  padding: clamp(13px, 3vw, 25px);
+  display: grid;
+  gap: 16px;
+}
+.radio-panel h2,
+.radio-panel label,
+.radio-actions,
+.radio-stations,
+.radio-list button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 0;
+}
+.radio-panel h2 svg {
+  color: var(--hot);
+}
+.radio-stations {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.radio-stations button,
+.radio-list button,
+.radio-actions button {
+  border: 0;
+  color: #ddd;
+  background: #22252b;
+  font-size: 13px;
+  font-weight: 650;
+  border-radius: 6px;
+  padding: 10px;
+}
+.radio-stations button[aria-pressed='true'],
+.radio-actions button[data-radio='play'] {
+  background: var(--hot);
+  color: #fff;
+}
+.radio-panel button:hover {
+  filter: brightness(1.3);
+}
+.radio-deck {
+  position: relative;
+  overflow: hidden;
+  padding: 22px;
+  isolation: isolate;
+  background: linear-gradient(115deg, #181621 13%, #67284a);
+  border: 1px solid #ffffff15;
+  border-radius: 10px;
+}
+.radio-deck[data-channel='Rock'] {
+  background: linear-gradient(115deg, #1b1617 13%, #7b2a11);
+}
+.radio-deck[data-channel='Classical'] {
+  background: linear-gradient(115deg, #15171e 13%, #67603c);
+}
+.radio-deck[data-channel^='Drum'] {
+  background: linear-gradient(115deg, #101721 13%, #175367);
+}
+.radio-art {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  right: 0;
+  height: 89%;
+  width: 46%;
+  align-items: center;
+  z-index: -1;
+  opacity: 0.36;
+  mask-image: linear-gradient(90deg, transparent, #fff);
+}
+.radio-art i {
+  background: white;
+  width: 4%;
+  height: var(--bar);
+  border-radius: 4px;
+}
+#radio:has([aria-label='Turn off music']) .radio-art i {
+  animation: wave-bars 0.8s infinite alternate;
+}
+@keyframes wave-bars {
+  to {
+    transform: scaleY(0.19);
+  }
+}
+.radio-deck small {
+  font-size: 12px;
+  color: #e9ded8;
+}
+.radio-deck strong {
+  display: block;
+  font:
+    italic 800 clamp(25px, 6vw, 36px) / 1.1 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+  margin: 4px 0;
+}
+.radio-actions {
+  margin-top: 19px;
+}
+.radio-actions button {
+  background: #ffffff1f;
+  border: 1px solid #ffffff22;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.radio-deck progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  accent-color: var(--hot);
+  border: 0;
+}
+.radio-panel label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.radio-panel output {
+  width: 4ch;
+}
+.radio-panel input {
+  accent-color: var(--hot);
+  flex: 1;
+  min-width: 70px;
+}
+.radio-list {
+  display: grid;
+  gap: 4px;
+  max-height: 175px;
+  overflow: auto;
+}
+.radio-list button {
+  text-align: left;
+  font-size: 14px;
+}
+.radio-list span,
+.radio-list small,
+.radio-panel p {
+  color: #aeb1bc;
+  font-size: 12px;
+}
+.radio-list small {
+  margin-left: auto;
+}
+.radio-list button[aria-pressed='true'] {
+  color: #ff875c;
+  background: #472719;
+}
+.radio-panel p {
+  margin: 0;
+  line-height: 1.6;
+}
+.radio-panel kbd {
+  color: white;
+}
+@media (prefers-reduced-motion: reduce) {
+  #radio:has([aria-label='Turn off music']) .radio-art i {
+    animation: none;
+  }
+}
+/* Keep the two header rows inside the reserved height even with a named account. */
+@media (max-width: 515px) {
+  #app > header .utility {
+    gap: 3px;
+    margin-right: 0;
+  }
+  #app > header .utility .driver-button b {
+    display: none;
+  }
+  #app > header .utility .driver-button {
+    padding: 4px;
+  }
+  #app > header .utility .iconbtn {
+    width: 29px;
+    height: 36px;
+  }
+  #app > header .logo {
+    font-size: 20px;
+    gap: 6px;
+  }
+  #app > header .logo img {
+    width: 23px;
+  }
+  #app > header .balance {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  #app > header .logo {
+    font-size: 0;
+    gap: 0;
+  }
+  #app > header .logo img {
+    width: 29px;
+  }
+}

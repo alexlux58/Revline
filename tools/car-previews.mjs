@@ -12,7 +12,16 @@ try {
   await page.route('**/showroom.html', r =>
     r.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' })
   )
-  await page.goto('http://127.0.0.1:5173/showroom.html')
+  // Serve the exact local body archive like the portable game. This also
+  // avoids a very large dev-server JSON module transformation.
+  await page.route('**/bodies.json', route =>
+    route.fulfill({ path: 'src/bodyData.json', contentType: 'application/json' })
+  )
+  const port = Number(process.env.REVLINE_PORT || 5173)
+  await page.goto('http://127.0.0.1:' + port + '/showroom.html')
+  await page.evaluate(async () => {
+    globalThis.revlineBodies = await (await fetch('/bodies.json')).json()
+  })
   page.on('pageerror', err => console.log(err.message))
   for (const id of [...cars.map(c => c.id), 'shell'].filter(
     id => process.argv.length === 2 || process.argv.slice(2).includes(id)
