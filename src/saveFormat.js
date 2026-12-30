@@ -129,7 +129,7 @@ function records(o) {
         time > 0 &&
         (key === 'drag' ||
           key === 'circuit' ||
-          (/^[a-z0-9-]+\/[0-3]\/[0-3]\/\d{1,2}(?:\/wet)?$/.test(key) &&
+          (/^[a-z0-9-]+\/[0-3]\/[0-3]\/\d{1,2}(?:\/long)?(?:\/wet)?$/.test(key) &&
             locationIDs.includes(key.split('/')[0])))
     )
   )

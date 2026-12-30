@@ -11,7 +11,7 @@ const TAU = 2 * PI
 const clamp = (v, min, max) => Math.max(min, Math.min(v, max))
 const mod = (v, n) => ((v % n) + n) % n
 
-function circuitPath() {
+function circuitPath(extended) {
   const pieces = []
   let length = 0,
     end = { x: 0, z: 0, yaw: 0 }
@@ -52,6 +52,14 @@ function circuitPath() {
   turn(-40, 74)
   turn(130, 80)
   add(270)
+  if (extended) {
+    // Branch after the pit straight. A pair of opposite bends takes the
+    // back straight farther out while preserving the original return heading.
+    turn(-70, 80)
+    add(250)
+    turn(70, 91)
+    add(155)
+  }
   turn(90, 105)
   add(end.x - 80)
   turn(90, 80)
@@ -84,9 +92,9 @@ function circuitPath() {
   return { length, width: 15, at, nearest, pieces }
 }
 
-export function createTrack(type) {
+export function createTrack(type, extended = false) {
   if (type !== 'drag' && type !== 'circuit') {
-    const track = cityPath(type)
+    const track = cityPath(type, extended)
     track.decorate = scene => {
       decorateCity(scene, track, track.city)
       dressRoad(scene, track)
@@ -96,15 +104,15 @@ export function createTrack(type) {
   const drag = type === 'drag'
   const track = drag
     ? {
-        length: 402.336,
+        length: extended ? 804.672 : 402.336,
         width: 12,
         pieces: [],
         at: (distance, offset = 0) => ({ x: offset, z: distance, yaw: 0 }),
         nearest: (x, z) => ({ distance: z, offset: x, yaw: 0 })
       }
-    : circuitPath()
+    : circuitPath(extended)
   track.decorate = scene => {
-    decorate(scene, track, drag)
+    decorate(scene, track, drag, extended)
     dressRoad(scene, track)
   }
   return track
@@ -264,7 +272,7 @@ function batches(scene) {
   return { put, flush }
 }
 
-function decorate(scene, track, drag) {
+function decorate(scene, track, drag, extended) {
   const { at, width, length, pieces } = track
   const half = width / 2,
     wall = half + 4
@@ -284,10 +292,13 @@ function decorate(scene, track, drag) {
   scene.add(sun)
 
   const grass = surface('hills') || groundMap(true, false, random)
-  grass.repeat.set(92, 92)
-  const ground = new T.Mesh(new T.PlaneGeometry(1800, 1800), new T.MeshLambertMaterial({ map: grass }))
+  // Keep run-off and sightlines on the ground plane through the fog distance.
+  const size = extended ? 2400 : 1800
+  grass.repeat.setScalar((size * 92) / 1800)
+  const ground = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshLambertMaterial({ map: grass }))
   ground.rotation.x = -PI / 2
-  ground.position.set(130, -0.055, -135)
+  if (extended) ground.position.set(drag ? 0 : 330, -0.055, drag ? -length / 2 : 165)
+  else ground.position.set(130, -0.055, -135)
   scene.add(ground)
   function strip(from, to, elevation, tint, map = null) {
     const verts = [],
@@ -392,16 +403,23 @@ function decorate(scene, track, drag) {
     put('@' + label, at(d - 0.09, side * offset), h, 2.85, 1.65, 1, WHITE)
   }
   if (!drag) {
-    for (const piece of pieces) {
+    for (const [i, piece] of pieces.entries()) {
       if (!piece.r) continue
       const outside = -Math.sign(piece.r)
       for (let d = piece.start + 16; d < piece.limit; d += 20) sign(d, outside, piece.r > 0 ? '›' : '‹')
-      if (piece.r > 0 && (piece.r !== 80 || piece.start > 1050)) {
+      const approach = pieces[i - 1]
+      if (!approach.r && approach.limit - approach.start > 100) {
         for (const gap of [50, 100]) sign(piece.start - gap, outside, String(gap))
       }
     }
   } else {
-    for (const d of [100, 200, 300]) for (const side of [-1, 1]) sign(d, side, d + ' m')
+    for (let d = 100; d < length - 20; d += 100) {
+      // Show the original finish precisely at halfway on the longer strip.
+      for (const side of [-1, 1]) {
+        if (d === 400) sign(length / 2, side, '¼ MI')
+        else sign(d, side, d + ' m')
+      }
+    }
     // Split timing emitters recessed into each wall of the drag strip.
     for (const d of [18.288, length / 4, length / 2, length * 0.75, length]) {
       for (const side of [-1, 1]) {
@@ -534,8 +552,9 @@ function decorate(scene, track, drag) {
   fillGrandstands(scene, spectators)
   const plants = (scene.userData.plants ??= [])
   // Keep trees out of the pit buildings and the full grandstand footprint.
-  for (let i = 0; i < (drag ? 470 : 690); i++) {
-    const along = drag ? -60 + random() * 670 : random() * length
+  const trees = (drag ? 470 : 690) * (extended ? 1.65 : 1)
+  for (let i = 0; i < trees; i++) {
+    const along = drag ? -60 + random() * (extended ? length + 268 : 670) : random() * length
     const side = random() < 0.5 ? 1 : -1
     const gap = 7 + random() ** 1.5 * 86
     if (gap < 24 && (along < 100 || along > length - 100 || (!drag && along > 570 && along < 775))) continue

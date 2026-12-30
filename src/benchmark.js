@@ -5,7 +5,7 @@ import { carById, invoice } from './economy.js'
 
 // Repeatable automated runs use exactly the same time step, contact model and shift
 // controller as a race. Eliminate rollout, reaction time and steering corrections.
-export function benchmark(spec, metric = false) {
+export function straightRun(spec, distance, metric = false) {
   const v = createVehicle(spec),
     step = 1 / 120,
     target = metric ? 100 / 3.6 : 60 / 2.23694
@@ -14,7 +14,7 @@ export function benchmark(spec, metric = false) {
     grip = 0,
     shifts = 0,
     n = 0
-  for (; v.z < 402.336 && n < 120 * 35; ) {
+  for (; v.z < distance && n < 120 * 60; ) {
     n++
     const gear = v.gear
     stepVehicle(v, { mode: 'auto', throttle: 1, nitrous: !!spec.nitrous }, step)
@@ -24,11 +24,16 @@ export function benchmark(spec, metric = false) {
     if (n % 10 === 0) traces.push([n * step, v.speed])
   }
   traces.push([n * step, v.speed])
+  return { launch, elapsed: n * step, terminal: v.speed, grip, shifts, traces }
+}
+export function benchmark(spec, metric = false) {
+  const { elapsed, ...run } = straightRun(spec, 402.336, metric)
+  const target = metric ? 100 / 3.6 : 60 / 2.23694
   const stop = createVehicle(spec)
   stop.speed = target
   stop.gear = 3
-  for (let i = 0; stop.speed > 0.05 && i < 2400; i++) stepVehicle(stop, { mode: 'auto', brake: 1 }, step)
-  return { launch, quarter: n * step, terminal: v.speed, stop: stop.z, grip, shifts, traces }
+  for (let i = 0; stop.speed > 0.05 && i < 2400; i++) stepVehicle(stop, { mode: 'auto', brake: 1 }, 1 / 120)
+  return { ...run, quarter: elapsed, stop: stop.z }
 }
 export function compare(state, unit, d) {
   const s = invoice(state, unit, d).spec

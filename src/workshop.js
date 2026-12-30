@@ -192,12 +192,13 @@ function dyno(s, metric) {
       return i * 3.75 + ',' + (100 - (98 * (power ? (t * rpm) / 7121 : t * ratio)) / max)
     }).join(' ')
   const top = (((s.redline * Math.PI) / 30) * s.radius) / (s.finalDrive * s.ratios[0])
+  const powerBand = s.engine.powerEndRpm ? s.peakPowerRpm + '–' + s.engine.powerEndRpm : s.peakPowerRpm
   return `<div class="dyno"><div class="line"><small>Estimated curves</small><small><b>Power</b> / Torque</small></div>
  <svg viewBox="0 0 300 104"><path d="M0 2H300M0 26H300M0 50H300M0 74H300M0 98H300" stroke="#ffffff1a"/>
  <polyline points="${curve(false)}" fill="none" stroke="#bec4d2" stroke-width="2"/>
  <polyline points="${curve(true)}" fill="none" stroke="var(--hot)" stroke-width="2.5"/></svg>
  <div class="line"><small>800 rpm</small><small>${s.redline} rpm</small></div>
- <p class="fine">At redline in first gear, the car travels ${Math.round(top * (metric ? 3.6 : 2.23694))} ${metric ? 'km/h' : 'mph'} without tire slip. Power peaks at ${s.peakPowerRpm} rpm.</p></div>`
+ <p class="fine">At redline in first gear, the car travels ${Math.round(top * (metric ? 3.6 : 2.23694))} ${metric ? 'km/h' : 'mph'} without tire slip. Power peaks at ${powerBand} rpm.</p></div>`
 }
 export function workshop(state, unit, d, tab) {
   const c = carById(unit.id)

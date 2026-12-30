@@ -169,3 +169,69 @@ test('Wet city pavement reduces corner and launch grip, extends targets and pres
   assert.ok(both[1].rivals[0].profile.corner < both[0].rivals[0].profile.corner)
   assert.ok(both[1].cars.at(-1).profile.brake < both[0].cars.at(-1).profile.brake)
 })
+
+test('Every location has an independent, longer layout and records for the same rules', () => {
+  assert.equal(setup({ extended: 'yes' }).extended, false)
+  for (const { id } of locations) {
+    for (const mode of ['solo', 'ai'])
+      for (const level of [0, 1, 2, 3]) {
+        const original = plan({ id, mode, level, wet: true, trialTraffic: true })
+        const long = plan({ id, mode, level, wet: true, trialTraffic: true, extended: true })
+        assert.notEqual(long.key, original.key, id)
+        assert.notEqual(long.title, original.title)
+        assert.equal(long.track, plan({ id, extended: true }).track)
+        assert.ok(long.track.length > 1.4 * original.track.length, id)
+        assert.ok(long.win > original.win && long.finish > original.finish, id)
+        assert.equal(long.rivals, original.rivals)
+        assert.equal(long.traffic, original.traffic)
+        assert.equal(long.wet, original.wet)
+        if (mode === 'solo') assert.ok(long.target > original.target, id)
+        else assert.equal(long.target, null)
+        if (id !== 'drag')
+          assert.notEqual(mapProjection(long.track).points, mapProjection(original.track).points)
+      }
+  }
+})
+
+test('Drag splits use the green light clock, quarter time matches the half-mile pass, and records survive switching back', () => {
+  const quarter = drive({ id: 'drag' })
+  const half = drive({ id: 'drag', extended: true })
+  const solo = drive({ id: 'drag', extended: true, mode: 'solo', level: 3 })
+  assert.equal(half.event.title, 'Half mile')
+  assert.equal(quarter.event.title, 'Quarter mile')
+  assert.equal(quarter.race.splits.length, 2)
+  assert.deepEqual(half.race.splits.slice(0, 2), quarter.race.splits)
+  assert.equal(half.race.splits[2].seconds, quarter.race.result.seconds)
+  assert.equal(half.race.splits[2].speed, quarter.race.player.speed)
+  assert.deepEqual(half.race.splits, solo.race.splits)
+  assert.equal(half.race.result.seconds, solo.race.result.seconds)
+  assert.ok(half.race.dragCar.finished > half.race.result.seconds)
+  assert.ok(solo.race.result.won && solo.race.result.seconds + 0.12 > solo.event.target)
+  assert.ok(solo.event.target > solo.race.result.seconds)
+  assert.equal(half.race.penalty, 0)
+  assert.equal(half.race.contacts, 0)
+  assert.equal(half.race.player.x, -3)
+  assert.equal(half.race.dragCar.x, 3)
+  const s = initial(),
+    u = s.fleet[0]
+  for (const { race, event } of [quarter, half])
+    assert.ok(reward(s, u, event.key, race.result.seconds, true, event).record)
+  assert.equal(u.best[plan({ id: 'drag' }).key], quarter.race.result.seconds)
+  assert.equal(u.best[plan({ id: 'drag', extended: true }).key], half.race.result.seconds)
+})
+
+test('A half-mile lane violation restores the left lane, adds time and does not reset splits', () => {
+  const race = createHeat(spec, plan({ id: 'drag', extended: true }), false)
+  while (!race.splits.length && race.elapsed < 10) race.tick({ mode: 'auto', throttle: 1 })
+  assert.equal(race.splits.length, 1)
+  const first = race.splits[0]
+  race.player.x = 0.1
+  race.tick({ mode: 'auto', throttle: 1 })
+  assert.equal(race.penalty, 2)
+  assert.equal(race.player.x, -3)
+  assert.match(race.notice, /Lane violation/)
+  while (!race.result && race.elapsed < 45) race.tick({ mode: 'auto', throttle: 1 })
+  assert.equal(race.splits[0], first)
+  assert.equal(race.splits.length, 3)
+  assert.equal(race.result.seconds, race.elapsed + 2)
+})

@@ -36,12 +36,12 @@ flowchart TD
 
 | Point to inspect | What you should find |
 | --- | --- |
-| [Catalog entry](../../src/catalog.js#L212-L259) | The 2024 GT-R Premium has the ID `gtr`. Its first engine is `vr38`, a 565 hp V6. Its first gearbox is `gr6`, a six-speed dual-clutch unit. |
+| [Catalog entry](../../src/catalog.js#L213-L260) | The 2024 GT-R Premium has the ID `gtr`. Its first engine is `vr38`, a 565 hp V6. Its first gearbox is `gr6`, a six-speed dual-clutch unit. |
 | [New garage](../../src/economy.js#L37-L62) | `initial()` creates four cars and $38,500 in game money. Each car has a separate installed `build`, list of `paid` part IDs and `best` times. The garage shares tools. |
 | [Open the studio](../../src/fitStudio.js#L89-L98) | `structuredClone` makes an independent copy. The installed build supplies the comparison values. A dealership preview or unfinished shell uses factory values. |
 | [Choose a rim](../../src/fitStudio.js#L321-L369) | `setFit(draft, 'rim', 'split')` writes the internal ID for Forged Y. [Refresh](../../src/fitStudio.js#L245-L314) recalculates the bill, updates the model and redraws the meters. |
-| [Price and check the build](../../src/economy.js#L110-L176) | `invoice` calls [`specFor`](../../src/catalog.js#L1003) to check combinations, then prices new items and missing tools. For example, a boost upgrade on a factory turbo requires cooling and driveline upgrades. |
-| [Choose what to keep](../../src/main.js#L561-L601) | **Save draft** retains a proposal for later. **Buy & install** calls [`commit`](../../src/economy.js#L177-L197), which rechecks the bill, deducts money, records ownership and installs a copy. A failed check returns before the charge. |
+| [Price and check the build](../../src/economy.js#L110-L176) | `invoice` calls [`specFor`](../../src/catalog.js#L1005) to check combinations, then prices new items and missing tools. For example, a boost upgrade on a factory turbo requires cooling and driveline upgrades. |
+| [Choose what to keep](../../src/main.js#L565-L605) | **Save draft** retains a proposal for later. **Buy & install** calls [`commit`](../../src/economy.js#L177-L197), which rechecks the bill, deducts money, records ownership and installs a copy. A failed check returns before the charge. |
 
 **What if you start with a shell?** [`emptyShell`](../../src/economy.js#L64-L109) leaves the engine and gearbox empty and tracks six chassis systems in `base`. You can model a draft while incomplete. Installation requires the systems, engine and transmission. [The shell tests](../../tests/economy.test.mjs#L43-L73) try every stock combination.
 
@@ -55,7 +55,7 @@ Try **BMW M3 → Workshop → Engine → S58 Competition 3.0L I6** on a fresh ga
 | Select the suggested gearbox | M Steptronic · 8AT | $21,680, ready to review | $38,500 |
 | Confirm **Install build** | M Steptronic · 8AT | $21,680 charged | $16,820 |
 
-The [engine entry](../../src/catalog.js#L106-L118) pairs `s58c` with the gearbox ID `m8hp`. When the IDs disagree, `specFor` includes a proposed gearbox action alongside the issue. [`suggestions`](../../src/requirements.js#L28-L37) applies that action to a copy, runs the invoice again and shows the difference, **+$5,800** here. [`resolve`](../../src/requirements.js#L22-L27) checks the current invoice before editing the draft. The workshop saves this draft. **Review build → Install build** checks compatibility and funds again before changing the car.
+The [engine entry](../../src/catalog.js#L107-L119) pairs `s58c` with the gearbox ID `m8hp`. When the IDs disagree, `specFor` includes a proposed gearbox action alongside the issue. [`suggestions`](../../src/requirements.js#L28-L37) applies that action to a copy, runs the invoice again and shows the difference, **+$5,800** here. [`resolve`](../../src/requirements.js#L22-L27) checks the current invoice before editing the draft. The workshop saves this draft. **Review build → Install build** checks compatibility and funds again before changing the car.
 
 **Try a second dependency.** Choose the starter GT-R and the **100 hp wet kit** under **Parts**. Two required upgrades appear. Selecting both in one click adds cooling ($729), a reinforced driveline ($5,999) and the missing jack ($275) to the $1,499 kit. The total becomes **$8,502**. An already owned jack removes $275 from that total. After installation the [driving model](driving.md#follow-a-nitrous-request) determines how much extra power actually reaches the engine.
 
@@ -64,10 +64,12 @@ The [engine entry](../../src/catalog.js#L106-L118) pairs `s58c` with the gearbox
 The GT-R uses an adapted [Nissan GTR Nismo by JandroS](../bodywork.md). The game represents a 2024 Premium with revised detailing. Some Nismo-style skirts and diffuser details remain. The [source manifest](../../tools/body-sources.json#L98) identifies the donor file.
 
 1. **Prepare geometry.** The [GT-R recipe](../../tools/body-recipes.mjs#L28-L42) identifies source 1500, sets orientation and scale, and maps donor surfaces to finishes. [The packer](../../tools/pack-bodies.mjs) groups and simplifies triangles and stores compressed geometry in `src/bodyData.json`. The normal build uses the packed data already in the repo. Repacking requires the original binary 3D files.
-2. **Build one instance.** [`fitBody`](../../src/bodywork.js#L131-L188) builds separate position and color values per car so a dent on one GT-R stays on that car. [Follow the graphics pipeline](graphics.md#from-a-packed-file-to-a-painted-car) to see how the browser loads and lights each panel.
-3. **Attach moving parts.** [`makeCar`](../../src/car.js#L255-L291) creates a parent group with distinct body and wheel assemblies. [The split-spoke branch](../../src/wheels.js#L357) creates the Forged Y geometry. This separation lets the wheels spin and steer and lets the body settle lower while the tires stay on the road.
+2. **Build one instance.** [`fitBody`](../../src/bodywork.js#L130-L187) builds separate position and color values per car so a dent on one GT-R stays on that car. [Follow the graphics pipeline](graphics.md#from-a-packed-file-to-a-painted-car) to see how the browser loads and lights each panel.
+3. **Attach moving parts.** [`makeCar`](../../src/car.js#L254-L290) creates a parent group with distinct body and wheel assemblies. [The split-spoke branch](../../src/wheels.js#L357) creates the Forged Y geometry. This separation lets the wheels spin and steer and lets the body settle lower while the tires stay on the road.
 
-The catalog contains **38 cars**. The [Durango](../../src/durango.js), [TRX](../../src/trx.js) and [Raptor](../../src/raptor.js) use original shapes built in code. Six more bodies use a [shared geometry builder](../../src/lineupBodies.js) with [individual dimensions](../../src/lineupDetails.js). These are the Honda CR-V Sport Hybrid, Civic Type R, Volkswagen Golf GTI, Lexus LFA, Cadillac CT5-V Blackwing and Jeep Grand Cherokee Trackhawk. The Porsche 911 GT3 RS uses an adapted shell with additional aerodynamic parts. Compare [the seven new vehicle specifications](../../src/lineupCars.js) with their visuals. For example, the hybrid uses an equivalent torque curve and simulated gear steps. It has no battery charge simulation.
+The catalog contains **40 cars**. The [Durango](../../src/durango.js), [TRX](../../src/trx.js) and [Raptor](../../src/raptor.js) use original shapes built in code. Six more bodies use a [shared geometry builder](../../src/lineupBodies.js) with [individual dimensions](../../src/lineupDetails.js). These are the Honda CR-V Sport Hybrid, Civic Type R, Volkswagen Golf GTI, Lexus LFA, Cadillac CT5-V Blackwing and Jeep Grand Cherokee Trackhawk. The Porsche 911 GT3 RS uses an adapted shell with additional aerodynamic parts. Compare [the seven new vehicle specifications](../../src/lineupCars.js) with their visuals. For example, the hybrid uses an equivalent torque curve and simulated gear steps. It has no battery charge simulation.
+
+**Trace a BMW from spec to body.** Look up the B7 and X6 M in [bavarianCars.js](../../src/bavarianCars.js) for mass, engine and gear ratios. Compare their [dimensions](../../src/bavarianDetails.js) with the [panels and lighting](../../src/bavarianBodies.js). The X6 M’s electric assistance is folded into a single torque curve. The [BMW experiment](../bmw.md) uses the same stock powertrains in a repeatable launch.
 
 ## 3. Run the purchase without touching a save
 
@@ -128,7 +130,7 @@ The failed purchase leaves the entire short-funded garage unchanged. The success
 
 A wheel takes energy to move forward and to spin. Revline approximates the effort of spinning it with an **equivalent mass** in the forward acceleration calculation. The [rim definition](../../src/fitment.js#L48-L56) removes 11 kg across the set. [`configure`](../../src/fitment.js#L222-L278) adds a rotational correction of −11 × 0.58 = −6.38 kg. These coefficients are game estimates.
 
-In [the forward acceleration calculation](../../src/physics.js#L293), the divisor changes from `1785 × 1.035 = 1847.475` to `1774 × 1.035 − 6.38 = 1829.71`. At equal net forward force, a smaller divisor gives more acceleration. The **actual car mass** in the model still reads 1,774 kg. The correction applies only to that calculation.
+In [the forward acceleration calculation](../../src/physics.js#L296), the divisor changes from `1785 × 1.035 = 1847.475` to `1774 × 1.035 − 6.38 = 1829.71`. At equal net forward force, a smaller divisor gives more acceleration. The **actual car mass** in the model still reads 1,774 kg. The correction applies only to that calculation.
 
 Now add one inch of diameter, Track aero kit, Bolt-on flares, GT wing, Carbon panel and Sport ride height (−25 mm) to the forged set. Compare the results from [`predictions`](../../src/performance.js#L7-L30) in US units with fresh tires.
 
@@ -141,7 +143,7 @@ Now add one inch of diameter, Track aero kit, Bolt-on flares, GT wing, Carbon pa
 | Air resistance at 60 mph | 58.4 lbf | 58.4 lbf | 71.6 lbf |
 | Quarter mile | 11.39 s | 11.37 s | 11.42 s |
 
-The bigger package helps launch and braking with extra grip. More mass and air resistance cost time later in the run. [The benchmark](../../src/benchmark.js#L8-L33) simulates full throttle on dry pavement at 120 physics updates per second with automatic shifts, then starts a separate stopping test. These numbers are simulated. A human driver, a wet road or worn tires can change the result.
+The bigger package helps launch and braking with extra grip. More mass and air resistance cost time later in the run. [The benchmark](../../src/benchmark.js#L8-L38) simulates full throttle on dry pavement at 120 physics updates per second with automatic shifts, then starts a separate stopping test. These numbers are simulated. A human driver, a wet road or worn tires can change the result.
 
 [The meters](../../src/performance.js#L59-L79) compare rounded values and reverse the color rule for lower-is-better readings. A shorter stop is green. A longer quarter mile is red. Each row has its own scale. Switching to metric also changes the speed target to 100 km/h, so the stop is a different experiment.
 
@@ -157,16 +159,16 @@ The bigger package helps launch and braking with extra grip. More mass and air r
 
 ![Front-left contact over the simulated bump](../previews/align-rub.png)
 
-[`poseAt`](../../src/alignmentChecks.js#L12-L30) converts steering lock to an angle and calculates suspension travel. In this stationary test the bump alone compresses the spring by `32 × 0.7 ÷ √0.75 ≈ 25.9 mm`. [`inspectClearance`](../../src/clearance.js#L68) checks the fender lip, spring seat and liners for each tire. The smallest gap determines the warning. The rig estimates those surfaces from dimensions, so a positive gap in the game cannot certify a real installation.
+[`poseAt`](../../src/alignmentChecks.js#L12-L30) converts steering lock to an angle and calculates suspension travel. In this stationary test the bump alone compresses the spring by `32 × 0.7 ÷ √0.75 ≈ 25.9 mm`. [`inspectClearance`](../../src/clearance.js#L70) checks the fender lip, spring seat and liners for each tire. The smallest gap determines the warning. The rig estimates those surfaces from dimensions, so a positive gap in the game cannot certify a real installation.
 
 A rub warning lets you test the trade-off. A hard limit, such as an excessive drop with bolt-on flares, blocks installation. During a drive, [`stepTires`](../../src/tireDynamics.js#L102) repeats the contact check with load transfer and road bumps. Overlap reduces grip and accelerates wear with distance. The stationary rig consumes no tread. Firmer springs help clearance here, but sharp bumps can then cost grip.
 
 ## 6. What survives the next session?
 
-- **Your own race.** [The race callbacks](../../src/main.js#L603-L665) record tire condition and call [`reward`](../../src/economy.js#L206) on a finish. The event supplies win and finish payouts. Personal bests belong to that car and event. A free test drive uses a temporary car, pays nothing and leaves the owned tires alone.
+- **Your own race.** [The race callbacks](../../src/main.js#L607-L669) record tire condition and call [`reward`](../../src/economy.js#L206) on a finish. The event supplies win and finish payouts. Personal bests belong to that car and event. A free test drive uses a temporary car, pays nothing and leaves the owned tires alone.
 - **Your tires.** [Wear belongs to the tire compound](../../src/alignment.js#L95-L113) on that individual car. An old draft cannot restore lost tread. Replacing tires is a repeatable service, unlike refitting an owned wheel.
 - **Your training.** Open **Academy → A4 → Feathered tread**. The [case](../../src/lessons.js#L297-L316) gives separate left and right toe readings. Add them before comparing with the specified total. [`stepCase`](../../src/lessons.js#L856) requires both reports, then a diagnosis and a verification. It keeps the best score, with 80 points after a mistake or 100 for a clean attempt. [The Academy](../../src/academy.js#L221-L295) saves the active case and scores alongside the garage. These are practice scenarios, separate from your car's live measurements and from formal certification.
-- **Your profile.** [`save()`](../../src/main.js#L86-L88) sends the updated state to [the profile layer](../../src/profiles.js#L151-L157). Guests use local browser storage. Signed-in players use the local account server. [Driver profiles and recovery](../accounts.md) explains the two locations and how to back up progress.
+- **Your profile.** [`save()`](../../src/main.js#L89-L91) sends the updated state to [the profile layer](../../src/profiles.js#L151-L157). Guests use local browser storage. Signed-in players use the local account server. [Driver profiles and recovery](../accounts.md) explains the two locations and how to back up progress.
 
 ### Read a signal in the Academy
 

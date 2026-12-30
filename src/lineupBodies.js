@@ -4,6 +4,8 @@ import * as T from 'three'
 import { surface } from './trim.js'
 import { lineupDetails } from './lineupDetails.js'
 import { fitBody } from './bodywork.js'
+import { bavarianDetails } from './bavarianDetails.js'
+import { fitBavarian } from './bavarianBodies.js'
 
 const { lerp: mix, smoothstep: s } = T.MathUtils
 const sides = [-1, 1],
@@ -55,6 +57,7 @@ function gt3(body, spec, color, Batch) {
 
 export function fitLineup(body, spec, color, Batch, plate) {
   const { id, wheelbase: wb, radius: r } = spec
+  if (bavarianDetails[id]) return fitBavarian(body, spec, color, Batch, plate)
   if (id === 'gt3rs') return gt3(body, spec, color, Batch)
   const [L, W, H, deck, a, b, c, d] = lineupDetails[id].shape
   const crv = id === 'crv',

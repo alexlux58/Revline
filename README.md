@@ -1,10 +1,20 @@
 # Revline
 
-[Play Revline on AlexFlux](https://www.alexflux.com/demos/garage/index.html) · [Browse all 38 vehicles](docs/catalog.md)
+[Play Revline on AlexFlux](https://www.alexflux.com/demos/garage/index.html) · [Browse all 40 vehicles](docs/catalog.md)
 
 Build a car, inspect its moving parts and race across 13 city circuits, an alpine loop or a drag strip. Revline runs on desktop Chrome with WebGL 2. All purchases use play money.
 
-## Revline 0.12
+## Revline 0.13
+
+**Which BMW is quicker?** Choose **Dealership → All makes → BMW**. Test the new ALPINA B7 xDrive and X6 M Competition alongside the M4 and M5 Competition. [Compare the four cars](docs/bmw.md) for free.
+
+**Choose a distance.** In **Race**, switch between **Original** and **Long** for every city and Alpine. The [course guide](docs/cities.md) shows both distances. Choose **Drag race** for a straight quarter or half mile. Try a solo run, then race a stock opponent. Each layout keeps its own best.
+
+| [2020 ALPINA B7 xDrive](docs/bmw.md) | [2024 X6 M Competition](docs/bmw.md) |
+| --- | --- |
+| ![ALPINA B7 sedan](public/art/bay-b7.webp) | ![X6 M SUV](public/art/bay-x6m.webp) |
+
+![Race setup with the straight quarter- and half-mile options](docs/previews/drag-strip.jpg)
 
 **Try a gearbox change.** Pick a BMW M3 in the garage and open **Build & tune → Engine**. Select the Competition package. In **Build requirements**, choose the matching automatic and check how the total changes. The button updates the draft. Review the tool costs and install only when you’re ready to pay.
 
@@ -66,15 +76,15 @@ Choose a GT-R and start a solo lap in Downtown LA. Hold **W** to accelerate. Lif
 
 - **Driver profiles (0.10)**. [AlexFlux](https://www.alexflux.com/demos/garage/index.html) saves your guest garage in the current browser. Use **Guest → Download backup** before switching devices. Select **Restore backup** to preview the saved garage before replacing the current one. For accounts on your own computer, build the game and run `npm start` or use the [Mac](Start%20Revline.command) or [Windows](Start%20Revline.cmd) launcher. See [driver profiles and recovery](docs/accounts.md).
 - **Alignment and tire wear (0.9)**. Adjust each axle, simulate a bump and inspect wheel clearance. A test drive lets you try a setup without wearing the tires on your saved car. See the [alignment experiment](docs/alignment.md).
-- **Body and wheels (0.8)**. All 38 cars support rims, ride height, body kits and aero changes. Test your draft, compare it with the installed setup and review the full cost before paying. See [Body & wheels](docs/fitment.md).
+- **Body and wheels (0.8)**. All 40 cars support rims, ride height, body kits and aero changes. Test your draft, compare it with the installed setup and review the full cost before paying. See [Body & wheels](docs/fitment.md).
 
 ![GT-R with a widebody kit and forged wheels](docs/previews/fit-hero.png)
 
 ## Dealership, paint and tools
 
-[All 38 cars and prices](docs/catalog.md) · [Model credits and differences](docs/bodywork.md)
+[All 40 cars and prices](docs/catalog.md) · [Model credits and differences](docs/bodywork.md)
 
-- **Dealership → New arrivals** groups the [seven latest builds](docs/lineup12.md) with ten earlier additions. Sort by power, price or year. Try **Free test drive** on the last course selected under **Race**. Test drives have no entry fee, traffic, rewards or records.
+- **Dealership → New arrivals** includes the [two BMWs](docs/bmw.md) and [seven vehicles from 0.12](docs/lineup12.md). Sort by power, price or year. Try **Free test drive** on the last course selected under **Race**. Test drives have no entry fee, traffic, rewards or records.
 - **Garage → Paint & wraps** offers 36 swatches, custom colors, five finishes, eleven vinyl designs and separate rim and brake-caliper colors. Hold the eye button to compare. Save a picture or apply the design to the active car. Reusing purchased finishes on that car is free. **My looks** stores applied combinations.
 - **Dealership → a car → Paint & wraps** previews any design without a purchase. Choose **Free test drive with this look** to take the preview onto the track.
 - **Workshop → Garage tools** offers six interactive instruments with free demos. See the [tool lab](docs/tool-lab.md) for an experiment comparing a stock Supra with a modified intake.
@@ -129,28 +139,29 @@ Choose **Race → Downtown LA → Solo time trial → Easy → Start race** to l
 | Hard | 10 | Late braking |
 | Expert | 18 | Fastest |
 
-Solo time trials start with traffic off. Turn on **City traffic** to use the same density as an AI race without any opponents. Easy always leaves the road clear of civilians. Your last course, settings and traffic preference are saved locally. Personal bests are separate for each car, course, difficulty, opponent count, traffic count and road condition. Wet city roads lower the modeled tire grip by 24%. Rivals and traffic brake and corner more cautiously. A wet time trial sets a longer target. The drag strip and Alpine circuit stay dry.
+Solo time trials start with traffic off. Turn on **City traffic** to use the same density as an AI race without any opponents. Easy always leaves the road clear of civilians. Your last course, settings and traffic preference are saved locally. Personal bests are separate for each car, course, length, difficulty, opponent count, traffic count and road condition. Wet city roads lower the modeled tire grip by 24%. Rivals and traffic brake and corner more cautiously. A wet time trial sets a longer target. The drag strip and Alpine circuit stay dry.
 
 On the map, orange marks your car, cyan marks AI racers and gray marks civilians. Only racers have floating AI labels and count toward your position. Civilian drivers follow their lanes and slow for corners and traffic. Contact can cost speed or push a car sideways. Brake before turns and leave room to pass. The pause screen shows the number of each type of car.
 
-The [city guide and sources](docs/cities.md) cover Downtown Los Angeles, Santa Monica, Santa Barbara, San Francisco, San Diego, Calabasas, Malibu, Orlando, Miami, Houston, Austin, New York and Boston. These are one-lap adaptations of real districts with compressed blocks, flat roads and original 3D scenery. The Miami course uses South Beach in Miami Beach. The closed Alpine circuit and quarter mile remain available at the end of the list. Both are free of civilian traffic.
+The [city guide and sources](docs/cities.md) cover Downtown Los Angeles, Santa Monica, Santa Barbara, San Francisco, San Diego, Calabasas, Malibu, Orlando, Miami, Houston, Austin, New York and Boston. These are one-lap adaptations of real districts with compressed blocks, flat roads and original 3D scenery. The Miami course uses South Beach in Miami Beach. Find the drag strip above the city list and the closed Alpine circuit at the end. Both are free of civilian traffic.
 
 ![Race day with a map of Downtown LA](docs/previews/race-day.png)
 
 ## First drive
 
-1. The starting garage has a GT-R Premium, BMW M3, GR Supra 3.0 and Challenger SXT, plus $38,500 in play money. Select the GT-R, then **Race now → Quarter mile → AI race → Normal → Start race**. Hold **W** through the countdown. You should see about 11.4 seconds with the stock GT-R in automatic mode. Your clock starts on green. The single computer opponent drives the stock trim with a 0.34 s reaction delay on Normal.
+1. The starting garage has a GT-R Premium, BMW M3, GR Supra 3.0 and Challenger SXT, plus $38,500 in play money. Select the GT-R, then **Race now → Drag race → Quarter mile → AI race → Normal → Start race**. Hold **W** through the countdown. You should see about 11.4 seconds with the stock GT-R in automatic mode. Your clock starts on green. The single computer opponent drives the stock trim with a 0.34 s reaction delay on Normal.
 2. In **Build & tune → Tuning**, try **Custom** at +8% output. The preview requires more cooling. Choose **Fit Cooling package** under **Build requirements**, then **Test setup before installing**. Compare the time spent at the grip limit, speed and stopping distance. The test uses a full-throttle launch and an independent braking run.
 3. Check **Review build** for added costs, including the laptop and software. **Install build** spends the displayed amount. **Reset** returns the draft to the installed setup. Tools are shared. Previously purchased parts stay with their car.
-4. Try **Alpine circuit → Solo time trial → Normal**. Brake before the first right, roughly 140 m down the straight. Aim for about 56 mph through it and use short steering inputs with a keyboard. Watch the map and corner cues. Finish the 1.43 km lap under 75 seconds to win.
+4. Try **Alpine circuit → Original → Solo time trial → Normal**. Brake before the first right, roughly 140 m down the straight. Aim for about 56 mph through it and use short steering inputs with a keyboard. Watch the map and corner cues. Finish the 1.43 km lap under 75 seconds to win.
 
 | Event on Normal | Finish | Win |
 |---|---:|---:|
 | Downtown LA | $9,100 | $14,550 |
 | Quarter mile | $1,450 | $3,300 |
+| Half mile | $2,300 | $5,300 |
 | Alpine circuit | $7,500 | $12,000 |
 
-Payouts increase with difficulty and city lap length. A win pays the larger amount. Leaving or restarting before the finish pays nothing. A crash can dent your car, change its direction and reduce power and grip until the next race. A wall strike leaves you at the point of contact. Crossing the drag lane divider or choosing **Recover** returns the car to the course with a two-second penalty and keeps the damage. The top-right balance opens career statistics.
+Payouts increase with difficulty and course length. A win pays the larger amount. Leaving or restarting before the finish pays nothing. A crash can dent your car, change its direction and reduce power and grip until the next race. A wall strike leaves you at the point of contact. Crossing the drag lane divider or choosing **Recover** returns the car to the course with a two-second penalty and keeps the damage. The top-right balance opens career statistics.
 
 ## Wheel and keyboard
 
@@ -216,7 +227,7 @@ npm run check:audio
 
 The build writes `Revline.html`, a static web version under `dist/` and the local account server in `server/revline.mjs`. Run `npm start` to play with accounts. The Vite development server and static preview support guest mode. The account browser test uses a disposable local database and clean Chrome profiles. The rendering library is included in the single JavaScript entry, so Vite may warn about its size. The browser check starts a fresh headless Google Chrome profile and exercises the standalone file. It expects desktop Chrome to be installed. Screenshots go to the OS temporary directory. The optional simulated hardware check is `TEST_CONTROLS_CHROME=1 npm test` on macOS. For the hardware results and remaining checks, see the [physical G29 test](docs/engineering/driving.md#logitech-g29-calibration).
 
-Use `npm run check:release` to exercise the new game flows in Chrome and `npm run check:academy` to verify the diagnostic activities. Run `node --test tests/lineup12.test.mjs` to check the new trim ratings, preview files, paint and brake lamps. Run `node docs/engineering/check-lab.mjs` to check the standalone engineering lab.
+Use `npm run check:routes` for all 30 layouts, drag timing, rewards and BMW test drives. Use `npm run check:release` to exercise the new game flows in Chrome and `npm run check:academy` to verify the diagnostic activities. Run `node --test tests/lineup12.test.mjs` to check the new trim ratings, preview files, paint and brake lamps. Run `node docs/engineering/check-lab.mjs` to check the standalone engineering lab.
 
 Run `npm run check:alignment` for the dedicated clearance, per-axle setup, test drive, wear, service and LA crossing checks. Run `npm run check:fit` to check the offline studio, clearance errors, free test drive, checkout, saved draft and free refits in a fresh Chrome profile. The geometry tests sample 23 steering positions at the lowest permitted ride height for both flare styles on each car. They check added mesh vertices against the tire envelope at rest. Suspension compression and factory body tolerances remain outside that test. Run `node tools/fit-tour.mjs` to reproduce the four examples in a temporary directory.
 

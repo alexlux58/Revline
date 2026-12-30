@@ -33,7 +33,7 @@ export function voiceFor(spec) {
   else if (layout === 'V8') {
     if (/^(hemi|trx|hellephant)/.test(id)) bands.push(['ram', 811])
     else if (['coyote', 'raptorr', 'whipple'].includes(id)) bands.push(['mustang', 1875])
-    else if (id === 's63') bands.push(['m6', 1552], ['amg', 2687])
+    else if (['s63', 'n63b7', 's68'].includes(id)) bands.push(['m6', 1552], ['amg', 2687])
     else if (id === 'lt1' || id === 'lt2') bands.push(['v8', 1200])
     else bands.push(['v8', 1200], ['amg', 2687])
     bands.push(['ford', 4500])

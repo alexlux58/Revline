@@ -16,11 +16,14 @@ const ease = (a, b, rate, dt) => mix(a, b, 1 - Math.exp(-rate * dt))
 export function torqueAt(s, rpm) {
   const x = clamp(rpm, IDLE, s.redline)
   const hpRpm = s.peakPowerRpm
+  // Engines rated across a range hold their peaks until the published end of each band.
+  const torqueEnd = s.engine?.torqueEndRpm ?? s.peakTorqueRpm
+  const powerEnd = s.engine?.powerEndRpm ?? hpRpm
   const nmAtPower = (s.hp * WATTS_PER_HP * RPM) / hpRpm
   const low = s.induction === 'turbo' ? 0.49 : s.induction === 'supercharged' ? 0.75 : 0.64
   const rise = clamp((x - IDLE) / Math.max(1, s.peakTorqueRpm - IDLE))
-  const fall = clamp((x - s.peakTorqueRpm) / Math.max(1, hpRpm - s.peakTorqueRpm))
-  const beyond = clamp((x - hpRpm) / Math.max(400, s.redline - hpRpm))
+  const fall = clamp((x - torqueEnd) / Math.max(1, hpRpm - torqueEnd))
+  const beyond = clamp((x - powerEnd) / Math.max(400, s.redline - powerEnd))
   const nm =
     x <= s.peakTorqueRpm ? s.torque * mix(low, 1, rise * (2 - rise)) : mix(s.torque, nmAtPower, fall * fall)
   return Math.min(nm, s.torque, (s.hp * WATTS_PER_HP * RPM) / x) * (1 - 0.09 * beyond ** 2)

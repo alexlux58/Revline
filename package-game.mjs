@@ -49,6 +49,8 @@ const notices = ['three', 'lucide', '@fontsource/barlow-condensed', '@fontsource
       'accounts',
       'media',
       'lineup12',
+      'bmw',
+      'cities',
       'race12',
       'flight',
       'audio',

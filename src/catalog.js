@@ -1,6 +1,7 @@
 import { nitrousKits, injectionSpec } from './nitrous.js'
 import { configure } from './fitment.js'
 import { lineupCars } from './lineupCars.js'
+import { bavarianCars } from './bavarianCars.js'
 import { euroCars } from './euroCars.js'
 import { japanCars } from './japanCars.js'
 import { exoticCars } from './exoticCars.js'
@@ -916,7 +917,8 @@ export const cars = [
   ...euroCars(car, engine, box),
   ...japanCars(car, engine, box),
   ...exoticCars(car, engine, box),
-  ...lineupCars(car, engine, box)
+  ...lineupCars(car, engine, box),
+  ...bavarianCars(car, engine, box)
 ]
 
 export const parts = [

@@ -1,9 +1,8 @@
-import { lineupDetails } from './lineupDetails.js'
 import { fitLineup } from './lineupBodies.js'
 import { fitBodyKit } from './aeroBody.js'
 import { fitAeroTrim } from './aeroTrim.js'
 import { paintPanels } from './livery.js'
-import { extraField } from './additions.js'
+import { extraField, lofts } from './additions.js'
 // Revline vehicle assembly and procedural silhouettes. Metres, +Y up, -Z forward.
 // The four wheels share one geometry. Each finish batches all its details in a
 // single mesh so a row of vents or a cluster of fasteners costs no extra calls.
@@ -279,13 +278,13 @@ export function makeCar(spec, color = spec.color) {
   const wheels = suspension(spec, group, W, wide || gtr || vette, truck, true)
   const R = r + (truck ? 0.081 : 0.046)
   if (spec.livery) color = '#ffffff'
-  const bindLights = lineupDetails[id]
+  const bindLights = lofts[id]
     ? fitLineup(body, spec, color, Batch, plate)
     : id === 'durango'
       ? fitDurango(body, spec, color, Batch, plate)
       : fitBody(body, spec, color)
   if (bindLights) {
-    if (!lineupDetails[id]) fitTrim(body, spec, color, Batch, plate)
+    if (!lofts[id]) fitTrim(body, spec, color, Batch, plate)
     if (gtr || muscleCar) {
       // Dark trim seen through the tinted side windows and windshield.
       // This insert lifts off with the body, independently of the rolling frame.

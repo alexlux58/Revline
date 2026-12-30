@@ -1,7 +1,7 @@
 import { cities } from './cities.js'
 import { createTrack } from './track.js'
 import { parTime } from './traffic.js'
-import { benchmark } from './benchmark.js'
+import { straightRun } from './benchmark.js'
 import { specFor } from './catalog.js'
 import { carById } from './economy.js'
 
@@ -23,27 +23,34 @@ export function setup(saved = {}) {
     level: [0, 1, 2, 3].includes(saved?.level) ? saved.level : 1,
     opponents: [1, 2, 3].includes(saved?.opponents) ? saved.opponents : 3,
     wet: saved?.wet === true,
+    extended: saved?.extended === true,
     trialTraffic: saved?.trialTraffic === true
   }
 }
 
 // Keep the two original record boards for their original rules.
-function board(id, level, rivals, traffic) {
-  if (id === 'drag' && level === 1 && rivals === 1) return 'drag'
-  if (id === 'circuit' && level === 1 && !rivals) return 'circuit'
-  return [id, level, rivals, traffic].join('/')
+function board(id, level, rivals, traffic, extended) {
+  if (!extended && id === 'drag' && level === 1 && rivals === 1) return 'drag'
+  if (!extended && id === 'circuit' && level === 1 && !rivals) return 'circuit'
+  return [id, level, rivals, traffic].join('/') + (extended ? '/long' : '')
 }
 
 const courses = new Map()
-export function course(id) {
-  if (!courses.has(id)) courses.set(id, createTrack(id))
-  return courses.get(id)
+export function course(id, extended = false) {
+  const key = extended ? id + '/long' : id
+  if (!courses.has(key)) courses.set(key, createTrack(id, extended))
+  return courses.get(key)
+}
+export function courseName({ id, extended }) {
+  const name = locations.find(c => c.id === id).name
+  if (!extended) return name
+  return id === 'drag' ? 'Half mile' : name + ' · Long'
 }
 const stockDrags = new Map()
 export function racePlan(selection, spec) {
-  const { id, level, mode, opponents, trialTraffic } = selection
+  const { id, level, mode, opponents, trialTraffic, extended = false } = selection
   const location = locations.find(c => c.id === id)
-  const track = course(id),
+  const track = course(id, extended),
     drag = id === 'drag',
     city = !!location.state
   const wet = city && selection.wet === true
@@ -54,15 +61,28 @@ export function racePlan(selection, spec) {
   let target = null
   if (!rivals) {
     if (drag) {
-      if (!stockDrags.has(spec.id)) stockDrags.set(spec.id, benchmark(specFor(carById(spec.id))).quarter)
-      target = Math.ceil((stockDrags.get(spec.id) + [2.5, 1, 0.38, 0.1][level]) * 100) / 100
-    } else if (id === 'circuit' && level === 1) target = 75
+      const key = spec.id + '/' + track.length
+      if (!stockDrags.has(key))
+        stockDrags.set(key, straightRun(specFor(carById(spec.id)), track.length).elapsed)
+      target = Math.ceil((stockDrags.get(key) + [2.5, 1, 0.38, 0.1][level]) * 100) / 100
+    } else if (id === 'circuit' && level === 1 && !extended) target = 75
     else target = parTime(track, spec, level, traffic, adhesion)
   }
-  const factor = tier.multiplier * (city ? Math.max(0.85, track.length / 1700) : 1)
+  // Preserve original payouts. Long circuits pay for distance, the half-mile
+  // pays for the extra time after the first quarter's slower standing start.
+  const distanceFactor = city
+    ? Math.max(0.85, track.length / 1700)
+    : !extended
+      ? 1
+      : drag
+        ? 1.6
+        : track.length / course(id).length
+  const factor = tier.multiplier * distanceFactor
   const cash = n => Math.round((n * factor) / 50) * 50
   return {
     ...selection,
+    extended,
+    title: courseName(selection),
     location,
     track,
     tier,
@@ -73,7 +93,7 @@ export function racePlan(selection, spec) {
     target,
     wet,
     adhesion,
-    key: board(id, level, rivals, traffic) + (wet ? '/wet' : ''),
+    key: board(id, level, rivals, traffic, extended) + (wet ? '/wet' : ''),
     win: cash(drag ? 3300 : 12000),
     finish: cash(drag ? 1450 : 7500)
   }

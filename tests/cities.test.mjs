@@ -4,6 +4,13 @@ import { cities, cityPath } from '../src/cities.js'
 import { cars, specFor } from '../src/catalog.js'
 import { createVehicle, stepVehicle } from '../src/physics.js'
 
+// Full fleet on the originals, one reference car on each new detour.
+const reference = cars.find(car => car.id === 'gtr')
+const routes = cities.flatMap(({ id }) => [
+  { path: cityPath(id), fleet: cars },
+  { path: cityPath(id, true), fleet: [reference] }
+])
+
 test('The 13 city courses have distinct plans and road labels', () => {
   const ids = [
     'la',
@@ -38,9 +45,37 @@ test('The 13 city courses have distinct plans and road labels', () => {
   assert.throws(() => cityPath('invalid'), RangeError)
 })
 
+test('Long routes retain the original grid and add unique streets and turns to a single lap', () => {
+  const layouts = new Set()
+  for (const city of cities) {
+    const short = cityPath(city.id)
+    const long = cityPath(city.id, true)
+    assert.equal(short.city, city)
+    assert.equal(long.city.id, city.id)
+    assert.deepEqual(long.at(100), short.at(100))
+    assert.ok(long.length >= short.length * 1.5 && long.length <= short.length * 2, city.name)
+    assert.ok(long.pieces.every(p => long.city.roads.includes(p.road)))
+    assert.ok(long.city.roads.some(road => !city.roads.includes(road)))
+    assert.ok(long.pieces.at(-1).limit - long.pieces.at(-1).start > 70)
+    const turns = long.pieces.filter(p => p.r)
+    assert.ok(turns.length > city.corners.length, city.name)
+    assert.ok(turns.every(p => Math.abs(p.r) > 40))
+    assert.ok(Math.abs(turns.reduce((angle, p) => angle + (p.limit - p.start) / p.r, 0) - 2 * Math.PI) < 1e-7)
+    layouts.add(turns.map(p => p.r).join())
+    for (const crossing of long.crossings) {
+      const street = long.pieces.find(p => p.limit > crossing.d)
+      assert.equal(street.r, 0)
+      assert.ok(long.city.roads.includes(crossing.road))
+    }
+    assert.equal(cityPath(city.id).length, short.length)
+  }
+  assert.equal(layouts.size, cities.length)
+  assert.throws(() => cityPath('invalid', true), RangeError)
+})
+
 test('Every road is tangent at the joints and all lanes map back to the same lap station', () => {
-  for (const c of cities) {
-    const t = cityPath(c.id)
+  for (const { path: t } of routes) {
+    const c = t.city
     for (const piece of t.pieces) {
       const incoming = piece.sample(piece.limit - piece.start)
       const outgoing = t.at(piece.limit)
@@ -66,14 +101,12 @@ test('Every road is tangent at the joints and all lanes map back to the same lap
 // signals each tick. The other updates digital key states five times per second.
 for (const wheel of [true, false])
   test(
-    'Every stock car can lap every clear city course using simulated ' +
-      (wheel ? 'wheel' : 'keyboard') +
-      ' input',
+    'Stock cars lap every clear city layout using simulated ' + (wheel ? 'wheel' : 'keyboard') + ' input',
     () => {
       const target = 17.5
-      for (const city of cities) {
-        const path = cityPath(city.id)
-        for (const car of cars) {
+      for (const { path, fleet } of routes) {
+        const city = path.city
+        for (const car of fleet) {
           const v = createVehicle(specFor(car))
           let progress = 0,
             previous = 0,
@@ -81,7 +114,7 @@ for (const wheel of [true, false])
             throttle = 1,
             brake = 0,
             peak = 0
-          for (let tick = 0; tick < 120 * 190 && progress < path.length; tick++) {
+          for (let tick = 0; tick < 120 * (30 + path.length / target) && progress < path.length; tick++) {
             const { distance, offset } = path.nearest(v.x, v.z)
             progress += distance - previous + (distance - previous < -path.length / 2 ? path.length : 0)
             previous = distance

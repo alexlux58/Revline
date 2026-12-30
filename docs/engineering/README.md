@@ -39,7 +39,9 @@ Open **[lab.html](lab.html)** in the repository and choose **Download raw file**
 | [04 · Saves](saves.md) | What happens if another tab buys a part? | Reward → snapshot → revision check → recovery |
 | [05 · Build and debug](build.md) | How does the editable source become the demo? | Startup → production files → portable build → tests |
 
-**New in 0.12.** Start with the [BMW transmission choice](garage.md#how-a-warning-becomes-a-button) or [the 38-car lineup](garage.md#2-where-the-3d-model-comes-from). Then follow a [nitrous request](driving.md#follow-a-nitrous-request) into the engine and [remaining charge](saves.md#which-numbers-survive-a-race) back into the garage. For the visual systems, inspect the [mechanic’s stride](graphics.md#how-a-mechanic-takes-a-step) and the [animated grid](build.md#why-the-start-button-responds-before-the-road-appears). The [radio](graphics.md#follow-a-song-through-the-radio) has its own playback controls. The [Academy](garage.md#read-a-signal-in-the-academy) now includes 45 cases.
+**New in 0.13.** Try the [four-BMW experiment](../bmw.md) and read a [half-mile time slip](driving.md#read-a-drag-time-slip). Compare [original and long layouts](../cities.md) and see how the game [keeps records separate](saves.md#1-follow-the-money).
+
+**From 0.12.** Start with the [BMW transmission choice](garage.md#how-a-warning-becomes-a-button) or [the 40-car lineup](garage.md#2-where-the-3d-model-comes-from). Then follow a [nitrous request](driving.md#follow-a-nitrous-request) into the engine and [remaining charge](saves.md#which-numbers-survive-a-race) back into the garage. For the visual systems, inspect the [mechanic’s stride](graphics.md#how-a-mechanic-takes-a-step) and the [animated grid](build.md#why-the-start-button-responds-before-the-road-appears). The [radio](graphics.md#follow-a-song-through-the-radio) has its own playback controls. The [Academy](garage.md#read-a-signal-in-the-academy) now includes 45 cases.
 
 For a quick review, run the lab and read chapter 02. To understand the whole implementation, start with the diagram below and follow chapters 01–05. For an editing exercise, try [changing only the camera](build.md#make-one-visible-change).
 
@@ -65,7 +67,7 @@ flowchart TD
 
 - **The driver owns choices.** [`initial()`](../../src/economy.js#L50) supplies a new garage. `state.fleet[state.selected]` identifies the selected car. Its build stores IDs for parts, gearing and tuning. A workshop preview can differ from the installed build.
 - **The specification describes a possible car.** [`specFor`](../../src/catalog.js) resolves those choices into mass, power, gearing, grip and other parameters. Compare a proposed build with the installed version before committing. Returning to factory wheels should restore their physical values.
-- **The race owns motion.** [`createHeat`](../../src/heat.js#L53-L82) creates `heat.player` and the field. The player’s speed, position, gear and collision damage change during a run. Tire wear, remaining charge and completed results cross back through [callbacks](../../src/main.js#L632-L665). Closing a race does not serialize a live 3D scene.
+- **The race owns motion.** [`createHeat`](../../src/heat.js#L55-L85) creates `heat.player` and the field. The player’s speed, position, gear and collision damage change during a run. Tire wear, remaining charge and completed results cross back through [callbacks](../../src/main.js#L636-L669). Closing a race does not serialize a live 3D scene.
 
 ### Find one car in all three forms
 

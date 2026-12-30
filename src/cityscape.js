@@ -73,8 +73,15 @@ export function decorateCity(scene, track, city = track.city) {
   const beach = ['santamonica', 'miami', 'malibu', 'santabarbara'].includes(id)
   const land = park ? '#829252' : beach ? '#bbab8f' : '#85817c'
   const ground = park ? surface('hills', 71, 71) : surface('paving', 265, 350)
-  flat({ x: water ? waterline + 1250 : 150, z: 100 }, 2500, 2900, -0.14, ground ? '#edeae4' : land, ground)
+  // Keep the inland extensions inside the fog horizon, without stretching
+  // the paving texture or moving the shoreline relative to the road.
+  const west = water ? waterline : -1100
+  const east = Math.max(...city.corners.map(([x]) => x)) + scene.fog.far + 50
+  const groundWidth = Math.max(2500, east - west)
+  if (ground) ground.repeat.x *= groundWidth / 2500
+  flat({ x: west + groundWidth / 2, z: 100 }, groundWidth, 2900, -0.14, ground ? '#edeae4' : land, ground)
   if (water) {
+    const coast = 2 * Math.max(1350, ...city.corners.map(([, z]) => Math.abs(z) + scene.fog.far + 50))
     const waves = paint(512, 512, (ctx, w, h) => {
       ctx.fillStyle = dark ? '#44517f' : sky === 'sunset' ? '#697fa3' : sky === 'mist' ? '#487789' : '#237d99'
       ctx.fillRect(0, 0, w, h)
@@ -84,19 +91,19 @@ export function decorateCity(scene, track, city = track.city) {
       }
     })
     waves.wrapS = waves.wrapT = T.RepeatWrapping
-    waves.repeat.set(39, 61)
-    flat({ x: waterline - 730, z: 0 }, 1460, 2700, -0.27, '#ffffff', waves, true)
+    waves.repeat.set(39, (61 * coast) / 2700)
+    flat({ x: waterline - 730, z: 0 }, 1460, coast, -0.27, '#ffffff', waves, true)
     if (beach) {
-      const sand = surface('sand', 1.5, 208)
+      const sand = surface('sand', 1.5, (208 * coast) / 2700)
       flat(
         { x: waterline - 9, z: 0 },
         18.1,
-        2700,
+        coast,
         -0.16,
         sand ? new T.Color(1.62, 1.41, 1.26) : '#e1cfad',
         sand
       )
-      flat({ x: waterline - 19, z: 0 }, 3, 2700, -0.2, '#9bcdd1', waves)
+      flat({ x: waterline - 19, z: 0 }, 3, coast, -0.2, '#9bcdd1', waves)
     }
   }
   // Four lanes. Markings are painted into the asphalt at fixed intervals, with

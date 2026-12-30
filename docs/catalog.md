@@ -4,7 +4,9 @@ The garage uses US dollars as play money. Car prices use historical US model-yea
 
 See [Body & wheels](fitment.md) for the rim, ride height, body kit, widebody, spoiler and hood options, simulated costs and fitment limits.
 
-[Seven new cars](lineup12.md) includes the launch prices, drivetrain comparison, in-game renders and simulation limits for both Hondas, the Golf GTI, GT3 RS, LFA, Blackwing and Trackhawk.
+The [BMW comparison](bmw.md) shows how gearing, mass and traction affect the ALPINA B7, M4, M5 and X6 M over a quarter mile and a half mile.
+
+The [0.12 lineup guide](lineup12.md) includes the launch prices, drivetrain comparison, in-game renders and simulation limits for both Hondas, the Golf GTI, GT3 RS, LFA, Blackwing and Trackhawk.
 
 ## Three experiments
 
@@ -24,7 +26,7 @@ A car starts from a specific year and trim. Engine and transmission choices repr
 
 ## Vehicle references
 
-Power is US mechanical horsepower at the crankshaft for conventional engines. The CR-V uses Honda’s combined system rating. Torque is in newton-meters, converted from pound-feet where needed. For a published rpm range the model takes one point on the plateau. MT means manual, AT means automatic and DCT means dual-clutch transmission. The listed values describe the stock vehicle.
+Power is US mechanical horsepower at the crankshaft for conventional engines. The CR-V uses Honda’s combined system rating. Torque is in newton-meters, converted from pound-feet where needed. Most engines use one point on each published rpm plateau. The B7 and X6 M also model the upper edges of their rated bands. MT means manual, AT means automatic and DCT means dual-clutch transmission. The listed values describe the stock vehicle.
 
 | Model year and trim | Game price | hp | Source |
 |---|---:|---:|---|
@@ -34,6 +36,8 @@ Power is US mechanical horsepower at the crankshaft for conventional engines. Th
 | 2023 BMW M2 | $62,200 | 453 | [BMW M2 release](https://newsroom.bmwgroup.com/americas/the-all-new-bmw-m2-purebred-driving-pleasure-intensely-concentrated) |
 | 2021 BMW M3 and M4 Competition | $69,900 and $74,700 | 473 and 503 | [BMW engine, transmission, mass and pricing tables](https://newsroom.bmwgroup.com/americas/the-new-2021-bmw-m3-sedan-and-m4-coupe/) |
 | 2021 BMW M5 Competition | $111,100 | 617 | [BMW M5 release](https://newsroom.bmwgroup.com/americas/the-new-2021-bmw-m5-sedan/) |
+| 2020 BMW ALPINA B7 xDrive | $141,700 | 600 | [BMW US B7 launch and specifications](https://www.press.bmwgroup.com/usa/article/attachment/T0291804EN_US/430107) |
+| 2024 BMW X6 M Competition | $127,200 | 617 | [BMW US X6 M launch and specifications](https://www.press.bmwgroup.com/usa/article/attachment/T0409477EN_US/574979) |
 | 2021 Mercedes-AMG C 63 S Coupé | $78,250 | 503 | [Mercedes-Benz USA](https://media.mbusa.com/news/2021-c-class-coupe-quick-reference-guide) and [prior-year gearbox ratios](https://media.mbusa.com/news/2020-mercedes-amg-c-63-coupe-and-c-63-s-coupe-specifications) |
 | 2023 Dodge Challenger SXT and R/T | $32,140 and $40,980 | 303 and 375 | [Launch prices](https://www.cars.com/articles/2023-dodge-challenger-charger-orders-open-prices-start-from-low-30000s-458771/) and [Dodge specifications](https://s3.amazonaws.com/chryslermedia.iconicweb.com/mediasite/specs/2023_DG_Challenger_ChallengerSRT_SP.pdf). The automatic R/T makes 372 hp. |
 | 2023 Challenger R/T Scat Pack Widebody and SRT Hellcat Widebody | $53,435 and $77,630 | 485 and 717 | [Launch pricing](https://www.cars.com/articles/2023-dodge-challenger-charger-orders-open-prices-start-from-low-30000s-458771/) includes the respective $5,995 and $6,000 Widebody options in these totals. |

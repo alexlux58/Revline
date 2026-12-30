@@ -8,6 +8,8 @@ import { carById } from './economy.js'
 import { position, progressDelta } from './events.js'
 
 export const STEP = 1 / 120
+// Intermediate beams. The finish clock stays authoritative for both strips.
+const splitDistances = [18.288, 201.168, 402.336]
 
 // Heights in mm. Sample the road separately at each tire, so the rear
 // axle reaches a seam one wheelbase after the front, even when reversing.
@@ -70,6 +72,7 @@ export function createHeat(spec, plan, metric, manualStart = false) {
     penalty: 0,
     top: 0,
     launch: null,
+    splits: [],
     progress: 0,
     location: track.nearest(player.x, player.z),
     result: null,
@@ -210,6 +213,12 @@ export function createHeat(spec, plan, metric, manualStart = false) {
       )
     }
     race.top = Math.max(race.top, player.speed)
+    if (drag) {
+      const next = splitDistances[race.splits.length]
+      if (next < track.length && race.progress >= next) {
+        race.splits.push({ distance: next, seconds: race.elapsed, speed: player.speed })
+      }
+    }
     if (!race.launch && race.top >= (metric ? 100 / 3.6 : 60 / 2.23694)) race.launch = race.elapsed
     if (race.progress >= track.length) finish()
   }

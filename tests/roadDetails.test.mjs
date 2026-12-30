@@ -5,11 +5,13 @@ import { cities, crossingHalfLength } from '../src/cities.js'
 import { createTrack } from '../src/track.js'
 import { brakingBoards, dressRoad } from '../src/roadDetails.js'
 
+const bothLayouts = id => [createTrack(id), createTrack(id, true)]
+const roads = cities.flatMap(city => bothLayouts(city.id))
+
 test('braking boards point to the outside of each signed bend at their stated distance', () => {
-  for (const city of cities) {
-    const track = createTrack(city.id)
+  for (const track of roads) {
     const signs = brakingBoards(track)
-    assert(signs.length > 0, city.id)
+    assert(signs.length > 0, track.city.id)
     for (const { d, side, gap } of signs) {
       const segment = track.pieces.findIndex(p => p.limit > d)
       const approach = track.pieces[segment],
@@ -24,8 +26,8 @@ test('braking boards point to the outside of each signed bend at their stated di
 })
 
 test('road details stay off the grid and crossing seams, protect the driving envelope and batch by surface', () => {
-  for (const id of [...cities.map(c => c.id), 'drag', 'circuit']) {
-    const track = createTrack(id)
+  for (const track of [...roads, ...bothLayouts('drag'), ...bothLayouts('circuit')]) {
+    const id = track.city?.id || (track.pieces.length ? 'circuit' : 'drag')
     const scene = new T.Scene()
     dressRoad(scene, track, new T.Texture())
     assert.equal(scene.children.length, track.city ? 2 : 1, id)
@@ -48,7 +50,9 @@ test('road details stay off the grid and crossing seams, protect the driving env
     }
     for (const m of scene.children) {
       const geometry = m.geometry
-      assert(geometry.index.count / 3 < 10000, id)
+      // The same reflector spacing adds triangles linearly with road length.
+      assert(geometry.index.count / 3 < track.length * 3.5, id)
+      assert(geometry.attributes.position.count < 32768, id)
       for (const attr of Object.values(geometry.attributes)) assert(attr.array.every(Number.isFinite), id)
     }
   }

@@ -139,6 +139,124 @@ export const cities = [
   ])
 ]
 
+// Keep each opening and its landmark in place. Replace the far side of the lap
+// with a district-specific detour, sharing the unchanged intersections with
+// the standard course. As on the short routes, the connections are fictional.
+const detours = {
+  la: c => [
+    ...c.slice(0, 3),
+    [805, 142, '3rd Street', 81],
+    [805, -515, 'Los Angeles Street', 93],
+    [452, -515, '7th Street', 63],
+    [452, -190, 'Broadway', 67],
+    ...c.slice(-1)
+  ],
+  santamonica: c => [
+    ...c.slice(0, 3),
+    [1160, 220, 'Arizona Avenue', 95],
+    [1160, -324, '11th Street', 72],
+    [850, -324, 'Olympic Drive', 76],
+    [850, -28, '8th Street', 56],
+    ...c.slice(-3)
+  ],
+  santabarbara: c => [
+    ...c.slice(0, 3),
+    [1058, 354, 'Castillo Street', 105],
+    [941, 186, 'Gutierrez Street', 120],
+    [917, -12, 'Gutierrez Street', 74],
+    [613, 81, 'State Street', 53],
+    [633, -227, 'Montecito Street', 96],
+    [315, -284, 'Garden Street', 144],
+    ...c.slice(-1)
+  ],
+  sf: c => [
+    ...c.slice(0, 2),
+    [1209, 70, 'Howard Street', 104],
+    [1098, -257, '3rd Street', 76],
+    [615, -116, 'Mission Street', 67],
+    [708, -502, 'Kearny Street', 109],
+    ...c.slice(-2)
+  ],
+  sandiego: c => [
+    ...c.slice(0, 3),
+    [984, 138, 'Broadway', 105],
+    [954, -369, '4th Avenue', 78],
+    [690, -369, 'Market Street', 57],
+    [681, -224, 'Front Street', 60],
+    ...c.slice(-1)
+  ],
+  calabasas: c => [
+    ...c.slice(0, 4),
+    [488, 765, 'Park Granada', 137],
+    [903, 663, 'Park Granada', 89],
+    [814, 363, 'Park Capri', 123],
+    [1045, 180, 'Park Sorrento', 113],
+    [941, -132, 'Park Sorrento', 151],
+    [558, -331, 'Parkway Calabasas', 136],
+    ...c.slice(-2)
+  ],
+  malibu: c => [
+    ...c.slice(0, 5),
+    [974, 810, 'Birdview Avenue', 157],
+    [1308, 728, 'Westward Beach Road', 111],
+    [1491, 440, 'Westward Beach Road', 135],
+    [1302, 318, 'Pacific Coast Highway', 74],
+    [1108, 374, 'Pacific Coast Highway', 120],
+    [896, 140, 'Dume Drive', 167],
+    ...c.slice(-5)
+  ],
+  orlando: c => [
+    ...c.slice(0, 3),
+    [943, 166, 'South Street', 76],
+    [943, -306, 'Anderson Street', 86],
+    [636, -306, 'Orange Avenue', 54],
+    [636, -157, 'Jackson Street', 64],
+    ...c.slice(-1)
+  ],
+  miami: c => [
+    ...c.slice(0, 5),
+    [309, 350, 'Washington Avenue', 55],
+    [587, 350, '9th Street', 63],
+    [587, 105, 'Meridian Avenue', 79],
+    [1020, 105, '11th Street', 63],
+    [1020, -221, 'Alton Road', 77],
+    ...c.slice(-1)
+  ],
+  houston: c => [
+    ...c.slice(0, 4),
+    [537, 601, 'Austin Street', 67],
+    [813, 601, 'Clay Street', 80],
+    [813, -31, 'San Jacinto Street', 85],
+    [1113, -31, 'Lamar Street', 72],
+    [1113, -311, 'Main Street', 94],
+    ...c.slice(-3)
+  ],
+  austin: c => [
+    ...c.slice(0, 5),
+    [574, -46, '5th Street', 70],
+    [971, -46, 'Congress Avenue', 103],
+    [971, -525, '8th Street', 83],
+    [733, -525, 'San Jacinto Boulevard', 78],
+    [733, -198, '6th Street', 86],
+    ...c.slice(-1)
+  ],
+  nyc: c => [
+    ...c.slice(0, 3),
+    [674, 37, 'West 47th Street', 67],
+    [674, 365, '5th Avenue', 79],
+    [1004, 365, 'East 52nd Street', 85],
+    [1004, -294, 'Park Avenue', 98],
+    ...c.slice(-1)
+  ],
+  boston: c => [
+    ...c.slice(0, 2),
+    [228, -713, 'Boylston Street', 97],
+    [-397, -713, 'Hereford Street', 83],
+    [-397, -351, 'Beacon Street', 54],
+    ...c.slice(-3)
+  ]
+}
+
 // Trim two adjacent straights at their shared tangent points. Each circular
 // fillet has a signed radius (right positive). Heading is measured from +z.
 function fillets(points) {
@@ -179,9 +297,12 @@ function crossingStations(pieces, length) {
   return crossings
 }
 
-export function cityPath(id) {
-  const city = cities.find(c => c.id === id)
-  if (!city) throw new RangeError('Unknown city course: ' + id)
+export function cityPath(id, extended = false) {
+  const base = cities.find(c => c.id === id)
+  if (!base) throw new RangeError('Unknown city course: ' + id)
+  const route = extended
+    ? city(id, base.name, base.state, base.route, base.water, detours[id](base.corners))
+    : base
   const pieces = []
   let length = 0,
     end = { x: 0, z: 0 }
@@ -212,7 +333,7 @@ export function cityPath(id) {
     pieces.push({ start: length, limit: length + distance, road, r, sample, project })
     length += distance
   }
-  const corners = fillets(city.corners)
+  const corners = fillets(route.corners)
   for (const [i, c] of corners.entries()) {
     const distance = (c.x - end.x) * Math.sin(c.yaw) + (c.z - end.z) * Math.cos(c.yaw)
     if (distance < 1 || c.arc < 1) throw new Error('Overlapping turns on ' + id + ' at ' + c.road)
@@ -245,5 +366,5 @@ export function cityPath(id) {
     }
     return { distance, offset, yaw }
   }
-  return { city, length, width: 16, pieces, at, nearest, crossings: crossingStations(pieces, length) }
+  return { city: route, length, width: 16, pieces, at, nearest, crossings: crossingStations(pieces, length) }
 }

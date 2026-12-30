@@ -21,12 +21,23 @@ function routeIllustration(track) {
  <circle cx="${x}" cy="${y}" r="6.5" fill="var(--hot)" stroke="white" stroke-width="2.5"/></svg>`
 }
 function rail(plan, metric) {
+  // Keep drag accessible even when the selected city is far down the rail.
+  const drag = choice(
+    'event:drag',
+    `<span class="course-tile" style="${coursePhoto('drag')}"></span>
+    <span><strong>Drag race</strong><small>Straight · ¼ or ½ mile</small></span>
+    ${icon(plan.drag ? 'Check' : 'ArrowRight', 18)}`,
+    plan.drag,
+    'course-item drag-link'
+  )
   return `<section class="course-panel">
  <div class="line"><h2>Courses <span class="count">${locations.length}</span></h2>
  <div class="row">${ibtn('stepcourse:prev', 'ChevronLeft', 'Previous course') + ibtn('stepcourse:next', 'ChevronRight', 'Next course')}</div></div>
+ ${drag}
  <div class="course-list">${locations
+   .filter(place => place.id !== 'drag')
    .map(place => {
-     const info = course(place.id)
+     const info = course(place.id, plan.extended)
      return choice(
        'event:' + place.id,
        `<span class="course-tile" style="${coursePhoto(place.id)}"></span>
@@ -38,6 +49,26 @@ function rail(plan, metric) {
    })
    .join('')}</div></section>`
 }
+function lengths(plan, metric) {
+  const { id, drag, extended } = plan
+  const options = drag ? ['Quarter mile', 'Half mile'] : ['Original', 'Long']
+  return `<div class="length-picker" role="group" aria-label="${drag ? 'Drag distance' : 'Course length'}">
+    ${options
+      .map((name, i) => {
+        const long = i === 1
+        const meters = course(id, long).length
+        const value = drag
+          ? Math.round(meters * (metric ? 1 : 3.28084)) + (metric ? ' m' : ' ft')
+          : distance(meters, metric)
+        return choice(
+          'layout:' + (long ? 'long' : 'original'),
+          `<span class="radio-dot"></span>${name}<small>${value}</small>`,
+          extended === long
+        )
+      })
+      .join('')}
+  </div>`
+}
 function hero(plan, metric) {
   const { track, location, drag, city } = plan
   const corners = track.pieces.filter(p => p.r).length
@@ -46,15 +77,15 @@ function hero(plan, metric) {
   ${city ? btn('photo', icon('Camera', 17) + 'Location photo', 'location-photo') : ''}
   <div class="course-title">
    <div class="region">${icon('MapPin', 16)}${city ? states[location.state] + ' &nbsp; / &nbsp; ' : ''}${esc(location.route)}</div>
-   <h1>${esc(location.name)}</h1>
-   <div class="course-details">${icon('Route', 17)}${distance(track.length, metric)}<i></i>${drag ? 'Standing start' : '1 lap &nbsp; · &nbsp; ' + corners + ' turns'}</div>
+   <h1>${drag ? 'Drag race' : esc(location.name)}</h1>
+   <div class="course-details">${icon(drag ? 'ArrowRight' : 'Route', 17)}${distance(track.length, metric)}<i></i>${drag ? 'Standing start · Stay left' : '1 lap &nbsp; · &nbsp; ' + corners + ' turns'}</div>
   </div>${drag ? '' : routeIllustration(track)}
  </div>`
 }
 function gridDetails(plan) {
   if (!plan.rivals)
     return `<span class="trial-target">${icon('Timer', 17)} Target <strong>${clock(plan.target)}</strong></span>`
-  if (plan.drag) return '<span>1 stock rival</span>'
+  if (plan.drag) return '<span>1 stock rival · Right lane</span>'
   const step = (action, text, i, off) =>
     `<button title="${text}" aria-label="${text}" data-do="field:${action}" ${off ? 'disabled' : ''}>${icon(i, 16)}</button>`
   return `<span class="opponents">${step('less', 'Fewer AI rivals', 'Minus', plan.opponents === 1)}<strong>${plan.opponents} AI ${plan.opponents === 1 ? 'rival' : 'rivals'}</strong>${step('more', 'More AI rivals', 'Plus', plan.opponents === 3)}</span>`
@@ -93,7 +124,7 @@ export function events(state, unit, s, plan, status) {
    ${musicButton()}${btn('controls', icon('Wheel', 19) + esc(status) + ' ' + icon('ChevronRight', 15), 'btn compact')}</div>
   <div class="setup-grid">
    ${rail(plan, state.metric)}
-   <section class="stage">${hero(plan, state.metric)}${raceSetup(plan, unit)}</section>
+   <section class="stage">${hero(plan, state.metric)}${lengths(plan, state.metric)}${raceSetup(plan, unit)}</section>
   </div>
   <div class="entry">
     <button class="change-car" data-do="go:garage" title="Change car">
@@ -111,6 +142,7 @@ export function scrollCourse(app, scroll) {
   const tile = list.querySelector('[aria-pressed=true]')
   list.scrollTop = scroll?.top || 0
   list.scrollLeft = scroll?.left || 0
+  if (!tile) return
   const box = list.getBoundingClientRect(),
     item = tile.getBoundingClientRect()
   if (item.top < box.top) list.scrollTop += item.top - box.top - 3

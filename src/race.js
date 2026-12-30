@@ -13,6 +13,7 @@ import { musicButton, radioKey } from './radio.js'
 
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 const modeName = p => (p.rivals ? 'AI race' : 'Time trial')
+const splitName = (i, metric) => (metric ? ['18.3 m', '201 m', '402 m'] : ['60 ft', '⅛ mi', '¼ mi'])[i]
 const corners = ['FL', 'FR', 'RL', 'RR']
 const tireNames = ['Front left', 'Front right', 'Rear left', 'Rear right']
 const tireLife = (wear, digits = 0) => ((1 - wear) * 100).toFixed(digits) + '%'
@@ -83,7 +84,7 @@ function mapMarkup(plan, cars) {
 function hud(plan, metric, cars, manual) {
   return `<section id="drive">
  <div class="hudui">
- <div class="hudtop"><div class="hudblock"><small>${plan.loan ? 'Test drive' : esc(plan.location.name)}</small>
+ <div class="hudtop"><div class="hudblock"><small>${plan.loan ? 'Test drive' : esc(plan.title)}</small>
  <div id="time">0:00.000</div>
  <div class="standing">${plan.rivals ? 'Position' : 'Target'} <b id="rank"></b></div></div>
  <div id="progress"><div><i></i></div><strong></strong></div>
@@ -98,6 +99,7 @@ function hud(plan, metric, cars, manual) {
     <div class="corner-action"><b></b><span></span></div><div class="corner-speed"><strong></strong>${metric ? 'km/h' : 'mph'}</div>
    </div>
  <div id="gap"></div><div id="signal"></div><div id="advice"></div>${mapMarkup(plan, cars)}
+ ${plan.drag ? '<div id="launch-tree" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="drag-split" hidden></div>' : ''}
  <div class="telemetry"><div id="nos-meter" hidden></div><div id="damage" hidden></div><div class="rpmrow"><span id="rpm"></span><span id="assist"></span></div>
  <div class="revbar"><i></i></div><div class="hudspeed"><strong id="gear"></strong><div id="speed"></div><span>${metric ? 'km/h' : 'mph'}</span></div>
  ${manual ? `<div class="pedals"><div id="clutch-pedal" style="--threshold:${H_CLUTCH * 100}%"><span>Clutch</span><i></i><output>0%</output></div></div>` : ''}
@@ -159,8 +161,20 @@ function results(plan, heat, metric, payout) {
        <div class="row">${btn('race', plan.fitPreview ? 'Back to build' : 'Back to dealership') + btn('retry', 'Drive again', 'btn primary')}</div>`
     : `<div class="row">${btn('race', 'Race day') + btn('workshop', 'Tune') + btn('retry', 'Race again', 'btn primary')}</div>
        ${btn('garage', icon('Warehouse', 16) + 'Back to garage', 'txt to-garage')}`
-  return `<div class="kicker">${esc(plan.location.name)} &nbsp; / &nbsp; ${plan.tier.name}${plan.wet ? ' · Wet' : ''}${payout.record ? ' &nbsp; / &nbsp; Personal best' : ''}</div>
+  const slip = plan.drag
+    ? `<div class="time-slip" aria-label="Drag splits from green">
+  ${heat.splits
+    .map(
+      ({ seconds, speed: velocity }, i) => `<div><small>${splitName(i, metric)}</small>
+    <b>${seconds.toFixed(3)} s</b><small>${speed(velocity, metric)} ${metric ? 'km/h' : 'mph'}</small></div>`
+    )
+    .join('')}
+    <div><small>Finish</small><b>${heat.elapsed.toFixed(3)} s</b><small>${speed(heat.player.speed, metric)} ${metric ? 'km/h' : 'mph'}</small></div>
+  </div>`
+    : ''
+  return `<div class="kicker">${esc(plan.title)} &nbsp; / &nbsp; ${plan.tier.name}${plan.wet ? ' · Wet' : ''}${payout.record ? ' &nbsp; / &nbsp; Personal best' : ''}</div>
  <h1>${name}</h1>
+ ${slip}
  <div class="statlist">${data.map(([k, v]) => `<div class="line">${k}<strong>${v}</strong></div>`).join('')}</div>
  ${tireReport(heat, plan.loan)}
  ${actions}`
@@ -226,6 +240,8 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
     ? []
     : [...cars, player].map(c => [c, c === player ? $('#player-dot') : $('#dot-' + c.id)])
   const map = !drag && mapProjection(track)
+  const lights = $('#launch-tree'),
+    split = $('#drag-split')
   let closeCamera,
     paused = false,
     ended = false,
@@ -254,7 +270,7 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
     saveTires()
     view.rear(false)
     cancelAnimationFrame(frameId)
-    showModal(`<div class="kicker">${esc(plan.location.name)} &nbsp; / &nbsp; ${plan.tier.name}${plan.wet ? ' · Wet' : ''}</div><h1>${msg}</h1>
+    showModal(`<div class="kicker">${esc(plan.title)} &nbsp; / &nbsp; ${plan.tier.name}${plan.wet ? ' · Wet' : ''}</div><h1>${msg}</h1>
    <p>${plan.loan ? esc(plan.loan) + (plan.fitPreview ? ' · Draft' : ' · Stock') : modeName(plan) + ' · ' + rivals.length + ' AI · ' + plan.traffic + ' civilian cars'}</p>
    ${tireReport(heat, plan.loan)}
    ${s.nitrous ? `<p><b>Hold X</b> for NOS at full throttle in 2nd gear or higher, ${s.nitrous.low}–${s.redline - 300} rpm. Release after each 12-second burst.</p>` : ''}
@@ -296,6 +312,19 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
       : clock(plan.target)
     field.signal.textContent = time < 0 ? Math.ceil(-time) : time < 0.65 ? 'GO' : ''
     field.signal.style.color = time < 0 ? 'white' : '#74ffae'
+    if (drag) {
+      lights.hidden = time >= 0.65
+      if (!lights.hidden) {
+        const lit = time < 0 ? 3 - Math.ceil(-time) : 3
+        for (let i = 0; i < 4; i++) lights.children[i].classList.toggle('lit', i === lit)
+      }
+      const last = heat.splits.at(-1)
+      split.hidden = !last || time - last.seconds > 2.3
+      if (!split.hidden && split.dataset.beam !== String(last.distance)) {
+        split.dataset.beam = last.distance
+        split.textContent = splitName(heat.splits.length - 1, metric) + ' · ' + last.seconds.toFixed(3) + ' s'
+      }
+    }
     field.advice.textContent = hints(heat, plan, metric, input)
     cue.hidden = !advice?.visible || advice.phase === 'exit' || !!field.advice.textContent
     if (!cue.hidden) {
@@ -368,7 +397,7 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
     const pct = clamp(heat.progress / track.length, 0, 1)
     progress.style.transform = 'scaleX(' + pct + ')'
     distance.textContent = drag
-      ? Math.ceil(Math.max(track.length - heat.progress, 0) * (metric ? 1 : 3.28084)) +
+      ? Math.ceil(Math.max(track.length - heat.progress, 0) / (metric ? 1 : 0.3048)) +
         (metric ? ' m' : ' ft') +
         ' left'
       : Math.floor(pct * 100) + '%  /  1 lap'

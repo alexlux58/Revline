@@ -31,10 +31,12 @@ Retrieved through [Objaverse 1.0](https://huggingface.co/datasets/allenai/objave
 
 ## Model years and trims
 
-Revline uses 24 adapted artist models and nine original bodies for 38 catalog entries. Four Challenger trims share one shell, two Chargers share another, and the GT3 RS uses the Turbo S as a starting point. The year and trim describe the car the build represents. Small details, badges, wheel designs, materials and interiors are approximate. A workshop engine swap keeps the host vehicle's panels. The racing cockpit and mechanical teaching assemblies are separate models. Do not measure a rendering for parts compatibility.
+Revline uses 24 adapted artist models and eleven original bodies for 40 catalog entries. Four Challenger trims share one shell, two Chargers share another, and the GT3 RS uses the Turbo S as a starting point. The year and trim describe the car the build represents. Small details, badges, wheel designs, materials and interiors are approximate. A workshop engine swap keeps the host vehicle's panels. The racing cockpit and mechanical teaching assemblies are separate models. Do not measure a rendering for parts compatibility.
 
 | Catalog build | Exterior and remaining differences |
 | --- | --- |
+| [2020 BMW ALPINA B7 xDrive](bmw.md) | Original long-wheelbase sedan with an ALPINA front apron and multi-spoke wheels. |
+| [2024 BMW X6 M Competition](bmw.md) | Original coupe-style SUV with a sloping roof and quad exhaust. |
 | [2025 Honda CR-V Sport Hybrid and Civic Type R](lineup12.md) | Original SUV and five-door bodies. Look for the vertical lamps on the CR-V and the raised wing and triple exhaust on the Civic. |
 | [2025 Volkswagen Golf GTI S](lineup12.md) | Original hatchback with a red grille accent and twin outlets. |
 | [2023 Porsche 911 GT3 RS](lineup12.md) | Adapted [Turbo S shell](exotic07.md) with a fixed two-plane wing and vents. The fasciae retain donor details. |

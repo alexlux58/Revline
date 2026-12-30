@@ -8,9 +8,11 @@ Crossing the finish line changes two things. The game can pay you for the event,
 
 ## 1. Follow the money
 
-[`finish`](../../src/heat.js#L127-L147) calculates the result. [`endScreen`](../../src/race.js) passes the final time and win flag to the [callback in `main.js`](../../src/main.js#L636-L665). The callback skips rewards on a loan car. For an owned car it calls [`reward`](../../src/economy.js#L206-L222) and asks the current profile to save.
+[`finish`](../../src/heat.js#L130-L150) calculates the result. [`endScreen`](../../src/race.js) passes the final time and win flag to the [callback in `main.js`](../../src/main.js#L640-L669). The callback skips rewards on a loan car. For an owned car it calls [`reward`](../../src/economy.js#L206-L222) and asks the current profile to save.
 
-A personal best belongs to a car and an event key. The same car can keep different bests for a wet time trial and a dry race. [`racePlan`](../../src/events.js#L30-L79) chooses the key and the prizes, including the difficulty multiplier. The model uses simulated dollars.
+A personal best belongs to a car and an event key. The same car can keep different bests for a wet time trial and a dry race. [`racePlan`](../../src/events.js#L31-L99) chooses the key and the prizes, including the difficulty multiplier. The model uses simulated dollars.
+
+**Change the distance.** The game saves the length choice in `raceSettings.extended`. A missing value defaults to false. At Normal difficulty against one AI, the quarter mile retains its original `drag` key. A half mile uses `drag/1/1/0/long`. On a wet city route, `/wet` comes after `/long`. Switching back restores the original board.
 
 **Prediction.** You win twice under the same conditions. Your second run is slower. Which numbers change on the second win?
 
@@ -46,7 +48,7 @@ Each win adds $3,300 to the initial $38,500 balance. The personal best stays at 
 
 ### Which numbers survive a race?
 
-Finishing and saving consumables are separate operations. An owned car can return with less tread and less nitrous even when you quit before the finish. Pause, finish and exit all check for changes. The [race handler](../../src/race.js#L193-L209) skips unchanged readings and loan cars.
+Finishing and saving consumables are separate operations. An owned car can return with less tread and less nitrous even when you quit before the finish. Pause, finish and exit all check for changes. The [race handler](../../src/race.js#L207-L223) skips unchanged readings and loan cars.
 
 | In memory | What goes into the garage | Check it |
 | --- | --- | --- |
@@ -136,7 +138,7 @@ The key is the [database update condition](../../server/accounts.mjs#L143-L150) 
 
 | Observation | Start here | Healthy signal |
 | --- | --- | --- |
-| Finish screen pays nothing | [Owned versus loan callback](../../src/main.js#L636-L665) | An owned race returns a reward. A test drive leaves records and balance alone |
+| Finish screen pays nothing | [Owned versus loan callback](../../src/main.js#L640-L669) | An owned race returns a reward. A test drive leaves records and balance alone |
 | Correct balance until reload | [Profile status](../../src/profiles.js) and launch address | Same guest location or same signed-in account, with no pending error |
 | HTTP 401 | [Session check](../../server/accounts.mjs#L197-L222) | Sign back in to the original account before retrying |
 | HTTP 409 | [Compare and choose](../../src/accountPanel.js#L210-L244) | Confirm the account first, then compare revisions if two saves diverged |

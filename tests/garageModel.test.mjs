@@ -44,6 +44,8 @@ test('Engine layout, firing frequency and intake events match every catalog engi
       'm838te',
       'k50',
       's63',
+      'n63b7',
+      's68',
       'm177',
       'hemi57',
       'hemi57c',

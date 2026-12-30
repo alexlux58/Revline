@@ -31,11 +31,11 @@ sequenceDiagram
     R->>B: Update instruments and request next frame
 ```
 
-[The race loop](../../src/race.js#L383-L409) adds up elapsed time and carries the unused fraction forward. It caps any one frame's contribution at 220 ms to bound the amount of catch-up work. A long stall can therefore cost simulated time. [The physics step](../../src/heat.js#L10) stays at 1/120 s. The renderer reads the most recent state. The audio mixer smooths parameter changes against its own clock. The speedometer and map are [HTML and SVG overlays](../../src/race.js#L363-L382), which keeps the text out of the camera blur.
+[The race loop](../../src/race.js#L412-L438) adds up elapsed time and carries the unused fraction forward. It caps any one frame's contribution at 220 ms to bound the amount of catch-up work. A long stall can therefore cost simulated time. [The physics step](../../src/heat.js#L12) stays at 1/120 s. The renderer reads the most recent state. The audio mixer smooths parameter changes against its own clock. The speedometer and map are [HTML and SVG overlays](../../src/race.js#L392-L411), which keeps the text out of the camera blur.
 
 ## Build the scene once, move its parts every frame
 
-[Race setup](../../src/race.js#L169-L192) creates a Three.js **scene**, a tree of visible objects and lights, plus a perspective camera and a WebGL renderer. [The view constructor](../../src/view.js#L27-L65) builds the street and cars up front. During the race it changes their pose, lights and material settings.
+[Race setup](../../src/race.js#L183-L206) creates a Three.js **scene**, a tree of visible objects and lights, plus a perspective camera and a WebGL renderer. [The view constructor](../../src/view.js#L27-L65) builds the street and cars up front. During the race it changes their pose, lights and material settings.
 
 ### From a packed file to a painted car
 
@@ -44,10 +44,10 @@ A **mesh** is a shape made of triangles with a **material** describing how light
 | Stage | What the code does | What you can see |
 | --- | --- | --- |
 | [Load the library](../../src/bodyLibrary.js) | The portable file includes the body data. Development and Node tests import the JSON. The hosted build fetches the data relative to the JavaScript module. | A missing hosted library produces a vehicle load message before a race can start. |
-| [Unpack once](../../src/bodywork.js#L39-L65) | Decode the text into bytes, decompress it and accumulate differences to recover coordinates, surface directions and triangle indices. Cache those arrays per body. | Several cars can start from the same shape. The reverse process is in [the packing tool](../../tools/pack-bodies.mjs#L115-L127). |
-| [Construct each instance](../../src/bodywork.js#L131-L181) | Divide coordinates by 9,000 to get metres, add tire radius to height and restore surface directions, called normals. Each body gets its own position and color buffers. | A dent in one car can leave an identical car untouched. |
-| [Assign finishes](../../src/bodywork.js#L67-L129) | The paint material uses a clear coat and a roughness of 0.182. Trim, lenses and glass get other finishes. | A storefront reflection can look sharp on glass and diffuse on plastic. |
-| [Attach moving parts](../../src/car.js#L255-L287) | The body and suspension have separate places in the vehicle's object tree. Lowering the body leaves the wheels grounded. | Steering, body roll, ride height and wheel rotation can change independently. |
+| [Unpack once](../../src/bodywork.js#L38-L64) | Decode the text into bytes, decompress it and accumulate differences to recover coordinates, surface directions and triangle indices. Cache those arrays per body. | Several cars can start from the same shape. The reverse process is in [the packing tool](../../tools/pack-bodies.mjs#L115-L127). |
+| [Construct each instance](../../src/bodywork.js#L130-L180) | Divide coordinates by 9,000 to get metres, add tire radius to height and restore surface directions, called normals. Each body gets its own position and color buffers. | A dent in one car can leave an identical car untouched. |
+| [Assign finishes](../../src/bodywork.js#L66-L128) | The paint material uses a clear coat and a roughness of 0.182. Trim, lenses and glass get other finishes. | A storefront reflection can look sharp on glass and diffuse on plastic. |
+| [Attach moving parts](../../src/car.js#L254-L286) | The body and suspension have separate places in the vehicle's object tree. Lowering the body leaves the wheels grounded. | Steering, body roll, ride height and wheel rotation can change independently. |
 
 There are other construction paths. The [Durango](../../src/durango.js), [TRX](../../src/trx.js) and [Raptor](../../src/raptor.js) use dedicated geometry builders. [`fitLineup`](../../src/lineupBodies.js) builds the CR-V, Civic, GTI, LFA, Blackwing and Trackhawk from sections running from nose to tail. Each car’s wheelbase locates its wheel arches. For the GT3 RS, the builder takes a different branch and adds a wing, vents and trim to a donor body. [Model notes and credits](../bodywork.md) explain the donor shapes and which trim details are approximations.
 
@@ -79,9 +79,9 @@ Top view of the simulation                 Corresponding scene positions
         0 m     ┼──────────→ +x             start is at    (0, 0,    0)
 ```
 
-[The road builder](../../src/cityscape.js#L166-L178) applies the same sign change to the asphalt. If the course looks mirrored, compare those two transformations first.
+[The road builder](../../src/cityscape.js#L173-L185) applies the same sign change to the asphalt. If the course looks mirrored, compare those two transformations first.
 
-At a constant 90 mph, the car covers about **0.671 m** in 1/60 s. With the [stock GT-R radius](../../src/catalog.js#L213-L230) of 0.343 m and straight rolling wheels, the visible tire turns through about **0.671 / 0.343 = 1.95 radians**, or 112°. In a turn, [the wheel animator](../../src/car.js#L1590-L1604) projects each hub's velocity onto its own rolling direction. The inner wheels travel a shorter path. This is a visual rotation estimate. The same file [fits the body to four suspension samples](../../src/car.js#L1605-L1646), damps pitch and roll, then updates the brake lights.
+At a constant 90 mph, the car covers about **0.671 m** in 1/60 s. With the [stock GT-R radius](../../src/catalog.js#L214-L231) of 0.343 m and straight rolling wheels, the visible tire turns through about **0.671 / 0.343 = 1.95 radians**, or 112°. In a turn, [the wheel animator](../../src/car.js#L1589-L1603) projects each hub's velocity onto its own rolling direction. The inner wheels travel a shorter path. This is a visual rotation estimate. The same file [fits the body to four suspension samples](../../src/car.js#L1604-L1645), damps pitch and roll, then updates the brake lights.
 
 ## Turn a street plan into a city
 
@@ -90,9 +90,9 @@ At a constant 90 mph, the car covers about **0.671 m** in 1/60 s. With the [stoc
 | ![LA course preview with towers and a silver concert pavilion](../../public/art/la.webp) | ![Santa Monica course preview with a Ferris wheel on the pier](../../public/art/santamonica.webp) |
 | Look for the folded metal panels of the [concert pavilion](../../src/concertPavilion.js). | [The wheel](../../src/pierWheel.js#L119-L140) turns once every 91 simulated seconds. Its baskets move around a circle while staying upright. |
 
-[The city path](../../src/cities.js#L182-L233) turns an authored list of corners into straight lines and arcs. A **station** is distance along that path. Asking for two sideways offsets at each station gives the edges of a strip. [The ribbon builder](../../src/cityscape.js#L149-L184) joins successive pairs with two triangles, roughly every 2.1 m, with extra samples around raised seams. Texture coordinates follow distance so lane marks stay evenly spaced.
+[The city path](../../src/cities.js#L300-L354) turns an authored list of corners into straight lines and arcs. A **station** is distance along that path. Asking for two sideways offsets at each station gives the edges of a strip. [The ribbon builder](../../src/cityscape.js#L156-L191) joins successive pairs with two triangles, roughly every 2.1 m, with extra samples around raised seams. Texture coordinates follow distance so lane marks stay evenly spaced.
 
-[Street decoration](../../src/track.js#L87-L95) follows the same path. City-specific parameters and a repeatable random sequence vary the buildings. [Instancing](../../src/cityArt.js#L693-L711) draws many copies of a shape with different positions and colors in one batch. [Shop signs](../../src/frontages.js) share one texture sheet. [Road details](../../src/roadDetails.js#L164-L187) group paint and solid objects separately. A reflector passing your door is a useful speed cue even when it occupies only a few pixels.
+[Street decoration](../../src/track.js#L95-L103) follows the same path. City-specific parameters and a repeatable random sequence vary the buildings. [Instancing](../../src/cityArt.js#L693-L711) draws many copies of a shape with different positions and colors in one batch. [Shop signs](../../src/frontages.js) share one texture sheet. [Road details](../../src/roadDetails.js#L164-L187) group paint and solid objects separately. A reflector passing your door is a useful speed cue even when it occupies only a few pixels.
 
 These are compressed, hand-authored routes. Selected [location photos](../media.md) appear on signs, while streets, façades and landmarks are 3D constructions. See [the route sketches and references](../cities.md) for the places that inspired them.
 
@@ -124,7 +124,7 @@ flowchart TD
 
 - **Light.** [Lighting setup](../../src/lighting.js#L57-L129) gives the visible sky and reflective surfaces separate panorama textures. The sun casts shadows in Quality mode. A 2,048 × 2,048 shadow map follows a region centered roughly 19 m ahead of the car. Fog softens the distant skyline.
 - **Paint.** [The reflection probe](../../src/view.js#L86-L122) is a camera looking in six directions from near the car. The car hides during capture so it cannot reflect itself. When available, the resulting cube texture supplies nearby scenery to glossy materials. The next capture needs both time and distance to pass.
-- **Wet pavement.** [The wet-road pass](../../src/wet.js) mirrors a camera below the road and renders into a 640 × 360 texture. Small surface variations distort the reflection. If that pass is unavailable, the road material still darkens. [Wet grip](../../src/events.js#L43-L53) is a separate physics setting.
+- **Wet pavement.** [The wet-road pass](../../src/wet.js) mirrors a camera below the road and renders into a 640 × 360 texture. Small surface variations distort the reflection. If that pass is unavailable, the road material still darkens. [Wet grip](../../src/events.js#L50-L60) is a separate physics setting.
 - **Peripheral motion.** [The lens shader](../../src/lens.js#L41-L98) is a small program acting on screen pixels. It reads depth to estimate distance, samples neighboring colors farther apart for nearby scenery, and protects the central car, dashboard and vanishing point. This approximates motion using depth, speed and turning. It does not compute the individual motion of every object.
 
 ### Three settings that are easy to confuse

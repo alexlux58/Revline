@@ -167,3 +167,19 @@ test('reject corrupted and unsafe saves without falling back to defaults', () =>
     badBuild(bad)
   assert.equal({}.polluted, undefined)
 })
+
+test('Earlier saves load unchanged alongside extended-route settings and records', () => {
+  const s = initial()
+  s.raceSettings = { id: 'la', mode: 'solo', level: 1 }
+  roundTrip(s)
+  assert.equal(setup(s.raceSettings).extended, false)
+  s.raceSettings = setup({ id: 'sf', extended: true, wet: true })
+  for (const key of ['drag', 'drag/1/1/0/long', 'sf/1/3/4/wet', 'sf/1/3/4/long/wet', 'circuit/1/0/0/long'])
+    reward(s, s.fleet[0], key, 38.02, true)
+  roundTrip(s)
+  s.raceSettings.extended = 'true'
+  assert.equal(validateSave(s), false)
+  s.raceSettings.extended = true
+  s.fleet[0].best['la/1/0/0/long/long'] = 40.5
+  assert.equal(validateSave(s), false)
+})

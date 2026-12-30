@@ -1,5 +1,4 @@
-import { lineupDetails } from './lineupDetails.js'
-import { additions } from './additions.js'
+import { additions, lofts } from './additions.js'
 import * as T from 'three'
 import { fitTRX } from './trx.js'
 import { fitRaptor } from './raptor.js'
@@ -13,8 +12,8 @@ import data from './bodyLibrary.js'
 export const bodyNames = {
   ...Object.fromEntries(
     Object.keys(additions)
-      .filter(id => !lineupDetails[id] || lineupDetails[id].donor)
-      .map(id => [id, lineupDetails[id]?.donor || id])
+      .filter(id => !lofts[id] || lofts[id].donor)
+      .map(id => [id, lofts[id]?.donor || id])
   ),
   sxt: 'challenger',
   rt: 'challenger',

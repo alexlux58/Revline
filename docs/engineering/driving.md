@@ -132,7 +132,7 @@ flowchart TD
 
 The [controller](../../src/nitrous.js#L33-L83) checks brake, handbrake, gear, clutch, shift state, applied throttle, damage, bottle condition and engine speed. The 50 hp kit starts at 3,200 rpm, the 100 hp kit at 3,600 rpm. Both cut off when the engine comes within 300 rpm of its redline. A continuous burst is limited to 12 seconds. Release X before requesting another.
 
-In [the engine calculation](../../src/physics.js#L143-L162), added torque in N·m is `7,121 × added hp ÷ rpm`. At 5,000 rpm, an ideal 100 hp would give about 142.4 N·m. The game takes 0.55 seconds to reach full flow, then models a pressure drop as the bottle cools. Grip still limits wheel force. These thresholds and estimates describe game behavior only.
+In [the engine calculation](../../src/physics.js#L146-L165), added torque in N·m is `7,121 × added hp ÷ rpm`. At 5,000 rpm, an ideal 100 hp would give about 142.4 N·m. The game takes 0.55 seconds to reach full flow, then models a pressure drop as the bottle cools. Grip still limits wheel force. These thresholds and estimates describe game behavior only.
 
 **Run the experiment.** Open [the offline lab](lab.html) and choose **Nitrous**. The virtual bench fixes engine speed at 5,000 rpm in third gear. [The sampler](measure.mjs) calls the game controller 120 times per second, recording every twelfth result. Compare the 100 hp kit at these times.
 
@@ -169,6 +169,14 @@ The guide budgets 0.47 seconds for response and asks you to lift before braking.
 4. **Score the event.** [`finish`](../../src/heat.js) adds penalties, including two seconds per recovery. First place wins against rivals. Solo time must be strictly below the target. [`main.js`](../../src/main.js) calls [`reward`](../../src/economy.js) for an owned car and saves the result. Test drives leave your balance, tires and bottle unchanged.
 
 To inspect a specific failure, start with the closest test. [Keyboard timing](../../tests/keyboard.test.mjs), [guide and camera](../../tests/drivingGuide.test.mjs), [tire wear](../../tests/heat-wear.test.mjs), [traffic](../../tests/traffic.test.mjs) and [impacts](../../tests/impacts.test.mjs) run without a physical wheel. For the equations and calibration limits, continue with [vehicle physics](../physics.md), [alignment](../alignment.md) and [crashes](../crashes.md).
+
+## Read a drag time slip
+
+Select **Race → Drag race → Half mile**. The [track builder](../../src/track.js) places the finish at 804.672 m. In [the race simulation](../../src/heat.js), the first physics step to reach each marker captures elapsed time since green and the car’s speed. The official time adds any recovery penalties.
+
+![Half-mile finish with the four timing points](../previews/drag-slip.jpg)
+
+Use **60 ft** to compare launch grip. Subtract the quarter-mile time from the half-mile time to isolate the second half of the run. A car can lose at the launch and gain the lead at speed. Predict which of the M4 and X6 M will do that, then [run both cars](../bmw.md).
 
 ## Logitech G29 calibration
 
@@ -213,8 +221,8 @@ We compared Revline with a read-only macOS USB input check restricted to the G29
 
 1. Chrome's [Gamepad API](../../src/controls.js#L182-L195) exposes continuous **axes** (`A`) and **buttons** (`B`). Revline's [learning routine](../../src/controls.js#L46-L87) records rest and travel. It treats the first steering excursion as right, so starting left reverses the steering.
 2. [`measure`](../../src/controls.js#L33-L44) divides the change from rest by the learned travel. For example, a pedal resting at +1, fully pressed at −1 and currently at 0 is halfway down. After the 2% dead zone and the end allowance, its meter reads about **49%**. These are example browser values.
-3. [The controller reader](../../src/controls.js#L287-L319) sends the calibrated amounts to the simulation. In H-pattern, exactly one held gear selects a position. Two overlapping contacts during a shift give neutral. [Full wheel travel](../../src/physics.js#L184-L190) maps full lock to a target front tire angle of about 31° each way.
-4. The [gearbox](../../src/physics.js#L81-L119) compares the requested position with the previous one. A new forward or reverse selection in H-pattern needs at least 65% clutch input. The game checks the direction and engine speed before accepting it. A rejected position stays rejected until the lever moves. [The engine](../../src/physics.js#L143-L162) scales transmitted force by `1 − clutch`, so pressing fully cuts drive.
+3. [The controller reader](../../src/controls.js#L287-L319) sends the calibrated amounts to the simulation. In H-pattern, exactly one held gear selects a position. Two overlapping contacts during a shift give neutral. [Full wheel travel](../../src/physics.js#L187-L193) maps full lock to a target front tire angle of about 31° each way.
+4. The [gearbox](../../src/physics.js#L84-L122) compares the requested position with the previous one. A new forward or reverse selection in H-pattern needs at least 65% clutch input. The game checks the direction and engine speed before accepting it. A rejected position stays rejected until the lever moves. [The engine](../../src/physics.js#L146-L165) scales transmitted force by `1 − clutch`, so pressing fully cuts drive.
 
 ### Recover the setup
 

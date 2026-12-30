@@ -43,7 +43,7 @@ import { workshop, changeDraft, review, metrics } from './workshop.js'
 import { compare } from './benchmark.js'
 import { steadyCamera } from './chase.js'
 import { runRace } from './race.js'
-import { setup, racePlan, locations } from './events.js'
+import { setup, racePlan, locations, courseName } from './events.js'
 import { events, scrollCourse } from './race-menu.js'
 import { preloadMedia, mediaURL } from './media.js'
 import { recording, soundPanel, stopPreview } from './recordings.js'
@@ -55,6 +55,9 @@ import audioCredits from '../docs/audio.md?raw'
 const app = document.querySelector('#app'),
   dialog = document.querySelector('#dialog')
 const controls = createControls()
+window.matchMedia('(max-width: 860px)').addEventListener('change', () => {
+  if (app.querySelector('.course-list')) scrollCourse(app)
+})
 let lastIssue
 const profiles = createProfiles(() => {
   updateStatus(profiles)
@@ -276,7 +279,8 @@ function inventory() {
           ]
             .join(' ')
             .toLowerCase()
-            .includes(search.trim().toLowerCase())
+            .replace(/\s+/g, '')
+            .includes(search.toLowerCase().replace(/\s+/g, ''))
       )
       .sort((a, b) =>
         dealerOrder === 'low'
@@ -355,7 +359,7 @@ function inspect(c) {
   <p>${s.engine.name} · ${s.hp} hp · ${s.drive} · ${gearName(s)}</p>
   <div class="preview-actions"><button class="txt" data-do="studio:${c.id}">${icon('Camera', 17)}View in photo studio</button><button class="txt" data-do="paint:${c.id}">${icon('Paintbrush', 16)}Paint & wraps</button><button class="txt" data-do="bodyshop:${c.id}">${icon('CarFront', 16)}Body & wheels</button></div>
   <p>${s.engine.description}</p>
-  ${btn('testdrive:' + c.id, icon('Gauge', 17) + 'Free test drive · ' + esc(locations.find(place => place.id === selection.id).name), 'btn full')}
+  ${btn('testdrive:' + c.id, icon('Gauge', 17) + 'Free test drive · ' + esc(courseName(selection)), 'btn full')}
   <p class="fine">Stock car on a clear track. Choose a course in Race. Test drives earn no cash or records.</p>
   <div class="stack">
   ${btn('buy:' + c.id, 'Buy complete &nbsp; ' + money(c.price), 'btn primary', c.price > state.balance)}
@@ -610,7 +614,7 @@ async function start(loan = null, offset = window.scrollY) {
   const plan = loan
     ? racePlan(
         {
-          ...setup({ id: selection.id, mode: 'solo', level: 0 }),
+          ...setup({ id: selection.id, extended: selection.extended, mode: 'solo', level: 0 }),
           loan: carName(loan),
           fitPreview: !!loan.fitPreview
         },
@@ -941,6 +945,7 @@ document.addEventListener('click', e => {
       }
       break
     case 'event':
+    case 'layout':
     case 'stepcourse':
     case 'level':
     case 'mode':
@@ -952,6 +957,7 @@ document.addEventListener('click', e => {
         selection.id = locations[(i + locations.length + (id === 'next' ? 1 : -1)) % locations.length].id
       }
       if (cmd === 'event') selection.id = id
+      if (cmd === 'layout') selection.extended = id === 'long'
       if (cmd === 'mode') selection.mode = id
       if (cmd === 'level') selection.level = +id
       if (cmd === 'field') selection.opponents += id === 'more' ? 1 : -1

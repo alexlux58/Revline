@@ -4,6 +4,8 @@
 // The original track follows the hub stations used by the renderer. Wheel
 // well clearances are estimates, not measurements of production vehicles.
 const stations = {
+  b7: [1621, 1581, 255, 295, 55, 58],
+  x6m: [1698, 1678, 295, 315, 82, 88],
   crv: [1606, 1606, 235, 235, 82, 90],
   civicR: [1599, 1599, 265, 265, 51, 55],
   gti: [1538, 1538, 225, 225, 51, 55],

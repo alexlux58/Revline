@@ -8,6 +8,8 @@ import * as T from 'three'
 const challenger = [17, 240, 234, 227, 19, 247, 29, 75, 75, 95, 96]
 const hellcat = [16, 241, 234, 221, 18, 247, 28, 74, 74, 102, 102]
 const templates = {
+  b7: [14, 247, 243, 229, 14, 267, 14, 77, 77, 95, 95],
+  x6m: [21, 237, 233, 219, 21, 244, 21, 83, 84, 101, 101],
   crv: [21, 232, 228, 214, 21, 232, 21, 81, 81, 93, 93],
   civicR: [14, 227, 223, 208, 14, 227, 14, 71, 71, 95, 95],
   gti: [14, 212, 207, 192, 14, 212, 14, 68, 68, 89, 89],
@@ -374,7 +376,7 @@ export function fitBodyKit(body, spec, color, Batch, { W, wheels }) {
         // The front tire sweeps back toward the upper inside lip at full
         // steering lock. Recess the liner and blend into the outer panel.
         const clearance =
-          isFront && !truck && (!suv || spec.id === 'crv' || spec.id === 'trackhawk')
+          isFront && !truck && (!suv || ['crv', 'trackhawk', 'x6m'].includes(spec.id))
             ? 0.021 * (1 - smooth(rad, 0, 0.95))
             : 0
         const y = height + (crown - height + half * rad + clearance) * h
