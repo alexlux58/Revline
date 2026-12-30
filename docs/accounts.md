@@ -24,6 +24,8 @@ The gray dot means guest, amber means saving, green means saved and orange means
 
 ## Back up or recover a garage
 
+**Keep the calibration guide with your backup.** You can rename the downloaded file as long as you retain its JSON contents and `.json` extension. The file carries the garage. Chrome stores wheel mappings separately under `drive.controls.v1`. If you change browser profiles or move from the website to a local copy, use the [G29 diagram and mapping procedure](engineering/driving.md#logitech-g29-calibration) to check or recreate your controls.
+
 Choose **Download backup** in the driver profile. The JSON file contains game data, including your garage name and designs. It excludes account credentials. To move a garage to another computer, open the destination guest or account and choose **Restore backup**. Check the preview and the destination before choosing **Replace garage**. This replaces the whole garage. It does not merge inventories. Back up the destination first.
 
 - If the launcher stops, keep the game tab open, restart the launcher and choose **Retry save** in the original tab. If the login expires, sign back in as the same driver. Download a backup if you cannot reconnect.

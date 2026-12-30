@@ -1,6 +1,6 @@
 # How a keypress becomes a lap
 
-[Engineering guide](README.md) · [Driving controls](../keyboard.md) · [Reproduce the run in Chrome](../../tests/keyboard-browser.mjs)
+[Engineering guide](README.md) · [Keyboard](../keyboard.md) · [Drive manual](#how-to-drive-manual) · [Logitech G29 calibration](#logitech-g29-calibration) · [Reproduce the run in Chrome](../../tests/keyboard-browser.mjs)
 
 **What should happen if you press S at 90 mph while still holding W?** On a dry road, the stock GT-R sheds about 24 mph in the first second. The easiest way to understand the code is to follow that one event. Start in **Downtown LA → Solo → Easy**, with automatic shifting and a dry road.
 
@@ -94,7 +94,7 @@ The loop waits for the first tick at or above 90 mph. Starting both tests at the
 
 ## 3. Work from engine torque to tire force
 
-[`specFor`](../../src/catalog.js) supplies the GT-R's ratios, mass, tire radius and engine rating. [`physics.js`](../../src/physics.js) estimates torque between the rated peaks. The automatic gearbox varies its upshift threshold with throttle. A shift briefly cuts drive, and a downshift that would exceed redline is rejected. In H-pattern mode, a manual gearbox requires at least 65% clutch travel to engage a different gear.
+[`specFor`](../../src/catalog.js) supplies the GT-R's ratios, mass, tire radius and engine rating. [`physics.js`](../../src/physics.js) estimates torque between the rated peaks. The automatic gearbox varies its upshift threshold with throttle. A shift briefly cuts drive, and a downshift that would exceed redline is rejected. In [H-pattern practice](#how-to-drive-manual), every car needs at least 65% clutch travel before you select a new forward gear or reverse.
 
 Consider a separate **first-gear** example at peak torque, full throttle, clutch engaged and no shift cut. A gear multiplies torque. The tire's radius turns torque into a force at the road.
 
@@ -132,7 +132,7 @@ flowchart TD
 
 The [controller](../../src/nitrous.js#L33-L83) checks brake, handbrake, gear, clutch, shift state, applied throttle, damage, bottle condition and engine speed. The 50 hp kit starts at 3,200 rpm, the 100 hp kit at 3,600 rpm. Both cut off when the engine comes within 300 rpm of its redline. A continuous burst is limited to 12 seconds. Release X before requesting another.
 
-In [the engine calculation](../../src/physics.js#L129-L148), added torque in N·m is `7,121 × added hp ÷ rpm`. At 5,000 rpm, an ideal 100 hp would give about 142.4 N·m. The game takes 0.55 seconds to reach full flow, then models a pressure drop as the bottle cools. Grip still limits wheel force. These thresholds and estimates describe game behavior only.
+In [the engine calculation](../../src/physics.js#L143-L162), added torque in N·m is `7,121 × added hp ÷ rpm`. At 5,000 rpm, an ideal 100 hp would give about 142.4 N·m. The game takes 0.55 seconds to reach full flow, then models a pressure drop as the bottle cools. Grip still limits wheel force. These thresholds and estimates describe game behavior only.
 
 **Run the experiment.** Open [the offline lab](lab.html) and choose **Nitrous**. The virtual bench fixes engine speed at 5,000 rpm in third gear. [The sampler](measure.mjs) calls the game controller 120 times per second, recording every twelfth result. Compare the 100 hp kit at these times.
 
@@ -169,5 +169,87 @@ The guide budgets 0.47 seconds for response and asks you to lift before braking.
 4. **Score the event.** [`finish`](../../src/heat.js) adds penalties, including two seconds per recovery. First place wins against rivals. Solo time must be strictly below the target. [`main.js`](../../src/main.js) calls [`reward`](../../src/economy.js) for an owned car and saves the result. Test drives leave your balance, tires and bottle unchanged.
 
 To inspect a specific failure, start with the closest test. [Keyboard timing](../../tests/keyboard.test.mjs), [guide and camera](../../tests/drivingGuide.test.mjs), [tire wear](../../tests/heat-wear.test.mjs), [traffic](../../tests/traffic.test.mjs) and [impacts](../../tests/impacts.test.mjs) run without a physical wheel. For the equations and calibration limits, continue with [vehicle physics](../physics.md), [alignment](../alignment.md) and [crashes](../crashes.md).
+
+## Logitech G29 calibration
+
+**Start by watching the steering value change.** On our Mac, Chrome listed the G29 and the pedals worked while steering was stuck. Open the [AlexFlux garage](https://www.alexflux.com/demos/garage/index.html), click inside the game, press a wheel button and open **Driving controls → Input device → G29**. Expand **Raw signals**. Turn the rim a little each way. If the value stays fixed, check the connection before clicking **Map**.
+
+We calibrated a G29 Driving Force Racing Wheel with its three pedals and Driving Force Shifter in Chrome on macOS. Revline 0.12 learned **15 distinct inputs**. We used **H-pattern**, **Full wheel travel** and a **2% dead zone**. The diagram shows the channels Chrome exposed on this setup. Use the ones that move on yours.
+
+![G29 driver’s view. Steering A0. Left to right, clutch A1, brake A5 and throttle A2. First through sixth are B12 through B17. Push down for reverse B18.](g29.svg)
+
+### How we mapped each control
+
+For a fresh setup, connect the pedals and shifter to the unplugged base. Connect its power supply and USB. Keep the rim clear during startup. Once the wheel settles, press and release each pedal once. Before **each** mapping, center the rim, lift both feet and leave the lever in the loose middle strip. Click **Map** on one row and move only that control. The game samples its resting position when you click.
+
+| Order | Physical action | Revline channel |
+| --- | --- | --- |
+| 1 · Steering | Gently turn fully **right first**, fully left, then center. Avoid forcing the stops. | A0 |
+| 2 · Throttle | Press the far **right** pedal fully, hold for two seconds, then release. | A2 |
+| 3 · Brake | Apply firm, comfortable pressure to the **middle** pedal, hold and release. | A5 |
+| 4 · Clutch | Press the far **left** pedal through its travel, hold and release. | A1 |
+| 5–6 · First and second | Move left, then away for 1st or toward you for 2nd. | 1st B12 · 2nd B13 |
+| 7–8 · Third and fourth | Let the lever center. Push straight away for 3rd or pull straight back for 4th. | 3rd B14 · 4th B15 |
+| 9–10 · Fifth and sixth | Move right with the knob at normal height. Push away for 5th or pull back for 6th. | 5th B16 · 6th B17 |
+| 11 · Reverse | From neutral, press the knob **down**, keep it down, move right and pull back. Return to neutral and let it rise. | R B18 |
+| 12–13 · Paddles | Pull and release the left paddle for downshift, then map the right for upshift. | Left B5 · Right B4 |
+| 14 · Handbrake | Hold and release **○ Circle**. | B2 |
+| 15 · Nitrous | Hold and release **✕ Cross**. This requests nitrous on an equipped build. | B0 |
+
+Hold each gear or button for about two seconds. Return the lever to neutral between gears. Leave the clutch released during this setup. Neutral means **all seven gear meters read zero**. Make sure 6th and reverse light different rows. If you mapped the wrong input, use **×** on just that row and repeat it.
+
+### What the readings meant
+
+We compared Revline with a read-only macOS USB input check restricted to the G29 (vendor `046d`, product `c24f`). Chrome's **Raw signals** shows browser values. The Mac counts below came from the device itself. You can repeat the in-game procedure without a USB utility.
+
+| Observation | Interpretation and next check |
+| --- | --- |
+| Initially the Mac steering count stayed at 0 and the wheel had skipped its startup sweep. | The signal was already flat before it reached Chrome. Check the power supply at both ends and the USB connection, then let the base initialize. The precise cause was never isolated. |
+| On the successful sweep, the hardware reached both 0 and 65,535 and returned to 32,796. Revline showed **A0 · 0%** at center. | The small difference from the midpoint falls inside the dead zone. For a repeat check, look for **+100% right**, **−100% left** and **0%** at rest on the calibrated meter. |
+| Each pedal independently went from 255 to 0 and back to 255. The other two stayed released. | A falling raw count can mean more pressure. Check for a rising calibrated meter on just the pedal being pressed, then 0% on release. |
+| Race day showed **G29 connected**. Reopening Driving controls showed the same 15 bindings, all at 0% with the rig at rest. | The [badge](../../src/controls.js#L390-L397) checks for a steering binding. Inspect the individual rows to verify the rest. This session covered physical inputs and reopening the panel. A cold browser restart and a driving lap remain separate checks. |
+
+### Follow a pedal into the simulation
+
+1. Chrome's [Gamepad API](../../src/controls.js#L182-L195) exposes continuous **axes** (`A`) and **buttons** (`B`). Revline's [learning routine](../../src/controls.js#L46-L87) records rest and travel. It treats the first steering excursion as right, so starting left reverses the steering.
+2. [`measure`](../../src/controls.js#L33-L44) divides the change from rest by the learned travel. For example, a pedal resting at +1, fully pressed at −1 and currently at 0 is halfway down. After the 2% dead zone and the end allowance, its meter reads about **49%**. These are example browser values.
+3. [The controller reader](../../src/controls.js#L287-L319) sends the calibrated amounts to the simulation. In H-pattern, exactly one held gear selects a position. Two overlapping contacts during a shift give neutral. [Full wheel travel](../../src/physics.js#L184-L190) maps full lock to a target front tire angle of about 31° each way.
+4. The [gearbox](../../src/physics.js#L81-L119) compares the requested position with the previous one. A new forward or reverse selection in H-pattern needs at least 65% clutch input. The game checks the direction and engine speed before accepting it. A rejected position stays rejected until the lever moves. [The engine](../../src/physics.js#L143-L162) scales transmitted force by `1 − clutch`, so pressing fully cuts drive.
+
+### Recover the setup
+
+**Chrome stores wheel calibration separately from your garage.** [Download backup](../../src/accountPanel.js#L55-L70) writes a garage snapshot. Rename it freely with the `.json` extension. Restoring it replaces garage data after confirmation. It leaves the current wheel settings unchanged.
+
+Revline [saves controls](../../src/controls.js#L197-L223) in browser local storage under `drive.controls.v1`. It matches a [controller layout](../../src/controls.js#L21-L27) by device ID, mapping name and axis and button counts. After restarting Chrome, reopen the same profile and site address, press a wheel button and check the meters before remapping anything. The standalone file and local launcher use separate storage. If the mapping is gone after a change of computer, site or layout, use the diagram and repeat **Map**. See [driver recovery](../accounts.md) and [controller troubleshooting](../controls.md#hardware-limits-and-troubleshooting).
+
+## How to drive manual
+
+**Try a first-to-second shift on the quarter mile.** Choose the stock six-speed BMW M3, then **Race day → Driving controls → H-pattern**. Pick a solo run. Start in neutral with your feet off the pedals. The gear display should show **N**. If the clutch meter is missing, check the shift mode.
+
+Your **left foot** works the clutch on the left. Your **right foot** switches between the middle brake and the right accelerator. The clutch connects the engine to the wheels through the gearbox. Pressing the pedal separates them. Lifting it gradually feeds power back in.
+
+| 1 · Missed selection | 2 · Ready in first | 3 · Moving in second |
+| --- | --- | --- |
+| ![Neutral with the clutch at zero](../previews/clutch-missed.png) | ![First gear with the clutch at 100 percent](../previews/clutch-ready.png) | ![Second gear at 22 mph with clutch released](../previews/clutch-second.png) |
+| The lever moved, but the car stayed in **N**. | The clutch is down. **1** is selected and the car is stationary. | The clutch is up. **2** is engaged and the car is accelerating. |
+
+These gauges come from a Chrome test with simulated G29 inputs on the Corvette. Its production-style eight-speed dual-clutch gearbox normally handles clutch operation. Revline applies the same manual practice rule to **every car in H-pattern**. Choose **Paddles** to shift that Corvette through all eight gears with clutch assistance. **Automatic** chooses gears for you.
+
+### Launch, shift and stop
+
+1. **Find first.** During the countdown, press the left pedal fully. The clutch meter turns green at the white **65%** mark. Keep pressing to **100%**. Move the lever left and away from you. Confirm **1**.
+2. **Pull away.** On green, give the car a little gas and slowly lift your left foot. Watch for the speed to rise. That is the clutch beginning to transmit power. Finish releasing the pedal. If the engine races while speed barely changes, ease off the gas and check whether the clutch is still down.
+3. **Shift up.** For this drill, try the first shift around 20 mph. Lift off the gas, press the clutch fully and pull straight back along the left side, through neutral into **2**. Release the clutch smoothly and add gas again. For **3**, repeat the pedal sequence, guide the lever to neutral, let it center and push straight ahead.
+4. **Shift down.** Lift off the gas and brake to slow the car first. Press the clutch, select one lower gear and ease the clutch out. The engine turns faster in a lower gear at the same road speed. If the game warns that the engine would over-rev, return to neutral, slow further and retry.
+5. **Stop.** Release the gas, brake, press the clutch as you approach a stop and move into neutral. Keep the brake down while you release the clutch.
+6. **Reverse.** Stop completely. Hold the clutch down. From neutral press the knob down, slide it right and pull back. Check for **R**. At normal knob height that same corner selects **6**.
+
+### Why the lever can move while the car stays in neutral
+
+The lever reports a request. The large gear indicator shows what the simulation accepted. With your foot off the clutch, try selecting first from neutral. The indicator should stay at **N**. Pressing the clutch after that missed shift will leave it in neutral. **Keep the clutch down, return to N and select first again.** If the clutch meter stays at 0% while the pedal is down, revisit [the A1 mapping](#logitech-g29-calibration).
+
+On the keyboard, hold **Shift** before pressing **1**, then release **Shift** and press **W**. Release **W**, hold **Shift**, press **2**, release **Shift** and accelerate again. Use **N** for neutral, **S** to brake and **Z** for reverse with the clutch down. On touch, hold **Clutch** with one finger while tapping the gear with another.
+
+The green threshold is a game rule. The pedal still transmits some torque until fully pressed. Neutral is always available. Starting or recovering in H-pattern puts the car in neutral. The simulation omits stalling, physical lever resistance and clutch wear.
 
 [Continue to graphics and sound](graphics.md) · [Return to the map](README.md)

@@ -1,6 +1,8 @@
 import { bottle, deliver } from './nitrous.js'
 import { stepTires, tireState } from './tireDynamics.js'
 
+export const H_CLUTCH = 0.65
+
 // SI units, positive yaw and steering to the right. Integrate at 120 Hz.
 const G = 9.80665,
   IDLE = 800,
@@ -50,6 +52,8 @@ export function createVehicle(spec) {
     ax: 0,
     ay: 0,
     gear: 1,
+    lastGate: null,
+    clutch: 0,
     rpm: IDLE,
     steer: 0,
     throttle: 0,
@@ -82,7 +86,7 @@ function shift(v, gear, h, clutch) {
     v.messageTime = 0.8
   }
   if (!Number.isInteger(gear) || gear > s.ratios.length || gear < -1) return warn('Gear unavailable')
-  if (h && s.manual && gear && clutch < 0.65) return warn('Press clutch to select gear')
+  if (h && gear && clutch < H_CLUTCH) return warn('Press clutch · Return to N · Reselect')
   if (v.speed * Math.sign(gear) < -1) return warn('Stop before changing direction')
   if ((Math.abs(v.speed * ratio(s, gear)) * RPM) / s.radius > s.redline)
     return warn('Downshift would over-rev')
@@ -95,13 +99,23 @@ function shift(v, gear, h, clutch) {
 function gearbox(v, input, dt, gas, brake, clutch) {
   const s = v.spec
   const k = (Math.abs(v.speed) * RPM) / s.radius
-  v.messageTime -= dt
-  if (v.messageTime <= 0) v.message = ''
   v.driveCut = Math.max(0, v.driveCut - dt)
   v.shiftLock = Math.max(0, v.shiftLock - dt)
   if (input.mode === 'h') {
-    shift(v, input.gear ?? 0, true, clutch)
-  } else if (input.mode === 'sequential') {
+    // A held lever requests one shift. After a rejection, pressing the clutch
+    // late or losing speed must never engage the gear by itself.
+    const gate = input.gear ?? 0
+    if (gate !== v.lastGate) {
+      v.lastGate = gate
+      v.message = ''
+      shift(v, gate, true, clutch)
+    }
+    return
+  }
+  v.lastGate = null
+  v.messageTime -= dt
+  if (v.messageTime <= 0) v.message = ''
+  if (input.mode === 'sequential') {
     if (input.shift) shift(v, v.gear + Math.sign(input.shift))
   } else {
     // In automatic mode the brake becomes reverse only after holding at rest.
@@ -187,7 +201,9 @@ export function stepVehicle(v, input, dt, surface = 1, adhesion = 1, bumpMM = 0)
   const mu = s.grip * Math.max(0.05, surface) * adhesion * (1 - roughness * (s.roughLoss || 0))
   let gas = clamp(input.throttle || 0),
     brake = clamp(input.brake || 0)
-  const clutch = input.mode === 'h' && s.manual ? clamp(input.clutch || 0) : 0
+  // H-pattern is a manual practice mode even on a stock automatic or DCT.
+  const clutch = input.mode === 'h' ? clamp(input.clutch || 0) : 0
+  v.clutch = clutch
   const lock = clamp(Number(input.handbrake || 0))
   // Digital service braking cuts power, even with W still down. A press
   // begun in motion must be released before it can request reverse.

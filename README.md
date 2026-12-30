@@ -154,7 +154,11 @@ Payouts increase with difficulty and city lap length. A win pays the larger amou
 
 ## Wheel and keyboard
 
-With the game tab focused, press a wheel button, then click the steering wheel icon at the top right. Choose the G29 and open **Raw signals**. Check for a response from every pedal and gear before mapping. For a six-speed H-pattern setup try the stock BMW M3 or GR Supra and select **H-pattern**. Check the clutch, enter first with the clutch depressed and ease it out on green. See the [calibration guide](docs/controls.md) for the full procedure.
+**[Learn to drive manual](docs/engineering/driving.md#how-to-drive-manual)** with a launch, upshift, downshift and stop. H-pattern requires the clutch on every car. Watch the clutch meter turn green, then select a gear. After a missed shift, return to neutral and retry with the clutch down. Automatic and Paddles provide clutch assistance.
+
+With the game tab focused, press a wheel button, then click the steering wheel icon at the top right. Choose the G29 and open **Raw signals**. Check for a response from every pedal and gear before mapping. For a six-speed H-pattern setup try the stock BMW M3 or GR Supra and select **H-pattern**. Check the clutch, enter first with the clutch depressed and ease it out on green. See [all driving controls](docs/controls.md).
+
+**[Logitech G29 setup on Mac](docs/engineering/driving.md#logitech-g29-calibration)** includes a pedal and shifter diagram, all 15 tested inputs and the steering checks we used in Chrome. Downloading a driver profile backs up the garage. Wheel calibration stays in that browser profile on that site.
 
 - **W / S** or **↑ / ↓** control throttle and brake. **A / D** or **← / →** steer. The brake key takes priority. In automatic, release the brake after stopping and hold it again for reverse.
 - **Space** applies the handbrake. **Q / E** shift down and up in paddle mode. **Shift** is the clutch and **1–6** select gears in a six-speed manual. **N** selects neutral and **Z** selects reverse in H-pattern mode.
@@ -204,12 +208,13 @@ npm run check:drive
 npm run check:trucks
 WRAPPED=1 npm run check:trucks
 npm run check:keyboard
+node tests/manual-browser.mjs
 npm run check:lap
 npm run check:realism
 npm run check:audio
 ```
 
-The build writes `Revline.html`, a static web version under `dist/` and the local account server in `server/revline.mjs`. Run `npm start` to play with accounts. The Vite development server and static preview support guest mode. The account browser test uses a disposable local database and clean Chrome profiles. The rendering library is included in the single JavaScript entry, so Vite may warn about its size. The browser check starts a fresh headless Google Chrome profile and exercises the standalone file. It expects desktop Chrome to be installed. Screenshots go to the OS temporary directory. The optional simulated hardware check is `TEST_CONTROLS_CHROME=1 npm test` on macOS. An actual G29 remains necessary for physical verification.
+The build writes `Revline.html`, a static web version under `dist/` and the local account server in `server/revline.mjs`. Run `npm start` to play with accounts. The Vite development server and static preview support guest mode. The account browser test uses a disposable local database and clean Chrome profiles. The rendering library is included in the single JavaScript entry, so Vite may warn about its size. The browser check starts a fresh headless Google Chrome profile and exercises the standalone file. It expects desktop Chrome to be installed. Screenshots go to the OS temporary directory. The optional simulated hardware check is `TEST_CONTROLS_CHROME=1 npm test` on macOS. For the hardware results and remaining checks, see the [physical G29 test](docs/engineering/driving.md#logitech-g29-calibration).
 
 Use `npm run check:release` to exercise the new game flows in Chrome and `npm run check:academy` to verify the diagnostic activities. Run `node --test tests/lineup12.test.mjs` to check the new trim ratings, preview files, paint and brake lamps. Run `node docs/engineering/check-lab.mjs` to check the standalone engineering lab.
 

@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createVehicle, stepVehicle, torqueAt } from '../src/physics.js'
+import { cars, specFor } from '../src/catalog.js'
+import { createHeat } from '../src/heat.js'
+import { racePlan, setup } from '../src/events.js'
 
 // Reference cases are intentionally independent of the playable catalog.
 // Sources and assumptions for these three fixtures are in docs/physics.md.
@@ -202,6 +205,9 @@ test('H pattern needs the manual clutch, free-revs in neutral and rejects invali
   run(v, 0.2, { ...h, gear: 1 })
   assert.equal(v.gear, 0)
   assert.match(v.message, /clutch/)
+  run(v, 1, { ...h, gear: 1, clutch: 1 })
+  assert.equal(v.gear, 0, 'a late clutch press cannot engage a rejected gear')
+  stepVehicle(v, h, dt)
   run(v, 0.2, { ...h, gear: 1, clutch: 1 })
   assert.equal(v.gear, 1)
   assert.equal(v.speed, 0)
@@ -212,9 +218,79 @@ test('H pattern needs the manual clutch, free-revs in neutral and rejects invali
   assert.match(v.message, /unavailable/)
   run(v, 0.1, { ...h, gear: -1, clutch: 1 })
   assert.match(v.message, /direction/)
-  const auto = run(createVehicle(sxt), 0.2, { ...h, gear: 3 })
+  run(v, 2, { mode: 'h', gear: -1, clutch: 1, brake: 1 })
+  assert.equal(v.speed, 0)
+  assert.equal(v.gear, 1, 'a rejected reverse request stays blocked even after stopping')
+
+  const auto = run(createVehicle(sxt), 0.2, { mode: 'h', gear: 3 })
+  assert.equal(auto.gear, 1)
+  assert.match(auto.message, /clutch/)
+  run(auto, 1, { mode: 'h', gear: 3, clutch: 1 })
+  assert.equal(auto.gear, 1)
+  stepVehicle(auto, { mode: 'h', gear: 0 }, dt)
+  stepVehicle(auto, { mode: 'h', gear: 3, clutch: 1 }, dt)
   assert.equal(auto.gear, 3)
 })
+
+for (const id of ['corvette', 'm3']) {
+  const spec = specFor(cars.find(car => car.id === id))
+  test(`${id} H-pattern requires the clutch for first, reverse and a rolling shift`, () => {
+    const v = createVehicle(spec)
+    const hold = (gear, clutch = 0, throttle = 0) => run(v, 0.3, { mode: 'h', gear, clutch, throttle })
+    for (const gear of [-1, 1]) {
+      hold(0)
+      hold(gear)
+      assert.equal(v.gear, 0)
+      assert.match(v.message, /clutch/i)
+      hold(gear, 1)
+      assert.equal(v.gear, 0)
+      hold(0)
+      hold(gear, 1, 1)
+      assert.equal(v.gear, gear)
+      assert.equal(v.speed, 0, 'a fully depressed clutch disconnects drive')
+    }
+    hold(1, 0, 1)
+    assert.ok(v.speed > 0)
+    hold(2, 0.64)
+    assert.equal(v.gear, 1)
+    assert.match(v.message, /clutch/i)
+    hold(2, 1)
+    assert.equal(v.gear, 1)
+    hold(0)
+    assert.equal(v.gear, 0)
+    hold(2, 0.65)
+    assert.equal(v.gear, 2)
+    hold(3)
+    assert.equal(v.gear, 2)
+    hold(1, 1)
+    assert.equal(v.gear, 1, 'selecting a different gear clears the rejection')
+  })
+
+  test(`${id} H-pattern starts and recovers in neutral even with first held`, () => {
+    const plan = racePlan(setup({ id: 'drag', mode: 'solo' }), spec)
+    const race = createHeat(spec, plan, false, true)
+    const first = { mode: 'h', gear: 1, throttle: 1 }
+    for (let i = 0; i < 4 / dt; i++) race.tick(first)
+    assert.equal(race.player.gear, 0)
+    assert.equal(race.player.speed, 0)
+    race.tick({ mode: 'h', gear: 0 })
+    race.tick({ ...first, clutch: 1 })
+    assert.equal(race.player.gear, 1)
+    race.recover()
+    assert.equal(race.player.gear, 0)
+    for (let i = 0; i < 0.5 / dt; i++) race.tick(first)
+    assert.equal(race.player.gear, 0)
+    assert.equal(race.player.speed, 0)
+  })
+
+  test(`${id} paddles and automatic still shift with an assisted clutch`, () => {
+    const v = createVehicle(spec)
+    stepVehicle(v, { mode: 'sequential', shift: 1 }, dt)
+    assert.equal(v.gear, 2)
+    const auto = run(createVehicle(spec), 5, { mode: 'auto', throttle: 1, clutch: 1 })
+    assert.ok(auto.gear > 1 && auto.speed > 0)
+  })
+}
 
 test('Paddles shift once per input, limit revs and protect against unsafe downshift', () => {
   const v = createVehicle(sxt)

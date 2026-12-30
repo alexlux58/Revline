@@ -11,6 +11,10 @@ Use that question to explore a working browser game. Start at the keyboard, foll
 | ![An orange GT-R at 90 mph](../previews/keyboard-fast.png) | ![Red guide arrows leading into the right turn](../previews/keyboard-zone.png) | ![Result screen showing time and earnings](../previews/city-result.png) |
 | [Input and physics](driving.md) decide the speed. | [Rendering](graphics.md) makes speed and grip visible. | [Profiles](saves.md) remember rewards and records. |
 
+**[Learn to drive manual](driving.md#how-to-drive-manual)** with three gauge readings, a first-to-second shift and a missed-shift exercise.
+
+**Using a wheel?** The [Logitech G29 walkthrough](driving.md#logitech-g29-calibration) shows the pedals, the six-speed gate pattern and all 15 mappings from a physical test in Chrome on macOS. Follow the steering signal from the wheel base to the calibrated meter.
+
 ## Try it first
 
 Open **[lab.html](lab.html)** in the repository and choose **Download raw file**. Open the saved HTML file in Chrome. If you have the checkout, double-click `docs/engineering/lab.html`. GitHub shows the source when you browse an HTML file. The downloaded lab runs entirely offline. Its code links open GitHub when you have a connection.

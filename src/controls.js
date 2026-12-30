@@ -478,7 +478,7 @@ export function createControls() {
       auto: 'S or ↓ brakes even while accelerating. After stopping, release and hold the key again to reverse. W or ↑ returns to drive. For a mapped brake pedal, hold it at rest to reverse.',
       sequential:
         'Tap up or down once per gear. Shift down twice from first to reach reverse. The clutch is assisted.',
-      h: 'In a manual car, hold the clutch, select a gear and release gradually. Center the shifter for neutral.'
+      h: 'Every car needs the clutch in H-pattern. Press it fully before selecting a gear, then ease it out. Missed a shift? Return to neutral and try again.'
     }
     root.innerHTML = `<div class="drv-setup">
       <div class="drv-selects">

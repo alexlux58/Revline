@@ -25,8 +25,8 @@ Expect a garage with the starter cars on a fresh guest profile. If you have alre
 1. [`index.html`](../../index.html) supplies the loading message, the application container, the dialog and the module entry. The browser imports [`src/main.js`](../../src/main.js) and its dependencies. The project uses JavaScript modules, HTML, CSS and Three.js for WebGL rendering.
 2. [`bodyLibrary.js`](../../src/bodyLibrary.js) resolves the geometry library before the dependent modules finish initializing. Which path it takes depends on the build. A missing hosted library leaves a message on the loading screen.
 3. [`startGame`](../../src/main.js#L1010) restores the driver and race selection. [`render`](../../src/main.js#L496-L537) runs the previous screen’s cleanup, replaces the interface and mounts the selected scene. A **mount** connects the scene, listeners and animation to the current page. The matching cleanup prevents a hidden garage from continuing to render during a race.
-4. [`start`](../../src/main.js#L603-L680) selects the owned or borrowed build, creates the event plan, releases the old stages, prepares media and calls [`runRace`](../../src/race.js#L160). This is the boundary between menu state and the live race.
-5. [`frame`](../../src/race.js#L366-L389) accumulates time, runs fixed simulation steps, draws the scene, updates sound and refreshes the dashboard. [The driving chapter](driving.md) explains how to step through the loop without losing short keypresses.
+4. [`start`](../../src/main.js#L603-L680) selects the owned or borrowed build, creates the event plan, releases the old stages, prepares media and calls [`runRace`](../../src/race.js#L169). This is the boundary between menu state and the live race.
+5. [`frame`](../../src/race.js#L383-L406) accumulates time, runs fixed simulation steps, draws the scene, updates sound and refreshes the dashboard. [The driving chapter](driving.md) explains how to step through the loop without losing short keypresses.
 
 ```mermaid
 flowchart TD
@@ -114,7 +114,7 @@ console.log(fieldOfView(motion, 0).toFixed(1), fieldOfView(motion, 3).toFixed(1)
 JS
 ```
 
-The default chase angle falls from **68.6° to 59.8°**. Cockpit stays at **71.2°**. The probe isolates the formula with a chosen normalized pace. It does not claim that 0.8 equals a particular speed. [`view.js`](../../src/view.js) uses that angle for the camera. [`stepVehicle`](../../src/physics.js#L181) has no dependency on the camera, so the speedometer should agree for the same inputs and conditions.
+The default chase angle falls from **68.6° to 59.8°**. Cockpit stays at **71.2°**. The probe isolates the formula with a chosen normalized pace. It does not claim that 0.8 equals a particular speed. [`view.js`](../../src/view.js) uses that angle for the camera. [`stepVehicle`](../../src/physics.js#L195) has no dependency on the camera, so the speedometer should agree for the same inputs and conditions.
 
 4. Review `git diff -- src/chase.js`. Undo just that edit in your editor and rerun the probe. You should be back at `68.6 71.2`. Run `git diff -- src/chase.js` again to verify.
 5. To test an edited portable file, **rebuild before testing**. `npm run check:keyboard` opens the generated game. It cannot see a change that exists only in a development tab.
@@ -124,9 +124,10 @@ The default chase angle falls from **68.6° to 59.8°**. Cockpit stays at **71.2
 | Observable symptom | Pause here | What to check |
 | --- | --- | --- |
 | Garage stays at “Loading vehicle models” | [`loadBodies`](../../src/bodyLibrary.js) | Check the model request and that the entry and assets came from one build |
-| Key press appears late | [`controls.read`](../../src/controls.js#L254-L321) then [`frame`](../../src/race.js#L366-L389) | Compare the queued event timestamp with the next physics sample. Check for paused input or loss of focus |
-| Gas stays active when braking | [`stepVehicle`](../../src/physics.js#L181-L204) | For keyboard W + S while moving, input has `digitalBrake` and the vehicle should report zero throttle |
+| Key press appears late | [`controls.read`](../../src/controls.js#L254-L321) then [`frame`](../../src/race.js#L383-L406) | Compare the queued event timestamp with the next physics sample. Check for paused input or loss of focus |
+| Gas stays active when braking | [`stepVehicle`](../../src/physics.js#L195-L220) | For keyboard W + S while moving, input has `digitalBrake` and the vehicle should report zero throttle |
 | Car looks slow at the correct mph | [`chaseMotion`](../../src/chase.js), [`cameraPass`](../../src/lens.js) | Check Steady mode, Performance graphics and availability of the render target extension |
+| Lever moved, gear stayed in N | [H-pattern logic](../../src/physics.js#L81-L119) | Look for the [clutch meter](driving.md#how-to-drive-manual). Depress the clutch fully, return to neutral and select the gear again. |
 | Gear change sounds wrong | [`engineAudio.js`](../../src/engineAudio.js) | Compare engine rpm, gear and throttle with the mix. See [the audio experiment](graphics.md#hear-the-same-frame) |
 | Part preview works but checkout fails | [`invoice` and `commit`](../../src/economy.js#L110-L197) | Inspect compatibility, required tools and total before checking the wallet |
 | A race payout disappears | [`profiles.js`](../../src/profiles.js) | Confirm the origin, selected driver and most recent acknowledged save |
@@ -140,6 +141,7 @@ node --test tests/keyboard.test.mjs tests/drivingGuide.test.mjs tests/crew.test.
 npm test
 npm run build
 npm run check:keyboard
+node tests/manual-browser.mjs
 npm run check:lap
 npm run check:accounts
 npm run check:audio
@@ -147,10 +149,11 @@ npm run check:academy
 ```
 
 - The [keyboard check](../../tests/keyboard-browser.mjs) measures a one-second stop attempt, holds at zero, deliberately selects reverse and drives the first right with keyboard events. The clock is controlled for repeatability.
+- The [manual check](../../tests/manual-browser.mjs) supplies simulated G29 signals to the Corvette. It checks the clutch gauge, a rejected shift, a late clutch press, neutral and retry, reverse, a launch, second gear and recovery.
 - The [lap check](../../tests/city-drive.mjs) replays simulated wheel axes through Chrome. A win, payout and saved result verify the end-to-end path.
 - The [account check](../../tests/accounts-browser.mjs) includes competing saves, recovery and another browser profile. The [audio check](../../tests/audio-browser.mjs) renders samples into an offline audio buffer.
 - The [crew tests](../../tests/crew.test.mjs) read both 3D models and exercise the skeletons in memory. The [Academy check](../../tests/academy-browser.mjs) opens the learning interface in Chrome.
-- See [all browser commands](../../README.md#edit-or-verify-the-game) for the showroom, workshop, garage and artwork. Hardware support still needs a [real calibration check](../controls.md).
+- See [all browser commands](../../README.md#edit-or-verify-the-game) for the showroom, workshop, garage and artwork. Compare the [physical G29 check on macOS](driving.md#logitech-g29-calibration) with the simulated tests. Repeat the steering sweep, pedal travel and gear checks on each new layout.
 
 ### Keep the interactive guide honest
 

@@ -8,7 +8,7 @@ Crossing the finish line changes two things. The game can pay you for the event,
 
 ## 1. Follow the money
 
-[`finish`](../../src/heat.js#L126-L146) calculates the result. [`endScreen`](../../src/race.js) passes the final time and win flag to the [callback in `main.js`](../../src/main.js#L636-L665). The callback skips rewards on a loan car. For an owned car it calls [`reward`](../../src/economy.js#L206-L222) and asks the current profile to save.
+[`finish`](../../src/heat.js#L127-L147) calculates the result. [`endScreen`](../../src/race.js) passes the final time and win flag to the [callback in `main.js`](../../src/main.js#L636-L665). The callback skips rewards on a loan car. For an owned car it calls [`reward`](../../src/economy.js#L206-L222) and asks the current profile to save.
 
 A personal best belongs to a car and an event key. The same car can keep different bests for a wet time trial and a dry race. [`racePlan`](../../src/events.js#L30-L79) chooses the key and the prizes, including the difficulty multiplier. The model uses simulated dollars.
 
@@ -46,7 +46,7 @@ Each win adds $3,300 to the initial $38,500 balance. The personal best stays at 
 
 ### Which numbers survive a race?
 
-Finishing and saving consumables are separate operations. An owned car can return with less tread and less nitrous even when you quit before the finish. Pause, finish and exit all check for changes. The [race handler](../../src/race.js#L184-L199) skips unchanged readings and loan cars.
+Finishing and saving consumables are separate operations. An owned car can return with less tread and less nitrous even when you quit before the finish. Pause, finish and exit all check for changes. The [race handler](../../src/race.js#L193-L209) skips unchanged readings and loan cars.
 
 | In memory | What goes into the garage | Check it |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ flowchart TD
 
 [`guest` and `writeGuest`](../../src/profiles.js#L38-L91) read and compare `revline-v1`. On an ordinary write the code compares the browser’s current text with the last version the tab saw. An unexpected change warns about another writer. This is a check followed by a write, so avoid simultaneous edits. A corrupt existing save is preserved instead of immediately being overwritten by a fresh garage.
 
-Use **Guest → Download backup** to keep a separate JSON snapshot. **Restore backup** [checks it and offers a preview](../../src/accountPanel.js#L55-L72) before replacing a garage. A replacement takes the whole snapshot. Wheel mappings and personal engine recordings have separate browser storage. [Radio settings](../../src/radio.js#L16-L41) use the browser key `revline.radio.v1` for the station, track index, volume and playback preference. These settings stay with the browser profile and origin. Credentials and an active login are outside a garage backup.
+Use **Guest → Download backup** to keep a separate JSON snapshot. **Restore backup** [checks it and offers a preview](../../src/accountPanel.js#L55-L72) before replacing a garage. A replacement takes the whole snapshot. Chrome stores [wheel calibration](driving.md#recover-the-setup) under `drive.controls.v1` for the current browser profile and site. Personal engine recordings also stay with the browser. [Radio settings](../../src/radio.js#L16-L41) use the browser key `revline.radio.v1` for the station, track index, volume and playback preference. These settings stay with the browser profile and origin. Credentials and an active login are outside a garage backup.
 
 ### Local account path
 

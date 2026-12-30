@@ -4,6 +4,7 @@ import { openCamera } from './photoMode.js'
 import { icon, btn, ibtn, money, esc, clock, speed } from './ui.js'
 import { mapProjection, position } from './events.js'
 import { createHeat, STEP } from './heat.js'
+import { H_CLUTCH } from './physics.js'
 import { createView } from './view.js'
 import { engineAudio } from './engineAudio.js'
 import { currentLoop } from './recordings.js'
@@ -79,7 +80,7 @@ function mapMarkup(plan, cars) {
   <circle id="player-dot" fill="#ff5926" stroke="white" stroke-width="2" r="5.5"/>
  </svg>`
 }
-function hud(plan, metric, cars) {
+function hud(plan, metric, cars, manual) {
   return `<section id="drive">
  <div class="hudui">
  <div class="hudtop"><div class="hudblock"><small>${plan.loan ? 'Test drive' : esc(plan.location.name)}</small>
@@ -99,6 +100,7 @@ function hud(plan, metric, cars) {
  <div id="gap"></div><div id="signal"></div><div id="advice"></div>${mapMarkup(plan, cars)}
  <div class="telemetry"><div id="nos-meter" hidden></div><div id="damage" hidden></div><div class="rpmrow"><span id="rpm"></span><span id="assist"></span></div>
  <div class="revbar"><i></i></div><div class="hudspeed"><strong id="gear"></strong><div id="speed"></div><span>${metric ? 'km/h' : 'mph'}</span></div>
+ ${manual ? `<div class="pedals"><div id="clutch-pedal" style="--threshold:${H_CLUTCH * 100}%"><span>Clutch</span><i></i><output>0%</output></div></div>` : ''}
  <div class="pedals"><div id="brake-pedal"><span>Brake</span><i></i></div><div id="gas-pedal"><span>Gas</span><i></i></div></div>
  <div id="tire-status"><div>Tire life <span id="rub" role="status"></span></div>
  ${corners.map((c, i) => `<span data-corner="${c}" title="${tireNames[i]}">${c} <b></b></span>`).join('')}</div></div>
@@ -107,14 +109,21 @@ function hud(plan, metric, cars) {
 
 function hints(heat, plan, metric, input) {
   const { elapsed, player, notice, location } = heat
+  if (input.mode === 'h' && player.message) return player.message
   if (elapsed < 0) {
-    if (input.mode === 'h' && player.gear !== 1)
-      return player.spec.manual ? 'Clutch in · Select 1st' : 'Select 1st'
+    if (input.mode === 'h') {
+      if (player.gear !== 1) return player.clutch >= H_CLUTCH ? 'Select 1st' : 'Clutch in · Select 1st'
+      return 'On green · Ease off clutch and add gas'
+    }
     return input.brake > 0.05 ? 'Release brake to launch' : 'Hold throttle to launch'
   }
   if (notice) return notice
   if (player.message) return player.message
-  if (input.mode === 'h' && player.gear === 0) return 'Neutral · Select a gear'
+  if (input.mode === 'h') {
+    if (player.gear === 0)
+      return player.clutch >= H_CLUTCH ? 'Neutral · Select a gear' : 'Neutral · Press clutch'
+    if (player.clutch >= H_CLUTCH && Math.abs(player.speed) < 1) return 'Ease off clutch and add gas'
+  }
   if (Math.cos(location.yaw - player.yaw) < 0 || player.speed < -2) return 'Wrong way · R to recover'
   if (Math.abs(location.offset) > plan.track.width / 2) return 'Low grip · Return to asphalt'
   return ''
@@ -160,9 +169,10 @@ function results(plan, heat, metric, payout) {
 export function runRace(app, controls, s, plan, state, finish, exit, onWear, savePrefs) {
   const { track, drag } = plan
   const { metric } = state
-  const heat = createHeat(s, plan, metric, controls.read().mode === 'h')
+  const manual = controls.read().mode === 'h'
+  const heat = createHeat(s, plan, metric, manual)
   const { player, cars, rivals, dragCar } = heat
-  app.innerHTML = hud(plan, metric, cars)
+  app.innerHTML = hud(plan, metric, cars, manual)
   const $ = sel => app.querySelector(sel),
     root = $('#drive'),
     modal = $('#rmodal')
@@ -207,6 +217,7 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
     cornerDistance = $('.corner-action span'),
     cornerSpeed = $('.corner-speed strong')
   const gasBar = $('#gas-pedal'),
+    clutchBar = $('#clutch-pedal'),
     brakeBar = $('#brake-pedal')
   const progress = $('#progress i'),
     distance = $('#progress strong'),
@@ -251,7 +262,7 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
    <p>C cycles cameras. Hold B to look back. G toggles cockpit hands. R recovers (+2 s). Body damage resets each race.</p>
    <div class="camera-options">${drag ? '' : btn('line', 'Racing line (L) · ' + (preferences.line ? 'On' : 'Off'), 'btn compact')}${btn('motion', 'Camera · ' + (preferences.steady ? 'Steady' : 'Dynamic'), 'btn compact')}</div>
    ${drag ? '' : '<div class="line-key"><span>Follow</span><span>Lift</span><span>Brake</span></div>'}
-   <p>Q and E shift sequentially. For H-pattern use Shift for clutch, 1–9 and 0 for gears, N for neutral and Z for reverse.</p>
+   <p>Q and E shift sequentially. In H-pattern, press the clutch (Shift) before selecting a gear (1–9, 0 or Z for reverse). If a shift is refused, return to neutral (N) and try again.</p>
    <div class="stack">${btn('resume', icon('Play', 18) + 'Resume', 'btn primary') + musicButton() + btn('cameraMode', icon('Camera', 16) + 'Photo mode (F)') + btn('retry', plan.loan ? 'Restart test drive' : 'Restart race') + btn('race', plan.fitPreview ? 'Back to build' : plan.loan ? 'Back to dealership' : 'Leave event')}</div>`)
   }
   function toggleCamera() {
@@ -307,6 +318,12 @@ export function runRace(app, controls, s, plan, state, finish, exit, onWear, sav
     }
     const gas = time <= 0 ? (input.brake ? 0 : input.throttle) : player.throttle
     const brake = time <= 0 ? input.brake : player.brake
+    if (clutchBar) {
+      clutchBar.style.setProperty('--input', player.clutch)
+      clutchBar.classList.toggle('ready', player.clutch >= H_CLUTCH)
+      const label = Math.floor(player.clutch * 100) + '%'
+      if (clutchBar.lastElementChild.textContent !== label) clutchBar.lastElementChild.textContent = label
+    }
     for (const [bar, value] of [
       [gasBar, gas],
       [brakeBar, brake]

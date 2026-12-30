@@ -31,11 +31,11 @@ sequenceDiagram
     R->>B: Update instruments and request next frame
 ```
 
-[The race loop](../../src/race.js#L366-L392) adds up elapsed time and carries the unused fraction forward. It caps any one frame's contribution at 220 ms to bound the amount of catch-up work. A long stall can therefore cost simulated time. [The physics step](../../src/heat.js#L10) stays at 1/120 s. The renderer reads the most recent state. The audio mixer smooths parameter changes against its own clock. The speedometer and map are [HTML and SVG overlays](../../src/race.js#L346-L364), which keeps the text out of the camera blur.
+[The race loop](../../src/race.js#L383-L409) adds up elapsed time and carries the unused fraction forward. It caps any one frame's contribution at 220 ms to bound the amount of catch-up work. A long stall can therefore cost simulated time. [The physics step](../../src/heat.js#L10) stays at 1/120 s. The renderer reads the most recent state. The audio mixer smooths parameter changes against its own clock. The speedometer and map are [HTML and SVG overlays](../../src/race.js#L363-L382), which keeps the text out of the camera blur.
 
 ## Build the scene once, move its parts every frame
 
-[Race setup](../../src/race.js#L160-L182) creates a Three.js **scene**, a tree of visible objects and lights, plus a perspective camera and a WebGL renderer. [The view constructor](../../src/view.js#L27-L65) builds the street and cars up front. During the race it changes their pose, lights and material settings.
+[Race setup](../../src/race.js#L169-L192) creates a Three.js **scene**, a tree of visible objects and lights, plus a perspective camera and a WebGL renderer. [The view constructor](../../src/view.js#L27-L65) builds the street and cars up front. During the race it changes their pose, lights and material settings.
 
 ### From a packed file to a painted car
 

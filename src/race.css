@@ -606,7 +606,7 @@
   }
 }
 
-/* Corner speed and the two pedals use the same physics sample as the car. */
+/* Corner speed and pedals use the same physics sample as the car. */
 #cue {
   --line: #66f1ce;
   position: absolute;
@@ -702,6 +702,28 @@
 }
 #brake-pedal {
   --signal: #ff5c44;
+}
+#clutch-pedal {
+  --signal: #ffb65a;
+}
+#clutch-pedal.ready {
+  --signal: #5cf5ca;
+  color: var(--signal);
+}
+#clutch-pedal output {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#clutch-pedal i {
+  position: relative;
+}
+#clutch-pedal i:after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 var(--threshold);
+  width: 2px;
+  background: white;
 }
 .pedals .active span,
 .pedals .locked span {

@@ -128,7 +128,7 @@ The failed purchase leaves the entire short-funded garage unchanged. The success
 
 A wheel takes energy to move forward and to spin. Revline approximates the effort of spinning it with an **equivalent mass** in the forward acceleration calculation. The [rim definition](../../src/fitment.js#L48-L56) removes 11 kg across the set. [`configure`](../../src/fitment.js#L222-L278) adds a rotational correction of −11 × 0.58 = −6.38 kg. These coefficients are game estimates.
 
-In [the forward acceleration calculation](../../src/physics.js#L277), the divisor changes from `1785 × 1.035 = 1847.475` to `1774 × 1.035 − 6.38 = 1829.71`. At equal net forward force, a smaller divisor gives more acceleration. The **actual car mass** in the model still reads 1,774 kg. The correction applies only to that calculation.
+In [the forward acceleration calculation](../../src/physics.js#L293), the divisor changes from `1785 × 1.035 = 1847.475` to `1774 × 1.035 − 6.38 = 1829.71`. At equal net forward force, a smaller divisor gives more acceleration. The **actual car mass** in the model still reads 1,774 kg. The correction applies only to that calculation.
 
 Now add one inch of diameter, Track aero kit, Bolt-on flares, GT wing, Carbon panel and Sport ride height (−25 mm) to the forged set. Compare the results from [`predictions`](../../src/performance.js#L7-L30) in US units with fresh tires.
 

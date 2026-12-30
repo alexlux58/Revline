@@ -109,6 +109,7 @@ export function createHeat(spec, plan, metric, manualStart = false) {
     }
     const pos = track.at(race.progress, lane ?? 0)
     Object.assign(player, createVehicle(spec), pos, {
+      gear: manualStart ? 0 : 1,
       bottle: player.bottle,
       wear: player.wear,
       road: [0, 0, 0, 0]
